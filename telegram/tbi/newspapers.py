@@ -1755,6 +1755,7 @@ def main(argv=None) -> int:
     from .session_guard import (
         EXIT_REFUSED,
         EXIT_SKIPPED,
+        LeaseHeartbeat,
         LeaseHeld,
         SessionRefused,
         release_lease,
@@ -1768,9 +1769,17 @@ def main(argv=None) -> int:
     except SessionRefused as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return EXIT_REFUSED
+    # Heartbeat (radical fix, 2026-11-28): renew the lease every
+    # 5 min so a slow newspapers run never outlives its TTL.
+    heartbeat = None
+    if held and store is not None:
+        heartbeat = LeaseHeartbeat(store, run_id)
+        heartbeat.start()
     try:
         return _main_inner(argv)
     finally:
+        if heartbeat is not None:
+            heartbeat.stop()
         if held and store is not None:
             release_lease(store, run_id)
 

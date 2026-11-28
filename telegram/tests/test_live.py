@@ -15,6 +15,7 @@ from tbi.live import (  # noqa: E402
     LIVE_KEY,
     LIVE_LAST_SCAN_KEY,
     LiveStateClient,
+    SessionLeaseEndpointMissing,
     append_live_books,
     live_books_from_post,
     live_totals,
@@ -670,3 +671,165 @@ def test_put_live_batch_falls_back_without_put_batch():
     value = {"since": "2026-11-24T00:00:00+00:00", "books": []}
     assert put_live_batch(store, value, {"chanA": 5}, "run-9") is False
     assert json.loads(store.data[LIVE_CURSOR_KEY]) == {"chanA": 5}
+
+
+# --- Session lease endpoint (radical fix, 2026-11-28) --------------------
+
+def _client_with_http_path(calls, responses):
+    """LiveStateClient whose urlopen is stubbed, keyed by path.
+
+    ``responses`` maps (method, path) -> (status, body); every call
+    is recorded in ``calls`` as (method, url, body, auth_header).
+    Needed for POST /api/session-lease, which carries no ``key=``
+    query param (the (method, key) harness above cannot address
+    it). A non-2xx status is raised as _FakeHTTPError, like
+    urlopen does.
+    """
+    from urllib.parse import urlparse
+
+    client = LiveStateClient(token="<redacted>", bot_url="https://bot.example")
+
+    def fake_urlopen(req, timeout=30):
+        method = req.get_method()
+        url = req.full_url
+        path = urlparse(url).path
+        body = req.data or b""
+        calls.append((method, url, body, req.get_header("Authorization")))
+        status, payload = responses[(method, path)]
+        if status >= 400:
+            raise _FakeHTTPError(status, payload)
+        return _FakeResponse(status, payload)
+
+    patcher = patch("urllib.request.urlopen", side_effect=fake_urlopen)
+    patcher.start()
+    return client, patcher
+
+
+def _lease_body(acquired, run_id="run-1", holder="realtime", atomic=True):
+    return json.dumps({
+        "ok": acquired,
+        "acquired": acquired,
+        "lease": {
+            "holder": holder,
+            "run_id": run_id,
+            "acquired_at": "2026-11-28T18:00:00+00:00",
+            "expires_at": "2026-11-28T18:15:00+00:00",
+        },
+        "atomic": atomic,
+    }).encode("utf-8")
+
+
+def test_session_lease_acquire_200_returns_lease():
+    calls = []
+    client, patcher = _client_with_http_path(
+        calls, {("POST", "/api/session-lease"): (200, _lease_body(True))}
+    )
+    try:
+        result = client.acquire_session_lease("realtime", "run-1", 900)
+    finally:
+        patcher.stop()
+    assert result["acquired"] is True
+    assert result["lease"]["run_id"] == "run-1"
+    assert result["atomic"] is True
+    method, url, body, auth = calls[0]
+    assert method == "POST"
+    assert url == "https://bot.example/api/session-lease"
+    assert json.loads(body) == {
+        "action": "acquire",
+        "holder": "realtime",
+        "run_id": "run-1",
+        "ttl_seconds": 900,
+    }
+    assert auth == "Bearer <redacted>"
+
+
+def test_session_lease_acquire_409_returns_held_lease_not_an_error():
+    calls = []
+    client, patcher = _client_with_http_path(
+        calls, {("POST", "/api/session-lease"): (409, _lease_body(False))}
+    )
+    try:
+        result = client.acquire_session_lease("newspapers", "run-2", 900)
+    finally:
+        patcher.stop()
+    assert result["acquired"] is False
+    assert result["lease"]["holder"] == "realtime"
+    assert result["lease"]["run_id"] == "run-1"
+
+
+def test_session_lease_acquire_404_raises_endpoint_missing():
+    calls = []
+    client, patcher = _client_with_http_path(
+        calls, {("POST", "/api/session-lease"): (404, b'{"ok":false}')}
+    )
+    try:
+        try:
+            client.acquire_session_lease("realtime", "run-1", 900)
+        except SessionLeaseEndpointMissing:
+            pass
+        else:
+            raise AssertionError("expected SessionLeaseEndpointMissing")
+    finally:
+        patcher.stop()
+
+
+def test_session_lease_acquire_400_raises_runtime_error():
+    calls = []
+    client, patcher = _client_with_http_path(
+        calls, {("POST", "/api/session-lease"): (400, b'{"ok":false}')}
+    )
+    try:
+        try:
+            client.acquire_session_lease("realtime", "run-1", 900)
+        except RuntimeError as exc:
+            assert "400" in str(exc)
+        else:
+            raise AssertionError("expected RuntimeError")
+    finally:
+        patcher.stop()
+
+
+def test_session_lease_renew_and_release_round_trip():
+    calls = []
+    renew_body = json.dumps({
+        "ok": True,
+        "renewed": True,
+        "lease": {
+            "holder": "realtime",
+            "run_id": "run-1",
+            "acquired_at": "2026-11-28T18:00:00+00:00",
+            "expires_at": "2026-11-28T18:30:00+00:00",
+        },
+        "atomic": True,
+    }).encode("utf-8")
+    release_body = json.dumps(
+        {"ok": True, "released": True, "atomic": True}
+    ).encode("utf-8")
+    # One stub serves both calls (same path, different bodies by
+    # call order) — the renew call first, then the release.
+    bodies = [renew_body, release_body]
+
+    def fake_urlopen(req, timeout=30):
+        from urllib.parse import urlparse
+
+        calls.append((req.get_method(), req.full_url, req.data or b""))
+        assert urlparse(req.full_url).path == "/api/session-lease"
+        return _FakeResponse(200, bodies[len(calls) - 1])
+
+    client = LiveStateClient(token="<redacted>", bot_url="https://bot.example")
+    with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+        renewed = client.renew_session_lease("run-1", 1800)
+        assert renewed["renewed"] is True
+        assert renewed["lease"]["expires_at"] == "2026-11-28T18:30:00+00:00"
+        released = client.release_session_lease("run-1")
+        assert released["released"] is True
+    assert json.loads(calls[0][2]) == {
+        "action": "renew",
+        "run_id": "run-1",
+        "ttl_seconds": 1800,
+    }
+    assert json.loads(calls[1][2]) == {
+        "action": "release",
+        "run_id": "run-1",
+        "ttl_seconds": 900,
+    }

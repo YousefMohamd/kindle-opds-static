@@ -252,6 +252,14 @@ class LiveStateStore(Protocol):
     def put(self, key: str, value: str) -> None: ...
 
 
+class SessionLeaseEndpointMissing(Exception):
+    """POST /api/session-lease answered 404: the bot Worker
+    predates the atomic-lease endpoint (radical fix,
+    2026-11-28). The session guard falls back to the legacy
+    GET+PUT lease with a loud warning — an older Worker must
+    never fail a run."""
+
+
 class LiveStateClient:
     """Client for the bot Worker's live-state endpoint (v4.8.57).
 
@@ -473,6 +481,131 @@ class LiveStateClient:
         failure, including the Worker's 400 while the companion
         patch is not deployed yet."""
         self.put(LIVE_LEASE_KEY, value)
+
+    # --- Atomic session lease (radical fix, 2026-11-28) ----------
+    # POST /api/session-lease: acquire / renew / release in ONE
+    # Durable Object transaction each. The old GET-then-PUT
+    # lease had a TOCTOU hole — two runners reading an empty
+    # lease at the same instant both wrote, Telegram saw two
+    # live sessions on one auth key and revoked it
+    # (AuthKeyDuplicatedError, third death 2026-11-27). The
+    # atomic endpoint closes that hole; when it answers 404
+    # (an older Worker) the guard falls back to the legacy
+    # lease with a loud warning — deploy order is safe either
+    # way.
+    _LEASE_PROFILE = (15, 3)
+
+    def _lease_url(self) -> str:
+        return f"{self.bot_url}/api/session-lease"
+
+    def _lease_request(self, action: str, run_id: str,
+                       holder: Optional[str] = None,
+                       ttl_seconds: int = 900) -> tuple[int, bytes]:
+        payload = {"action": action, "run_id": run_id}
+        if holder is not None:
+            payload["holder"] = holder
+        if ttl_seconds is not None:
+            payload["ttl_seconds"] = ttl_seconds
+        timeout, max_attempts = self._LEASE_PROFILE
+        status, body = self._request_url(
+            "POST",
+            self._lease_url(),
+            json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            timeout,
+            max_attempts,
+            label=f"POST session-lease {action}",
+        )
+        if status == 404:
+            raise SessionLeaseEndpointMissing(
+                "POST /api/session-lease answered 404 — the bot "
+                "Worker predates the atomic-lease endpoint "
+                "(radical fix, 2026-11-28). Falling back to the "
+                "legacy GET+PUT lease."
+            )
+        return status, body
+
+    def acquire_session_lease(self, holder: str, run_id: str,
+                              ttl_seconds: int = 900) -> dict[str, Any]:
+        """Atomically acquire the session lease. Returns the
+        endpoint's JSON: {ok, acquired, lease, atomic} — acquired
+        False (HTTP 409) when a live lease is held by another
+        run, with the current lease in the payload. Raises
+        SessionLeaseEndpointMissing on 404, RuntimeError on any
+        other non-200."""
+        status, body = self._lease_request(
+            "acquire", run_id, holder=holder, ttl_seconds=ttl_seconds
+        )
+        if status in (200, 409):
+            try:
+                data = json.loads(body.decode("utf-8"))
+            except ValueError:
+                raise RuntimeError(
+                    "session-lease acquire: unparsable response: "
+                    f"{body[:200]!r}"
+                ) from None
+            if not isinstance(data, dict):
+                raise RuntimeError(
+                    "session-lease acquire: unexpected response: "
+                    f"{body[:200]!r}"
+                )
+            return data
+        raise RuntimeError(
+            f"session-lease acquire: HTTP {status}: {body[:200]!r}"
+        )
+
+    def renew_session_lease(self, run_id: str,
+                            ttl_seconds: int = 900) -> dict[str, Any]:
+        """Atomically extend the lease (heartbeat), only when it
+        is held by this run_id. Returns {ok, renewed, lease,
+        atomic} — renewed False when the lease is held by
+        another run (or absent). Raises
+        SessionLeaseEndpointMissing on 404, RuntimeError on any
+        other non-200."""
+        status, body = self._lease_request(
+            "renew", run_id, ttl_seconds=ttl_seconds
+        )
+        if status == 200:
+            try:
+                data = json.loads(body.decode("utf-8"))
+            except ValueError:
+                raise RuntimeError(
+                    "session-lease renew: unparsable response: "
+                    f"{body[:200]!r}"
+                ) from None
+            if not isinstance(data, dict):
+                raise RuntimeError(
+                    "session-lease renew: unexpected response: "
+                    f"{body[:200]!r}"
+                )
+            return data
+        raise RuntimeError(
+            f"session-lease renew: HTTP {status}: {body[:200]!r}"
+        )
+
+    def release_session_lease(self, run_id: str) -> dict[str, Any]:
+        """Atomically release the lease, only when it is held by
+        this run_id. Returns {ok, released, atomic} — released
+        False when the lease is held by another run (or absent).
+        Raises SessionLeaseEndpointMissing on 404, RuntimeError
+        on any other non-200."""
+        status, body = self._lease_request("release", run_id)
+        if status == 200:
+            try:
+                data = json.loads(body.decode("utf-8"))
+            except ValueError:
+                raise RuntimeError(
+                    "session-lease release: unparsable response: "
+                    f"{body[:200]!r}"
+                ) from None
+            if not isinstance(data, dict):
+                raise RuntimeError(
+                    "session-lease release: unexpected response: "
+                    f"{body[:200]!r}"
+                )
+            return data
+        raise RuntimeError(
+            f"session-lease release: HTTP {status}: {body[:200]!r}"
+        )
 
     def get_outbox(self) -> Optional[str]:
         """Read the live:outbox key (sync-fix v2). Same 400

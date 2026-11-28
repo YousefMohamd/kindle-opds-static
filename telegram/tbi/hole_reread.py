@@ -100,6 +100,7 @@ from .live import LiveStateClient, live_books_from_post, read_cursor
 from .session_guard import (
     EXIT_REFUSED,
     EXIT_SKIPPED,
+    LeaseHeartbeat,
     LeaseHeld,
     SessionRefused,
     acquire_lease,
@@ -431,10 +432,15 @@ async def amain(args: argparse.Namespace, _client=None, _store=None,
     # at all aborts it (exit 2).
     run_id = _run_id()
     lease_held = False
+    heartbeat = None
     if not args.no_lease:
         try:
             acquire_or_refuse(store, LEASE_HOLDER, run_id, args.lease_ttl)
             lease_held = True
+            # Heartbeat (radical fix, 2026-11-28): renew the lease
+            # every ttl//3 so a long re-read never outlives its TTL.
+            heartbeat = LeaseHeartbeat(store, run_id, args.lease_ttl)
+            heartbeat.start()
             log.info("lease acquired (hole-reread, %s, ttl %ds)",
                      run_id, args.lease_ttl)
         except LeaseHeld as exc:
@@ -526,6 +532,8 @@ async def amain(args: argparse.Namespace, _client=None, _store=None,
                 await asyncio.sleep(args.source_delay)
     finally:
         await client.disconnect()
+        if heartbeat is not None:
+            heartbeat.stop()
         if lease_held:
             release_lease(store, run_id)
             log.info("lease released (%s)", run_id)

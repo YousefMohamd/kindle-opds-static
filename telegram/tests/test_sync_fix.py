@@ -7,7 +7,8 @@ Covers, offline (fake Telethon client, no network, no credentials):
     prune, file round-trip (tbi.outbox)
   * live window: merge-with-dropped + seq assignment (tbi.live)
   * session guard: distinct sessions, same-value refusal, DO lease
-    (tbi.session_guard)
+    (tbi.session_guard) — atomic DO lease, legacy fallback,
+    heartbeat, held_lease context (radical fix, 2026-11-28)
   * live_sync v2: budget skip, deadline partial push, resolve-flood
     stop with partial results, catch-up gap detection
     (tbi.live_sync.run_check_v2)
@@ -23,6 +24,7 @@ old 4-tuple interface; run_check_v2 is the new one.
 import asyncio
 import json
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -44,7 +46,11 @@ from tbi.entity_cache import (  # noqa: E402
     refresh_entry,
     resolve_entity,
 )
-from tbi.live import assign_seq, merge_live_books_with_dropped  # noqa: E402
+from tbi.live import (  # noqa: E402
+    SessionLeaseEndpointMissing,
+    assign_seq,
+    merge_live_books_with_dropped,
+)
 from tbi.live_sync import find_gaps, run_check_v2  # noqa: E402
 from tbi.outbox import (  # noqa: E402
     enqueue,
@@ -58,13 +64,18 @@ from tbi.outbox import (  # noqa: E402
 )
 from tbi.session_guard import (  # noqa: E402
     EXIT_REFUSED,
+    LeaseHeartbeat,
+    LeaseHeld,
     SessionRefused,
     acquire_lease,
     check_sessions_distinct,
+    held_lease,
     lease_is_live,
     lease_value,
+    new_run_id,
     read_lease,
     release_lease,
+    renew_lease,
 )
 
 NOW = datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
@@ -186,6 +197,78 @@ class FakeStore:
 
     def put(self, key, value):
         self.data[key] = value
+
+
+class AtomicFakeStore(FakeStore):
+    """LiveStateStore double with the atomic session-lease methods
+    (radical fix, 2026-11-28): acquire/renew/release with DO
+    semantics — one in-process check-and-write, a second holder
+    is refused, a same-run re-acquire refreshes, renew/release
+    only for the holding run. ``atomic`` reports True by default
+    (the DO path); pass False for the KV-fallback shape."""
+
+    def __init__(self, atomic=True):
+        super().__init__()
+        self.atomic = atomic
+
+    def _read_lease_doc(self):
+        raw = self.data.get("live:lease")
+        if not raw:
+            return None
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            return None
+        return data if isinstance(data, dict) else None
+
+    def acquire_session_lease(self, holder, run_id, ttl_seconds=900):
+        current = self._read_lease_doc()
+        if lease_is_live(current) and current.get("run_id") != run_id:
+            return {"ok": False, "acquired": False,
+                    "lease": current, "atomic": self.atomic}
+        value = lease_value(holder, run_id, ttl_seconds)
+        if lease_is_live(current) and current.get("run_id") == run_id:
+            value = dict(current, expires_at=value["expires_at"])
+        self.data["live:lease"] = json.dumps(value)
+        return {"ok": True, "acquired": True,
+                "lease": value, "atomic": self.atomic}
+
+    def renew_session_lease(self, run_id, ttl_seconds=900):
+        current = self._read_lease_doc()
+        if not isinstance(current, dict) or current.get("run_id") != run_id:
+            return {"ok": True, "renewed": False,
+                    "lease": current, "atomic": self.atomic}
+        renewed = dict(
+            current,
+            expires_at=lease_value(
+                current.get("holder") or "?", run_id, ttl_seconds
+            )["expires_at"],
+        )
+        self.data["live:lease"] = json.dumps(renewed)
+        return {"ok": True, "renewed": True,
+                "lease": renewed, "atomic": self.atomic}
+
+    def release_session_lease(self, run_id):
+        current = self._read_lease_doc()
+        if not isinstance(current, dict) or current.get("run_id") != run_id:
+            return {"ok": True, "released": False, "atomic": self.atomic}
+        self.data["live:lease"] = json.dumps({})
+        return {"ok": True, "released": True, "atomic": self.atomic}
+
+
+class EndpointMissingStore(FakeStore):
+    """Store whose lease methods raise SessionLeaseEndpointMissing
+    (an older Worker, 404) — acquire_lease must fall back to the
+    legacy GET+PUT claim."""
+
+    def acquire_session_lease(self, *args, **kwargs):
+        raise SessionLeaseEndpointMissing("404")
+
+    def renew_session_lease(self, *args, **kwargs):
+        raise SessionLeaseEndpointMissing("404")
+
+    def release_session_lease(self, *args, **kwargs):
+        raise SessionLeaseEndpointMissing("404")
 
 
 # --- 1. entity cache: TTL, refresh-due, negative cache, budget ---------
@@ -427,6 +510,94 @@ def test_lease_acquire_refuse_expire_release():
     assert lease_is_live(read_lease(store)) is False
     acquire_lease(store, "realtime", "run-3")
     assert read_lease(store)["run_id"] == "run-3"
+
+
+# --- 4b. atomic session lease (radical fix, 2026-11-28) ---------------
+
+def test_atomic_lease_acquire_refuse_renew_release():
+    store = AtomicFakeStore()
+    value = acquire_lease(store, "realtime", "run-1", ttl_seconds=900)
+    assert value["holder"] == "realtime"
+    # A second holder is refused (LeaseHeld — the exit-0 skip).
+    with pytest.raises(LeaseHeld):
+        acquire_lease(store, "newspapers", "run-2")
+    # Same run re-acquiring refreshes instead of refusing itself.
+    again = acquire_lease(store, "realtime", "run-1", ttl_seconds=900)
+    assert again["run_id"] == "run-1"
+    # Renew: another run cannot, the owner can (and extends expiry).
+    before = read_lease(store)["expires_at"]
+    assert renew_lease(store, "run-2", ttl_seconds=1800) is False
+    assert renew_lease(store, "run-1", ttl_seconds=1800) is True
+    assert read_lease(store)["expires_at"] > before
+    # Release: another run cannot, the owner can.
+    assert release_lease(store, "run-2") is False
+    assert lease_is_live(read_lease(store)) is True
+    assert release_lease(store, "run-1") is True
+    assert lease_is_live(read_lease(store)) is False
+
+
+def test_atomic_lease_nonatomic_warns_but_acquires(capsys):
+    store = AtomicFakeStore(atomic=False)
+    value = acquire_lease(store, "realtime", "run-1")
+    assert value["holder"] == "realtime"
+    assert "NON-atomically" in capsys.readouterr().out
+
+
+def test_lease_endpoint_missing_falls_back_to_legacy(capsys):
+    store = EndpointMissingStore()
+    value = acquire_lease(store, "realtime", "run-1", ttl_seconds=900)
+    assert value["holder"] == "realtime"
+    assert "falling back to the legacy" in capsys.readouterr().out
+    # The legacy claim is really held: a second acquire refuses.
+    with pytest.raises(LeaseHeld):
+        acquire_lease(store, "newspapers", "run-2")
+    # Legacy renew/release work through the fallback too.
+    assert renew_lease(store, "run-1", ttl_seconds=900) is True
+    assert release_lease(store, "run-1") is True
+
+
+def test_renew_lease_legacy_extends_and_refuses_others():
+    store = FakeStore()
+    acquire_lease(store, "realtime", "run-1", ttl_seconds=900)
+    before = read_lease(store)["expires_at"]
+    assert renew_lease(store, "run-2", ttl_seconds=1800) is False
+    assert renew_lease(store, "run-1", ttl_seconds=1800) is True
+    assert read_lease(store)["expires_at"] > before
+
+
+def test_heartbeat_extends_expiry():
+    store = AtomicFakeStore()
+    acquire_lease(store, "realtime", "run-1", ttl_seconds=300)
+    before = read_lease(store)["expires_at"]
+    hb = LeaseHeartbeat(store, "run-1", ttl_seconds=300, interval_seconds=0.05)
+    hb.start()
+    time.sleep(0.2)
+    hb.stop()
+    assert read_lease(store)["expires_at"] > before
+
+
+def test_held_lease_context_acquires_and_releases():
+    store = AtomicFakeStore()
+    with held_lease(store, "api-backfill", "run-1") as lease:
+        assert lease["holder"] == "api-backfill"
+        assert lease_is_live(read_lease(store)) is True
+    assert lease_is_live(read_lease(store)) is False
+
+
+def test_held_lease_context_refuses_when_held():
+    store = AtomicFakeStore()
+    acquire_lease(store, "realtime", "run-1")
+    with pytest.raises(LeaseHeld):
+        with held_lease(store, "api-backfill", "run-2"):
+            pass
+
+
+def test_new_run_id_unique_and_prefixed(monkeypatch):
+    monkeypatch.setenv("GITHUB_RUN_ID", "12345")
+    first = new_run_id("api-backfill")
+    second = new_run_id("api-backfill")
+    assert first.startswith("api-backfill-12345-")
+    assert first != second
 
 
 def test_load_api_credentials_selects_session_env():

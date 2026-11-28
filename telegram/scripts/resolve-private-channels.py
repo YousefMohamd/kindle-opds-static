@@ -73,6 +73,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tbi.api_history import create_client, load_api_credentials  # noqa: E402
 from tbi.entity_cache import EntityCache  # noqa: E402
+from tbi.live import LiveStateClient  # noqa: E402
+from tbi.session_guard import (  # noqa: E402
+    EXIT_REFUSED,
+    EXIT_SKIPPED,
+    LeaseHeartbeat,
+    LeaseHeld,
+    SessionRefused,
+    acquire_lease,
+    check_sessions_distinct,
+    new_run_id,
+    release_lease,
+)
 
 # (cache key / future channels.yaml group name, display title, invite URL)
 CHANNELS: tuple[tuple[str, str, str], ...] = (
@@ -138,6 +150,44 @@ async def main() -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 
+    # Session guard, layer 2 (radical fix, 2026-11-28): claim the
+    # DO lease before connecting — resolve-private-channels was an
+    # UNGUARDED session user until now (a scheduled resolve
+    # overlapping a realtime scan used the same session twice).
+    # A live lease held by another run skips this run (exit 0);
+    # same-value secrets refuse it (exit 3). Without
+    # LIVE_SYNC_TOKEN (local runs) there is no DO to lease from —
+    # warn and proceed, like live_sync.
+    lease_store = None
+    lease_run_id = None
+    lease_held = False
+    heartbeat = None
+    try:
+        check_sessions_distinct()
+        lease_store = LiveStateClient()
+    except SessionRefused as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return EXIT_REFUSED
+    except Exception as exc:
+        print(f"::warning::session lease unavailable ({exc}) — "
+              "proceeding without the DO lease", file=sys.stderr)
+    if lease_store is not None:
+        lease_run_id = new_run_id("resolve-private-channels")
+        try:
+            acquire_lease(lease_store, "resolve-private-channels", lease_run_id)
+            lease_held = True
+            heartbeat = LeaseHeartbeat(lease_store, lease_run_id)
+            heartbeat.start()
+        except LeaseHeld as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return EXIT_SKIPPED
+        except SessionRefused as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return EXIT_REFUSED
+        except Exception as exc:
+            print(f"::warning::session lease unavailable ({exc}) — "
+                  "proceeding without the DO lease", file=sys.stderr)
+
     cache = EntityCache.load(args.cache)
     print(f"[resolve] cache: {args.cache} ({len(cache)} entries before)")
 
@@ -202,6 +252,10 @@ async def main() -> int:
             )
     finally:
         await client.disconnect()
+        if heartbeat is not None:
+            heartbeat.stop()
+        if lease_held and lease_store is not None:
+            release_lease(lease_store, lease_run_id)
 
     print(
         f"[resolve] done: {resolved} new, {updated} updated, "

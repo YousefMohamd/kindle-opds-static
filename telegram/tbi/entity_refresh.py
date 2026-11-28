@@ -54,6 +54,7 @@ from .live_sync import _scan_run_id, refresh_stale_entries
 from .session_guard import (
     EXIT_REFUSED,
     EXIT_SKIPPED,
+    LeaseHeartbeat,
     LeaseHeld,
     SessionRefused,
     acquire_lease,
@@ -114,9 +115,14 @@ async def amain(args: argparse.Namespace) -> int:
 
     scan_run_id = _scan_run_id()
     lease_held = False
+    heartbeat = None
     try:
         acquire_lease(store, "entity-refresh", scan_run_id)
         lease_held = True
+        # Heartbeat (radical fix, 2026-11-28): renew the lease
+        # every 5 min so a slow refresh never outlives its TTL.
+        heartbeat = LeaseHeartbeat(store, scan_run_id)
+        heartbeat.start()
     except LeaseHeld as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return EXIT_SKIPPED
@@ -146,6 +152,8 @@ async def amain(args: argparse.Namespace) -> int:
         log.error("resolve flood wait during refresh (%s); stopping", exc)
     finally:
         await client.disconnect()
+        if heartbeat is not None:
+            heartbeat.stop()
         if lease_held:
             release_lease(store, scan_run_id)
 

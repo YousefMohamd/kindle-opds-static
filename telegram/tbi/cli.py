@@ -931,6 +931,56 @@ def cmd_api_backfill(args: argparse.Namespace) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 
+    # Session guard, layer 2 (radical fix, 2026-11-28): claim the
+    # DO lease before connecting — api-backfill was an UNGUARDED
+    # session user until now (a manual backfill overlapping a
+    # realtime scan used the same session twice, and Telegram
+    # revoked the auth key). A live lease held by another run
+    # skips this run (exit 0); same-value secrets refuse it
+    # (exit 3). Without LIVE_SYNC_TOKEN (local runs) there is no
+    # DO to lease from — warn and proceed, like live_sync.
+    from .live import LiveStateClient
+    from .session_guard import (
+        EXIT_REFUSED,
+        EXIT_SKIPPED,
+        LeaseHeartbeat,
+        LeaseHeld,
+        SessionRefused,
+        acquire_lease,
+        check_sessions_distinct,
+        new_run_id,
+        release_lease,
+    )
+    lease_store = None
+    lease_run_id = None
+    lease_held = False
+    heartbeat = None
+    try:
+        check_sessions_distinct()
+        lease_store = LiveStateClient()
+    except SessionRefused as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return EXIT_REFUSED
+    except Exception as exc:
+        print(f"::warning::session lease unavailable ({exc}) — "
+              "proceeding without the DO lease", flush=True)
+    if lease_store is not None:
+        lease_run_id = new_run_id("api-backfill")
+        try:
+            acquire_lease(lease_store, "api-backfill", lease_run_id)
+            lease_held = True
+            heartbeat = LeaseHeartbeat(lease_store, lease_run_id)
+            heartbeat.start()
+        except LeaseHeld as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return EXIT_SKIPPED
+        except SessionRefused as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return EXIT_REFUSED
+        except Exception as exc:
+            print(f"::warning::session lease unavailable ({exc}) — "
+                  "proceeding without the DO lease", flush=True)
+
     db_path = args.db or cfg.settings.db
     limit = cfg.settings.limit_per_channel or None
     block = args.backfill_block
@@ -1294,6 +1344,10 @@ def cmd_api_backfill(args: argparse.Namespace) -> int:
         except Exception as exc:  # never fail the run over the report
             print(f"Warning: could not write index report: {exc}", file=sys.stderr)
         store.close()
+        if heartbeat is not None:
+            heartbeat.stop()
+        if lease_held and lease_store is not None:
+            release_lease(lease_store, lease_run_id)
     print(
         f"\nDone. Index now holds {counts['posts']} posts, "
         f"{counts['files']} files ({counts['books']} distinct books) "
@@ -1373,6 +1427,56 @@ def cmd_join_groups(args: argparse.Namespace) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 
+    # Session guard, layer 2 (radical fix, 2026-11-28): claim the
+    # DO lease before connecting — join-groups was an UNGUARDED
+    # session user until now (a scheduled join overlapping a
+    # realtime scan used the same session twice). A live lease
+    # held by another run skips this run (exit 0); same-value
+    # secrets refuse it (exit 3). Without LIVE_SYNC_TOKEN
+    # (local runs) there is no DO to lease from — warn and
+    # proceed, like live_sync.
+    from .live import LiveStateClient
+    from .session_guard import (
+        EXIT_REFUSED,
+        EXIT_SKIPPED,
+        LeaseHeartbeat,
+        LeaseHeld,
+        SessionRefused,
+        acquire_lease,
+        check_sessions_distinct,
+        new_run_id,
+        release_lease,
+    )
+    lease_store = None
+    lease_run_id = None
+    lease_held = False
+    heartbeat = None
+    try:
+        check_sessions_distinct()
+        lease_store = LiveStateClient()
+    except SessionRefused as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return EXIT_REFUSED
+    except Exception as exc:
+        print(f"::warning::session lease unavailable ({exc}) — "
+              "proceeding without the DO lease", flush=True)
+    if lease_store is not None:
+        lease_run_id = new_run_id("join-groups")
+        try:
+            acquire_lease(lease_store, "join-groups", lease_run_id)
+            lease_held = True
+            heartbeat = LeaseHeartbeat(lease_store, lease_run_id)
+            heartbeat.start()
+        except LeaseHeld as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return EXIT_SKIPPED
+        except SessionRefused as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return EXIT_REFUSED
+        except Exception as exc:
+            print(f"::warning::session lease unavailable ({exc}) — "
+                  "proceeding without the DO lease", flush=True)
+
     def _save(_state=None) -> None:
         join_groups.save_state(state_path, state)
 
@@ -1393,6 +1497,11 @@ def cmd_join_groups(args: argparse.Namespace) -> int:
         print("[interrupted] join-groups stopped.", file=sys.stderr)
         _save()
         return 1
+    finally:
+        if heartbeat is not None:
+            heartbeat.stop()
+        if lease_held and lease_store is not None:
+            release_lease(lease_store, lease_run_id)
     # Files the workflow reads: the names to index (one per line; the
     # file exists even when nothing was joined, so the workflow can
     # tell "nothing new" from "the step never ran").

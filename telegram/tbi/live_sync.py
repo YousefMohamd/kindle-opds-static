@@ -160,6 +160,7 @@ from .outbox import (
 from .session_guard import (
     EXIT_REFUSED,
     EXIT_SKIPPED,
+    LeaseHeartbeat,
     LeaseHeld,
     SessionRefused,
     acquire_lease,
@@ -718,10 +719,17 @@ async def amain(args: argparse.Namespace) -> int:
     # + workflow in_progress checks still apply.
     scan_run_id = _scan_run_id()
     lease_held = False
+    heartbeat = None
     if store is not None and not args.no_lease:
         try:
             acquire_lease(store, "realtime", scan_run_id)
             lease_held = True
+            # Heartbeat (radical fix, 2026-11-28): renew the lease
+            # every 5 min so a slow scan never outlives its TTL —
+            # the TTL-expiry hole that let the next run acquire
+            # while this one was still connected.
+            heartbeat = LeaseHeartbeat(store, scan_run_id)
+            heartbeat.start()
             log.info("lease acquired (realtime, %s)", scan_run_id)
         except LeaseHeld as exc:
             print(f"Error: {exc}", file=sys.stderr)
@@ -826,6 +834,8 @@ async def amain(args: argparse.Namespace) -> int:
                 log.error("resolve flood wait during refresh (%s); stopping", exc)
     finally:
         await client.disconnect()
+        if heartbeat is not None:
+            heartbeat.stop()
         if lease_held and store is not None:
             release_lease(store, scan_run_id)
     duration_s = time.monotonic() - started
