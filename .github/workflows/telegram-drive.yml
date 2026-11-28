@@ -483,7 +483,18 @@ jobs:
           # force-push; rebase before push like telegram-sync).
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add d1-batches-drive/ drive-libraries.json drive-state.jsonl
+          # Explicit paths only — never `git add d1-batches-drive/`:
+          # a directory add stages deletions of any tracked batch
+          # file missing from the working tree. Each glob is added
+          # only if it matches an existing file: which batch files
+          # a run produces depends on the branch taken (index /
+          # publish backstop / sync), so an unmatched glob must be
+          # skipped, not passed to git add (git add fails the whole
+          # command when any pathspec matches nothing).
+          for f in d1-batches-drive/drive-*-books.json d1-batches-drive/drive-*.sql d1-batches-drive/drive-*-sync-report.json; do
+            if [ -e "$f" ]; then git add "$f"; fi
+          done
+          git add drive-libraries.json drive-state.jsonl
           git commit -m "[telegram-drive] sweep: index pending Drive libraries" || echo "nothing to commit"
           git pull --rebase --autostash origin main || { echo "::error::Rebase before push failed — the publish cannot be saved on top of the current remote head. Check the rebase output above; do not force-push."; exit 1; }
           git push
@@ -601,7 +612,19 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add drive/ drive-libraries.json site/telegram/libraries.html
+          # Guard: the OPDS feeds must exist before committing —
+          # the drive_opds.py --all step is fail-soft, so a failed
+          # run must never stage deletions of the tracked feeds
+          # (a directory `git add drive/` would have done exactly
+          # that). Fail loudly instead.
+          test -f drive/index.xml || { echo "::error::drive/index.xml missing — refusing to publish surfaces"; exit 1; }
+          test -f drive/search-index.json || { echo "::error::drive/search-index.json missing — refusing to publish surfaces"; exit 1; }
+          ls drive/*/index.xml >/dev/null 2>&1 || { echo "::error::no per-library drive feed (drive/*/index.xml) — refusing to publish surfaces"; exit 1; }
+          # Explicit paths only — never `git add drive/`: a directory
+          # add stages deletions of any tracked feed missing from
+          # the working tree. Globs match existing files only, so a
+          # missing feed is never staged as a deletion.
+          git add drive/index.xml drive/search-index.json drive/*/index.xml drive-libraries.json site/telegram/libraries.html
           git commit -m "[telegram-drive] publish public surfaces after approve" || echo "nothing to commit"
           git pull --rebase --autostash origin main || { echo "::error::Rebase before push failed — the publish cannot be saved on top of the current remote head. Check the rebase output above; do not force-push."; exit 1; }
           git push
