@@ -166,6 +166,55 @@ jobs:
           # telegram-sync).
           python3 ../scripts/refresh-counts.py --manifest ../site/telegram.new/index.json
           python3 ../scripts/generate-libraries.py --manifest ../site/telegram.new/index.json --out ../site/telegram.new/libraries.html
+          # Preserve any foreign files under site/telegram/ that
+          # this build does not regenerate (e.g. files added by
+          # another process): without this, the atomic swap below
+          # deletes them and the publish stages the deletion
+          # (join-groups run #42, 2026-11-28, wiped 137 files this
+          # way). Only files absent from staging are copied, so
+          # freshly built files are never overwritten.
+          python3 - <<'PYEOF'
+          import shutil
+          from pathlib import Path
+          live = Path("../site/telegram")
+          new = Path("../site/telegram.new")
+          for f in live.rglob("*"):
+              if not f.is_file():
+                  continue
+              dst = new / f.relative_to(live)
+              if not dst.exists():
+                  dst.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copyfile(f, dst)
+                  print(f"preserved foreign file: {f.relative_to(live)}")
+          PYEOF
+          # Shard-count sanity (data-loss protection): a partial
+          # build-search-index can still leave a non-empty manifest,
+          # so require the staging shard counts to match the staging
+          # manifest AND to be at least the previous live index's
+          # counts — a rebuild must never publish fewer shards than
+          # the index it replaces (join-groups run #42, 2026-11-28).
+          # Runs after the preserve above, so a stale shard restored
+          # from the live tree also fails the count instead of being
+          # published silently.
+          python3 - <<'PYEOF'
+          import json, sys
+          from pathlib import Path
+          new = Path("../site/telegram.new/search")
+          man = json.loads((new / "manifest.json").read_text(encoding="utf-8"))
+          rec_n = len(list((new / "rec").glob("*.json")))
+          idx_n = len(list((new / "idx").glob("*.json")))
+          exp_rec, exp_idx = len(man["rec_files"]), len(man["idx_files"])
+          print(f"search shards: rec {rec_n}/{exp_rec}, idx {idx_n}/{exp_idx}")
+          if rec_n != exp_rec or idx_n != exp_idx:
+              print("::error::search index shard count does not match its manifest — refusing to publish a partial index")
+              sys.exit(1)
+          prev = Path("../site/telegram/search/manifest.json")
+          if prev.is_file():
+              old = json.loads(prev.read_text(encoding="utf-8"))
+              if rec_n < len(old["rec_files"]) or idx_n < len(old["idx_files"]):
+                  print(f"::error::search index shrank vs the live index (rec {rec_n} < {len(old['rec_files'])} or idx {idx_n} < {len(old['idx_files'])}) — refusing to publish")
+                  sys.exit(1)
+          PYEOF
           ls -la ../site/telegram.new
 
       - name: Validate before publish
@@ -176,6 +225,29 @@ jobs:
         run: |
           rm -rf site/telegram
           mv site/telegram.new site/telegram
+          # Guard: the preserved files must be in staging — if the
+          # preservation above failed, fail loudly instead of
+          # committing a deletion (see join-groups run #42, 2026-11-28).
+          test -d site/telegram/search || { echo "::error::static search index missing from staging — refusing to publish"; exit 1; }
+          test -f site/telegram/search/manifest.json || { echo "::error::search index manifest missing from staging"; exit 1; }
+          test -f site/telegram/libraries.html || { echo "::error::libraries.html missing from staging"; exit 1; }
+          test -f site/telegram/newest.json || { echo "::error::newest.json missing from staging"; exit 1; }
+          # Shard-count sanity: the on-disk shard counts must match
+          # the manifest — a partial search index must never be
+          # published (a non-empty manifest alone does not prove
+          # shard completeness).
+          python3 - <<'PYEOF'
+          import json, sys
+          from pathlib import Path
+          d = Path("site/telegram/search")
+          m = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+          rec_n = len(list((d / "rec").glob("*.json")))
+          idx_n = len(list((d / "idx").glob("*.json")))
+          print(f"search shards: rec {rec_n}/{len(m['rec_files'])}, idx {idx_n}/{len(m['idx_files'])}")
+          if rec_n != len(m["rec_files"]) or idx_n != len(m["idx_files"]):
+              print("::error::search index shard count does not match its manifest — refusing to publish a partial index")
+              sys.exit(1)
+          PYEOF
           # Compress the seed before committing: the repo stores ONLY
           # the split parts (see telegram-sync). Re-compress + re-split
           # even though the DB is unchanged — the publish must leave
@@ -186,7 +258,22 @@ jobs:
           rm -f telegram/index.db.gz
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add telegram/index.db.gz.part-* telegram/index-report.md site/telegram/ index.html
+          # Explicit paths only — never `git add site/telegram/`:
+          # a directory add stages deletions of any tracked file
+          # missing from the working tree. Globs match existing
+          # files only, so a missing shard is never staged as a
+          # deletion; a missing explicit file fails loudly instead.
+          git add telegram/index.db.gz.part-* telegram/index-report.md \
+            site/telegram/index-*.json site/telegram/index.json \
+            site/telegram/index.html site/telegram/index-report.md \
+            site/telegram/libraries.html site/telegram/newest.json \
+            site/telegram/search/manifest.json \
+            site/telegram/search/rec/*.json site/telegram/search/idx/*.json \
+            index.html
+          # (index.html: scripts/refresh-counts.py rewrote its static
+          # Telegram fallback counts from the new manifest in the
+          # Build step, so the deployed home page carries the same
+          # totals as the manifest published alongside it.)
           git rm --cached telegram/index.db 2>/dev/null || true
           git rm --cached telegram/index.db.gz 2>/dev/null || true
           git commit -m "[telegram-static-rebuild] rebuild after flag change" || echo "nothing to commit"
