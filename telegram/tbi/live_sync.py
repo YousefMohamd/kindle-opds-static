@@ -782,8 +782,12 @@ async def amain(args: argparse.Namespace) -> int:
         except Exception as exc:
             log.warning("checkpoint push failed (%s) — final push still covers it", exc)
 
-    await client.connect()
     try:
+        # connect() INSIDE the try: a connect failure (e.g.
+        # AuthKeyDuplicatedError) must still reach the finally
+        # below and release the lease — otherwise the lease leaks
+        # for the full TTL and blocks the next runs.
+        await client.connect()
         if not await client.is_user_authorized():
             print("Error: Telegram session is not authorized.", file=sys.stderr)
             return 2
