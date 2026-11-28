@@ -216,6 +216,12 @@ jobs:
           # is lost from the deployed site.
           python3 ../scripts/refresh-counts.py --manifest ../site/telegram.new/index.json
           python3 ../scripts/generate-libraries.py --manifest ../site/telegram.new/index.json --out ../site/telegram.new/libraries.html
+          # Preserve the static search index (built only by
+          # telegram-static-rebuild): export-static does not produce
+          # it, so without this copy the atomic swap below deletes
+          # it and the publish stages the deletion (join-groups run
+          # #42, 2026-11-28, wiped 137 files this way).
+          if [ -d ../site/telegram/search ]; then cp -r ../site/telegram/search ../site/telegram.new/search; fi
           ls -la ../site/telegram.new
 
       - name: Validate before publish
@@ -242,7 +248,25 @@ jobs:
           rm -f telegram/index.db.gz
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add telegram/index.db.gz.part-* telegram/index-report.md site/telegram/ index.html
+          # Guard: the preserved files must be in staging — if the
+          # preservation above failed, fail loudly instead of
+          # committing a deletion (see join-groups run #42, 2026-11-28).
+          test -d site/telegram/search || { echo "::error::static search index missing from staging — refusing to publish"; exit 1; }
+          test -f site/telegram/search/manifest.json || { echo "::error::search index manifest missing from staging"; exit 1; }
+          test -f site/telegram/libraries.html || { echo "::error::libraries.html missing from staging"; exit 1; }
+          test -f site/telegram/newest.json || { echo "::error::newest.json missing from staging"; exit 1; }
+          # Explicit paths only — never `git add site/telegram/`:
+          # a directory add stages deletions of any tracked file
+          # missing from the working tree. Globs match existing
+          # files only, so a missing shard is never staged as a
+          # deletion; a missing explicit file fails loudly instead.
+          git add telegram/index.db.gz.part-* telegram/index-report.md \
+            site/telegram/index-*.json site/telegram/index.json \
+            site/telegram/index.html site/telegram/index-report.md \
+            site/telegram/libraries.html site/telegram/newest.json \
+            site/telegram/search/manifest.json \
+            site/telegram/search/rec/*.json site/telegram/search/idx/*.json \
+            index.html
           # (index.html: scripts/refresh-counts.py rewrote its static
           # Telegram fallback counts from the new manifest in the
           # Build step, so the deployed home page carries the same
