@@ -182,6 +182,7 @@ jobs:
                   if not rows:
                       break
                   for _id, title, author, source, kind, ext, size, date, url, fn in rows:
+                      _id = int(_id)  # D1 REST returns id as a string, not a number (run #5, 2026-11-30)
                       fetched += 1
                       last_id = max(last_id, _id)
                       if (url, fn) in have:
