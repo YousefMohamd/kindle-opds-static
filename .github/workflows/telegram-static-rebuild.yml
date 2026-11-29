@@ -30,6 +30,12 @@ name: telegram-static-rebuild
 
 on:
   workflow_dispatch:
+    inputs:
+      d1_merge:
+        description: "D1 -> seed merge before building (full = whole D1, tail = ids newer than the watermark, skip = flag-only rebuild)"
+        type: choice
+        options: [tail, full, skip]
+        default: tail
 
 # Never overlap telegram-sync: both publish site/telegram + the seed.
 concurrency:
@@ -81,6 +87,175 @@ jobs:
             echo "::error::telegram/index.db is missing (expected telegram/index.db.gz in the repo, decompressed above) — the scheduled job cannot start without the seed index (push it first, see telegram/PUSH_GUIDE.md)."
             exit 1
           fi
+
+      - name: Merge D1 delta into the seed (static-index refresh)
+        if: ${{ inputs.d1_merge != 'skip' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_MERGE: ${{ inputs.d1_merge }}
+        run: |
+          python3 - <<'PYEOF'
+          #!/usr/bin/env python3
+          """One-way D1 -> seed merge for the static index refresh (DESIGN §6.3).
+          Stdlib + tbi only. Reads D1, writes index.db. Idempotent.
+          Rules: M1 existence on (url,filename); M2/M3 post+source mapping;
+          M4 file insert; M5 dedupe size-tolerance; M6 drive visibility sweep;
+          M7 watermark. Budget guard: abort if cumulative rows_read > 1_000_000.
+          """
+          import json, os, re, sqlite3, sys, urllib.request
+          from datetime import datetime, timezone
+
+          sys.path.insert(0, ".")  # telegram/ is the workflow cwd; tbi lives here
+          from tbi.books import dedupe_key, _norm_key
+          from tbi.store import Store
+
+          ACCT = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          DB = "ba378afe-4a2e-4d79-b6e9-ad73cf51e8fa"  # rlibook-tg (public id)
+          TOKEN = os.environ["CLOUDFLARE_API_TOKEN"]
+          MODE = os.environ.get("D1_MERGE", "tail")  # set from ${{ inputs.d1_merge }}
+          MAX_ROWS_READ = 1_000_000
+          CHUNK = 5000
+
+          # Vendored tbi.scrape.parse_size (scrape imports bs4; keep this script bs4-free).
+          _SIZE_RE = re.compile(r"(?P<num>\d+(?:[.,]\d+)?)\s*(?P<unit>KB|MB|GB|B)\b", re.I)
+          _UNIT = {"B": 1, "KB": 1024, "MB": 1024**2, "GB": 1024**3}
+          def parse_size(text):
+              if not text: return None, None
+              m = _SIZE_RE.search(text)
+              if not m: return (text.strip() or None), None
+              n = float(m.group("num").replace(",", "."))
+              return f"{m.group('num')} {m.group('unit').upper()}", int(round(n * _UNIT[m.group("unit").upper()]))
+
+          _TME_RE = re.compile(r"^https?://t\.me/([^/]+)/(\d+)/?$")
+          _DRIVE_RE = re.compile(r"^https?://drive\.google\.com/file/d/([^/]+)/")
+          _DRIVE_SRC_RE = re.compile(r"^drive:([A-Za-z0-9_-]+)$")
+
+          def d1_query(sql):
+              req = urllib.request.Request(
+                  f"https://api.cloudflare.com/client/v4/accounts/{ACCT}/d1/database/{DB}/query",
+                  method="POST", data=json.dumps({"sql": sql}).encode(),
+                  headers={"Content-Type": "application/json",
+                           "Authorization": f"Bearer {TOKEN}"})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  payload = json.load(r)
+              if not payload.get("success"):
+                  raise SystemExit(f"D1 query failed: {json.dumps(payload)[:1000]}")
+              res = payload["result"][0]
+              return res["results"], (res.get("meta") or {}).get("rows_read")
+
+          def main():
+              state_path = "d1-merge-state.json"
+              state = json.load(open(state_path)) if os.path.exists(state_path) else {}
+              watermark = int(state.get("last_merged_max_id") or 0)
+              if MODE == "tail" and not state:
+                  print("no watermark file -- tail requested, treating as full")
+                  mode = "full"
+              else:
+                  mode = MODE
+              start_id = 0 if mode == "full" else watermark
+
+              registry = json.load(open("../drive-libraries.json"))["libraries"]
+              libs = {lib["folder_id"]: lib for lib in registry}
+
+              store = Store("index.db")  # registers normalize_arabic for the FTS trigger
+              conn = store.conn
+              have = {(u, f) for u, f in conn.execute(
+                  "SELECT p.url, f.filename FROM files f JOIN posts p ON p.id = f.post_id")}
+              keys = {r[0] for r in conn.execute("SELECT DISTINCT dedupe_key FROM files")}
+              # (norm title, norm author) -> (dedupe_key, size_bytes) for the M5 tolerance check
+              ta = {}
+              for dk, title, author, sb in conn.execute(
+                      "SELECT dedupe_key, title, author, size_bytes FROM files"):
+                  ta.setdefault((_norm_key(title), _norm_key(author)), []).append((dk, sb))
+
+              fetched = rows_read_total = inserted = skipped_private = 0
+              new_keys = set()
+              last_id = start_id
+              while True:
+                  rows, rr = d1_query(
+                      "SELECT id,title,author,source,kind,ext,size,date,url,filename FROM books "
+                      f"WHERE id > {last_id} ORDER BY id LIMIT {CHUNK}")
+                  rows_read_total += rr if rr is not None else len(rows)
+                  if rows_read_total > MAX_ROWS_READ:
+                      raise SystemExit(f"rows_read budget exceeded: {rows_read_total} > {MAX_ROWS_READ}")
+                  if not rows:
+                      break
+                  for _id, title, author, source, kind, ext, size, date, url, fn in rows:
+                      fetched += 1
+                      last_id = max(last_id, _id)
+                      if (url, fn) in have:
+                          continue
+                      if kind == "drive":
+                          m = _DRIVE_SRC_RE.match(source or "")
+                          lib = libs.get(m.group(1)) if m else None
+                          if lib is None or lib.get("visibility") != "public":
+                              skipped_private += 1
+                              continue
+                          sid = store.upsert_source("drive", lib["title"], lib["folder_id"])
+                          conn.execute("UPDATE sources SET note = ? WHERE id = ?",
+                                       (f"drive:{lib['folder_id']} | merged from D1 | visibility:public", sid))
+                          pid = store.upsert_post(sid, _id, date, title or "", url)
+                      else:
+                          m = _TME_RE.match(url or "")
+                          if not m:
+                              print(f"WARN skip non-t.me non-drive row id={_id} url={url!r}")
+                              continue
+                          sid = store.upsert_source(kind, m.group(1))
+                          pid = store.upsert_post(sid, int(m.group(2)), date, title or "", url)
+                      _, size_bytes = parse_size(size)
+                      dk = dedupe_key(title, author, size_bytes)
+                      if dk not in keys:  # M5: reuse a near-size key for the same book
+                          for cand_dk, cand_sb in ta.get((_norm_key(title), _norm_key(author)), []):
+                              if cand_sb and size_bytes and abs(cand_sb - size_bytes) <= 0.02 * size_bytes:
+                                  dk = cand_dk
+                                  break
+                      conn.execute(
+                          "INSERT INTO files (post_id, filename, ext, size_text, size_bytes,"
+                          " title, author, dedupe_key, obtain_url) VALUES (?,?,?,?,?,?,?,?,?)",
+                          (pid, fn, ext or "", size or "", size_bytes,
+                           title or "", author or "", dk, url))
+                      have.add((url, fn))
+                      if dk not in keys:
+                          keys.add(dk)
+                          new_keys.add(dk)
+                      ta.setdefault((_norm_key(title), _norm_key(author)), []).append((dk, size_bytes))
+                      inserted += 1
+                  conn.commit()
+                  if len(rows) < CHUNK:
+                      break
+
+              # M6: sweep Drive sources whose library is no longer public.
+              swept = 0
+              for sid, note in conn.execute(
+                      "SELECT id, note FROM sources WHERE kind = 'drive'").fetchall():
+                  m = re.search(r"drive:([A-Za-z0-9_-]+)", note or "")
+                  lib = libs.get(m.group(1)) if m else None
+                  if lib is None or lib.get("visibility") != "public":
+                      n = conn.execute(
+                          "SELECT COUNT(*) FROM files WHERE post_id IN "
+                          "(SELECT id FROM posts WHERE source_id = ?)", (sid,)).fetchone()[0]
+                      conn.execute("DELETE FROM files WHERE post_id IN "
+                                   "(SELECT id FROM posts WHERE source_id = ?)", (sid,))
+                      conn.execute("DELETE FROM posts WHERE source_id = ?", (sid,))
+                      conn.execute("DELETE FROM sources WHERE id = ?", (sid,))
+                      swept += n
+              conn.commit()
+
+              counts = store.counts()
+              with open(state_path, "w") as f:
+                  json.dump({"last_merged_max_id": last_id,
+                             "merged_at": datetime.now(timezone.utc).isoformat(),
+                             "merged_rows_total": int(state.get("merged_rows_total") or 0) + inserted,
+                             "seed_distinct_books": counts["books"]}, f, indent=2)
+              print(f"D1 merge ({mode}): fetched={fetched} rows_read={rows_read_total} "
+                    f"inserted={inserted} new_distinct_books={len(new_keys)} "
+                    f"skipped_private={skipped_private} swept={swept} "
+                    f"seed_distinct_books={counts['books']} sources={counts['sources']}")
+              store.close()
+
+          main()
+          PYEOF
 
       - name: Fetch flags + build the static site (staging)
         env:
@@ -263,7 +438,7 @@ jobs:
           # missing from the working tree. Globs match existing
           # files only, so a missing shard is never staged as a
           # deletion; a missing explicit file fails loudly instead.
-          git add telegram/index.db.gz.part-* telegram/index-report.md \
+          git add telegram/index.db.gz.part-* telegram/index-report.md telegram/d1-merge-state.json \
             site/telegram/index-*.json site/telegram/index.json \
             site/telegram/index.html site/telegram/index-report.md \
             site/telegram/libraries.html site/telegram/newest.json \
@@ -296,3 +471,4 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$RLIBOOK_KV_ID/values/flags:rebuild-requested" \
             && echo "rebuild marker cleared" \
             || echo "::warning::marker delete failed — the cron will retry the rebuild"
+
