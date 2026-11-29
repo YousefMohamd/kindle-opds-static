@@ -8,7 +8,33 @@
 # and the daily sync kept publishing shards. Search is ~8 days behind
 # the live feed.
 #
-# What it does, every 6 hours + on manual dispatch:
+# What it does, every 15 minutes + on manual dispatch:
+# (cadence raised from 6 h to 15 min by the session-less poller
+# change, 2026-11-29: the poller puts new channel books into
+# live:additions within ~14 min worst case, and the website/D1
+# search can only see them after THIS importer runs — so the
+# importer cadence is the website-search latency bound. At 15 min
+# the website lag is ~15-20 min typically, ~33 min worst case.
+# Cost of 15 min vs 6 h, measured from this module's own numbers:
+#   * D1 READS: each run re-checks the live window (<=500 URLs,
+#     chunked IN(100) on idx_books_url) + meta + MAX(id) — <=~520
+#     rows/run x 96 runs/day = ~50k rows/day, ~1% of the 5M/day
+#     read budget. (At 6 h it was ~2k rows/day — the increase is
+#     real but ~1% of budget.)
+#   * D1 WRITES: unchanged in total — the same books, split into
+#     more runs (~200-500 books/day = ~400-5,000 rows/day, <=5% of
+#     the 100k/day budget) + the watermark upsert 8 rows/run x 96
+#     = 768 rows/day (~0.8%). Cadence moves writes in time, it
+#     does not create them.
+#   * Actions: 96 runs/day x ~3 min/run = ~290 min/day. The repo
+#     is public, so Actions minutes are free/unlimited — but each
+#     run still pays a `npm install -g wrangler@4` (~1 min); caching
+#     wrangler is a follow-up, not this change. If the run count
+#     ever becomes a problem, the honest trade is 30-min cadence
+#     (48 runs/day, website lag ~20-40 min worst case).
+#   * The 500-cap DO window holds ~2 days of books at current
+#     volume, so 15-min cadence has ~190x margin against a flood
+#     day sliding books out of the window before import.)
 #   1. Fetches live:additions (public GET, no token, no Telegram
 #      session — so it never contends with the realtime sync or
 #      newspapers for the session, and needs no lease).
@@ -72,10 +98,10 @@ name: telegram-d1-incremental
 
 on:
   schedule:
-    # Every 6 hours. The 500-cap DO window holds ~2 days of books at
-    # current volume, so 6-hourly has ~8x margin against a flood day
-    # sliding books out of the window before import.
-    - cron: "0 */6 * * *"
+    # Every 15 minutes (raised from 6 h, 2026-11-29 — see the header:
+    # the importer cadence is the website-search latency bound once
+    # the session-less poller feeds live:additions every 10 min).
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
