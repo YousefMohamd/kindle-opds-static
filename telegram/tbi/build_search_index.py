@@ -78,10 +78,11 @@ POINTER_ROW_MOD = 1_000_000
 # Positional fields of a book entry in a rec shard. The search API
 # (functions/api/tg-search.js toResult) returns title, author, ext,
 # size, source (flagged only — static rows are never flagged),
-# kind (always "channel" for seed rows), formats (from ext), and the
-# gated links (built from handle+post). date is kept so the reader
-# can rank newest-first globally; filename is kept because the
-# static page's haystack (and the word tier) matches on it.
+# kind (derived by the reader from drive_file_id: "drive" when a Drive
+# file id is present, else "channel"), formats (from ext), and the
+# gated links (built from handle+post, or from the Drive file id).
+# date is kept so the reader can rank newest-first globally; filename
+# is kept because the static page's haystack (and the word tier) matches on it.
 REC_FIELDS = (
     "title",
     "author",
@@ -92,6 +93,7 @@ REC_FIELDS = (
     "handle",
     "post",
     "date",
+    "drive_file_id",
 )
 
 
@@ -205,6 +207,14 @@ def word_letter(word: str) -> str:
     return "#"
 
 
+_DRIVE_FILE_RE = re.compile(r"^https?://drive\.google\.com/file/d/([^/]+)/")
+
+
+def _drive_file_id(url: str) -> str:
+    m = _DRIVE_FILE_RE.match(url or "")
+    return m.group(1) if m else ""
+
+
 def _book_rows(store: Store, flags=None) -> tuple:
     """One slim record per distinct book (newest file's data),
     newest-first — the same rows export_static writes, minus the
@@ -237,6 +247,9 @@ def _book_rows(store: Store, flags=None) -> tuple:
             "handle": handle,
             "post": post,
             "date": (b["date"] or "")[:10],
+            "drive_file_id": (
+                _drive_file_id(b["obtain_url"]) if b.get("source_kind") == "drive" else ""
+            ),
         })
     return rows, filtered
 

@@ -79,6 +79,7 @@ const F_SOURCE = 5;
 const F_HANDLE = 6;
 const F_POST = 7;
 const F_DATE = 8;
+const F_DRIVE = 9;
 
 // Alphanumeric runs, FTS5 unicode61-style — the same character
 // class as the builder's _WORD_RE. Must stay identical.
@@ -189,14 +190,18 @@ function unionSorted(lists) {
 function toRow(record) {
   const handle = record[F_HANDLE] || "";
   const post = record[F_POST] || "";
+  const driveId = record[F_DRIVE] || "";
   return {
     title: record[F_TITLE] || "",
     author: record[F_AUTHOR] || "",
     ext: record[F_EXT] || "",
     size: record[F_SIZE] || "",
-    url: handle && post ? `https://t.me/${handle}/${post}` : "",
+    url: driveId
+      ? `https://drive.google.com/file/d/${driveId}/view`
+      : (handle && post ? `https://t.me/${handle}/${post}` : ""),
     source: record[F_SOURCE] || "",
-    kind: "channel",
+    kind: driveId ? "drive" : "channel",
+    library_title: driveId ? (record[F_SOURCE] || "") : "",
   };
 }
 
