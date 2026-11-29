@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-11-29",
-  "generated_at": "2026-11-29T04:04:41.115077+00:00",
+  "generated_at": "2026-11-29T04:54:42.725640+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 18,
+      "entries": 20,
       "detail": ""
     },
     {
@@ -80,6 +80,19 @@
       "url": "https://t.me/Arabic_News_Papers/135370",
       "handle": "Arabic_News_Papers",
       "post_id": 135370,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "القدس",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-11-29",
+      "url": "https://t.me/Arabic_News_Papers/135388",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135388,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -200,6 +213,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "العربى الجديد",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-11-29",
+      "url": "https://t.me/Arabic_News_Papers/135387",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135387,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الوسط",
       "country": "XX",
       "country_name": "غير محدد",
@@ -272,14 +298,21 @@
       "count": 1
     },
     {
+      "code": "PS",
+      "name": "فلسطين",
+      "flag": "🇵🇸",
+      "count": 1
+    },
+    {
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 12
+      "count": 13
     }
   ],
   "empty": false,
   "unmatched": [
+    "العربى الجديد",
     "Daily Tribune",
     "الايام",
     "البلاد",
@@ -375,6 +408,16 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄  صحف قطر  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف لندن  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "https://www.gdnonline.com/ePaperInteractive",
       "reason": "url",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -425,18 +468,8 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
-      "name": "😄😁😄  صحف قطر  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "https://share.google/R9VDPPRvX9KZSNfG8",
       "reason": "url",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف لندن  😄😁😁",
-      "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -487,11 +520,6 @@
     {
       "name": "13974.pdf",
       "reason": "empty",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف اليوم الثلاثاء 24-11-26  😄😁",
-      "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
   ]
