@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-11-29",
-  "generated_at": "2026-11-29T02:34:22.004331+00:00",
+  "generated_at": "2026-11-29T03:54:37.932402+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 12,
+      "entries": 13,
       "detail": ""
     },
     {
@@ -93,6 +93,19 @@
       "url": "https://t.me/Arabic_News_Papers/135374",
       "handle": "Arabic_News_Papers",
       "post_id": 135374,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "Gdn",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-11-29",
+      "url": "https://t.me/Arabic_News_Papers/135380",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135380,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -197,11 +210,12 @@
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 6
+      "count": 7
     }
   ],
   "empty": false,
   "unmatched": [
+    "Gdn",
     "عرب تايمز",
     "كويت تايمز",
     "الوسط",
@@ -291,6 +305,16 @@
       "source": "arabJournalism"
     },
     {
+      "name": "https://www.gdnonline.com/ePaperInteractive",
+      "reason": "url",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف البحرين  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف الكويت  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -338,11 +362,6 @@
     {
       "name": "https://share.google/R9VDPPRvX9KZSNfG8",
       "reason": "url",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف البحرين  😄😁😁",
-      "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
