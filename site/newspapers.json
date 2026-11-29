@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-11-29",
-  "generated_at": "2026-11-29T06:00:43.946169+00:00",
+  "generated_at": "2026-11-29T06:13:50.024229+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 20,
+      "entries": 26,
       "detail": ""
     },
     {
@@ -31,6 +31,32 @@
   "egypt": [],
   "other": [
     {
+      "name": "Gulf Times",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-11-29",
+      "url": "https://t.me/Arabic_News_Papers/135391",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135391,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "Qatar Tribune",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-11-29",
+      "url": "https://t.me/Arabic_News_Papers/135390",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135390,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الأنباء",
       "country": "KW",
       "country_name": "الكويت",
@@ -44,6 +70,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الراية",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-11-29",
+      "url": "https://t.me/Arabic_News_Papers/135395",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135395,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "السياسة",
       "country": "KW",
       "country_name": "الكويت",
@@ -54,6 +93,19 @@
       "url": "https://t.me/Arabic_News_Papers/135373",
       "handle": "Arabic_News_Papers",
       "post_id": 135373,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الشرق",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-11-29",
+      "url": "https://t.me/Arabic_News_Papers/135394",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135394,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -213,6 +265,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "العرب",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-11-29",
+      "url": "https://t.me/Arabic_News_Papers/135392",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135392,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "العربى الجديد",
       "country": "XX",
       "country_name": "غير محدد",
@@ -246,9 +311,9 @@
       "region": "other",
       "edition": "morning",
       "date": "2026-11-29",
-      "url": "https://t.me/Arabic_News_Papers/135381",
+      "url": "https://t.me/Arabic_News_Papers/135393",
       "handle": "Arabic_News_Papers",
-      "post_id": 135381,
+      "post_id": 135393,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -280,6 +345,12 @@
   ],
   "countries": [
     {
+      "code": "QA",
+      "name": "قطر",
+      "flag": "🇶🇦",
+      "count": 4
+    },
+    {
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
@@ -307,17 +378,18 @@
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 13
+      "count": 14
     }
   ],
   "empty": false,
   "unmatched": [
+    "الوطن",
+    "العرب",
     "العربى الجديد",
     "Daily Tribune",
     "الايام",
     "البلاد",
     "أخبار الخليج",
-    "الوطن",
     "Gdn",
     "عرب تايمز",
     "كويت تايمز",
