@@ -181,8 +181,19 @@ jobs:
                       raise SystemExit(f"rows_read budget exceeded: {rows_read_total} > {MAX_ROWS_READ}")
                   if not rows:
                       break
-                  for _id, title, author, source, kind, ext, size, date, url, fn in rows:
-                      _id = int(_id)  # D1 REST returns id as a string, not a number (run #5, 2026-11-30)
+                  for row in rows:
+                      # D1 /query returns rows as JSON objects (dicts), NOT arrays —
+                      # unpacking a dict yields its KEYS ("id", "title", ...), which
+                      # is what broke run #5 (TypeError: max(0, "id")) and run #6
+                      # (ValueError: int("id")). Read by key; keep the list form
+                      # as a fallback in case the API ever returns arrays.
+                      if isinstance(row, dict):
+                          _id = int(row["id"]); title = row["title"]; author = row["author"]
+                          source = row["source"]; kind = row["kind"]; ext = row["ext"]
+                          size = row["size"]; date = row["date"]; url = row["url"]; fn = row["filename"]
+                      else:
+                          _id, title, author, source, kind, ext, size, date, url, fn = row
+                          _id = int(_id)
                       fetched += 1
                       last_id = max(last_id, _id)
                       if (url, fn) in have:
