@@ -1,0 +1,205 @@
+# Telegram session-less poller — t.me/s/ preview only (v1.0, poller).
+#
+# Replaces the MTProto realtime path when the Telegram session is dead
+# (revoked 3x: 2026-11-20, 2026-11-24, 2026-11-27, AuthKeyDuplicatedError).
+# Runs `tbi.poller` and writes any new book posts from the 43 PUBLIC
+# channels to the bot Worker's Durable Object live-additions key
+# (`live:additions`) immediately, through the bot's /api/live-state/batch
+# endpoint (Bearer LIVE_SYNC_TOKEN) — the SAME contract as
+# `tbi.live_sync`, so the bot's /resources and search see a new channel
+# book within ~2-7 min typically, ~12-13 min worst case (10-min tick +
+# ~90-130 s scan + one atomic PUT), without waiting for the daily
+# 03:00 UTC sync. The D1/website leg is the incremental importer
+# (telegram-d1-incremental, 15-min cadence): website search lags the
+# bot by one importer tick (~10-25 min typically, ~30 min worst case).
+#
+# TRIGGER OF TRUTH (same rule as telegram-realtime v2.1): there is NO
+# `schedule:` in this file. The ONLY trigger is the 10-minute
+# dispatcher cron, which dispatches this workflow via workflow_dispatch
+# AND skips the dispatch while the previous run is still in_progress
+# (offset ~5 min from the realtime dispatch so the two ticks
+# interleave instead of colliding). GitHub's own cron drifts 5-30
+# minutes, which is why the dispatcher exists at all. If the
+# dispatcher ever dies, trigger this workflow manually
+# (workflow_dispatch) — do NOT re-add a YAML schedule without
+# removing the dispatcher first. One trigger, never two.
+# NOTE: the dispatcher entry for telegram-poller does NOT exist yet —
+# add it (same pattern as rlibook-realtime-trigger) before relying
+# on this workflow; until then it runs only on manual dispatch.
+#
+# STAND-DOWN (self-arbitration, in tbi.poller): the poller reads
+# `live:last_scan` first. When a FULL MTProto scan (215 sources)
+# landed within the last 25 minutes, the session is alive and owns
+# realtime — the poller exits 0 quietly and writes NOTHING, so the
+# two writers never race over the DO. When the scan record is stale,
+# partial, or missing, the poller runs. `--force` (manual dispatch
+# input below) overrides the stand-down for testing.
+#
+# COVERAGE (honest): channels ONLY — 43 of the 215 sources. Public
+# groups have no t.me/s/ preview, so the 172 groups stay dark until
+# the MTProto session is renewed. This workflow is the fallback, not
+# a replacement for the session: when the session is renewed,
+# telegram-realtime resumes full coverage and this poller stands
+# down on its own.
+#
+# OVERLAP DEDUP (same three layers as realtime, adapted):
+#   1. The dispatcher skips while the previous run is in_progress.
+#   2. The "Skip if another run is in progress" step below sets
+#      skip=true and the rest of the job does not run (a skip is
+#      quiet success, not a failure — the next tick retries).
+#   3. The poller merges the DO cursor (it only touches its 43
+#      channel entries; groups' entries written by live_sync
+#      survive) and writes additions + cursor + scan record in ONE
+#      atomic batch PUT — a crash can never leave a new book list
+#      with an old cursor. The poller does NOT claim the DO session
+#      lease (it has no session; the lease is for MTProto only).
+# The concurrency group is its OWN (not realtime's): two poller runs
+# never overlap each other; a poller run never blocks behind a
+# 10-minute realtime scan (the stand-down already keeps them apart
+# in the normal case). Residual race (poller tick landing inside a
+# live realtime scan's read-modify-write window): the loser's books
+# are lost from the live window ONLY — the daily sync re-discovers
+# channel books into the shards and the shard path imports them
+# into D1, so nothing is lost permanently.
+#
+# Durability: this workflow does NOT commit index.db (the runner is
+# ephemeral) and does NOT decompress the seed DB (the 150 MB split
+# index.db.gz is not worth reassembling every 10 minutes): the poller
+# seeds its cursor from the DO live:cursor, and a channel the DO never
+# saw seeds from its live newest post (index nothing — the daily sync
+# backfills that channel's history at 03:00 UTC). The books are in the
+# DO immediately (visible) and the daily sync (03:00 UTC)
+# re-discovers the same new posts from the committed index.db and
+# commits them durably. The DO append dedupes by book id, so a book
+# found by both this poller and the daily sync is never counted twice.
+# The daily sync resets `live:additions` after it publishes, so the
+# key always holds "books added since the last daily publish".
+#
+# What IS committed here, and only when it changed:
+#   * telegram/live-outbox.jsonl — written ONLY when the DO batch
+#     PUT failed; the next run replays it before scanning.
+#
+# ACCURACY LIMITS (preview — same as the daily sync): long filenames
+# are truncated in the preview, so a title/author parsed from a
+# truncated filename can be incomplete; there is no file download
+# link (filename/size/type/permalink only); an edited post that adds
+# a book after the cursor passed it is never re-seen. See
+# tbi.poller docstring.
+#
+# Secrets required (repo Settings -> Secrets and variables -> Actions):
+#   LIVE_SYNC_TOKEN (the shared secret for the bot Worker's
+#     /api/live-state endpoint — the SAME value as the Worker's
+#     LIVE_SYNC_TOKEN secret; the owner adds it, no token value is
+#     ever in the repo)
+# NO Telegram secrets are used here: no TELEGRAM_API_ID,
+# TELEGRAM_API_HASH, TELEGRAM_SESSION_STRING, no session file.
+# This workflow cannot burn a session because it never opens one.
+name: telegram-poller
+
+on:
+  # NO schedule: the 10-minute dispatcher cron is the only trigger.
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run even when the MTProto realtime path looks alive (overrides the stand-down; testing only)"
+        required: false
+        default: false
+        type: boolean
+
+# Two poller runs must never overlap: they share the DO cursor.
+concurrency:
+  group: kindle-opds-static-telegram-poller
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: telegram
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Skip if another run is in progress
+        # Same guard as telegram-realtime (layer 2): the dispatcher
+        # already skips, but a manual dispatch can still collide
+        # with a running poll. The current run itself is
+        # in_progress, so exclude our own run id. Sets skip=true
+        # and the steps below do not run (quiet success — the next
+        # tick retries); it never fails the job.
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          other=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/telegram-poller.yml/runs?status=in_progress&per_page=10" --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID}) | .id] | length")
+          if [ "$other" != "0" ]; then
+            echo "another telegram-poller run is already in progress ($other) — skipping this dispatch"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "no other telegram-poller run in progress"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: telegram/requirements.txt
+
+      - name: Install dependencies
+        if: steps.guard.outputs.skip != 'true'
+        # Only beautifulsoup4 + pyyaml: the poller never imports
+        # Telethon (tbi.poller has no session code path at all).
+        run: pip install -r requirements.txt
+
+      - name: Poll public channels (t.me/s -> DO live-additions)
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          LIVE_SYNC_TOKEN: ${{ secrets.LIVE_SYNC_TOKEN }}
+        run: |
+          FLAGS=""
+          if [ "${{ inputs.force }}" = "true" ]; then FLAGS="$FLAGS --force"; fi
+          python -m tbi.poller --config channels.yaml --no-db $FLAGS
+
+      - name: Commit outbox when changed
+        # The runner saves the outbox file ONLY when the DO push
+        # failed. It is committed ONLY when it actually changed —
+        # never every run (a commit every 10 minutes would flood
+        # the repo). The next run replays it before scanning.
+        if: always() && steps.guard.outputs.skip != 'true'
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add telegram/live-outbox.jsonl 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "poller: no outbox change — nothing to commit"
+            exit 0
+          fi
+          git commit -m "[poller] outbox update"
+          git pull --rebase --autostash origin main || { echo "::error::Rebase before push failed — check the output; do not force-push."; exit 1; }
+          git push
+
+      - name: Check bot /health (cursor age)
+        # After the poll, verify the bot actually holds a fresh
+        # cursor — /health returns 200 while the cursor is fresh
+        # and 503 when it is stale (>3600s) or never written.
+        # Always runs (even if the poll step failed) and never fails
+        # the job on its own — it only annotates. NOTE: when the
+        # poller stood down (realtime alive), /health reflects the
+        # realtime scan, not this run — that is expected.
+        if: always() && steps.guard.outputs.skip != 'true'
+        continue-on-error: true
+        run: |
+          code=$(curl -s -o /tmp/health.json -w '%{http_code}' --max-time 15 https://rlibook-bot.mohamedyou1357.workers.dev/health)
+          echo "bot /health HTTP $code: $(cat /tmp/health.json)"
+          if [ "$code" != "200" ]; then
+            echo "::warning::bot /health returned HTTP $code (expected 200) — cursor may be stale"
+          fi
