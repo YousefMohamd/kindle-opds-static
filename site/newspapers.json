@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-11-30",
-  "generated_at": "2026-11-30T06:24:05.977368+00:00",
+  "generated_at": "2026-11-30T06:34:16.136229+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 32,
+      "entries": 35,
       "detail": ""
     },
     {
@@ -681,6 +681,32 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الأيام",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-11-30",
+      "url": "https://t.me/Arabic_News_Papers/135477",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135477,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الحياة",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-11-30",
+      "url": "https://t.me/Arabic_News_Papers/135476",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135476,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
@@ -701,9 +727,9 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-11-30",
-      "url": "https://t.me/Arabic_News_Papers/135456",
+      "url": "https://t.me/Arabic_News_Papers/135478",
       "handle": "Arabic_News_Papers",
-      "post_id": 135456,
+      "post_id": 135478,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -1013,7 +1039,7 @@
       "code": "PS",
       "name": "فلسطين",
       "flag": "🇵🇸",
-      "count": 1
+      "count": 3
     },
     {
       "code": "XX",
@@ -1130,6 +1156,11 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄  صحف مصر  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف فلسطين  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -1176,11 +1207,6 @@
     },
     {
       "name": "😄😁😄  صحف الامارات  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف مصر  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
