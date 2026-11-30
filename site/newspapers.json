@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-11-30",
-  "generated_at": "2026-11-30T00:24:49.621986+00:00",
+  "generated_at": "2026-11-30T04:24:32.435801+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 10,
+      "entries": 11,
       "detail": ""
     },
     {
@@ -93,6 +93,19 @@
       "url": "https://t.me/Arabic_News_Papers/135441",
       "handle": "Arabic_News_Papers",
       "post_id": 135441,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "Gulf Daily News 30/11/26",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-11-30",
+      "url": "https://t.me/Arabic_News_Papers/135447",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135447,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -184,11 +197,12 @@
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 5
+      "count": 6
     }
   ],
   "empty": false,
   "unmatched": [
+    "Gulf Daily News 30/11/26",
     "عرب تايمز",
     "كويت تايمز",
     "الوسط",
@@ -277,6 +291,16 @@
       "source": "arabJournalism"
     },
     {
+      "name": "https://www.gdnonline.com/ePaperInteractive",
+      "reason": "url",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف البحرين  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف الكويت  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -323,16 +347,6 @@
     },
     {
       "name": "😄😁😄  صحف لندن  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "https://www.gdnonline.com/ePaperInteractive",
-      "reason": "url",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف البحرين  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
