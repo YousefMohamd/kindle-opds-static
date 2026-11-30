@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-11-30",
-  "generated_at": "2026-11-30T04:24:32.435801+00:00",
+  "generated_at": "2026-11-30T05:04:36.979238+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 11,
+      "entries": 16,
       "detail": ""
     },
     {
@@ -96,6 +96,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "Daily Tribune",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-11-30",
+      "url": "https://t.me/Arabic_News_Papers/135452",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135452,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "Gulf Daily News 30/11/26",
       "country": "XX",
       "country_name": "غير محدد",
@@ -106,6 +119,45 @@
       "url": "https://t.me/Arabic_News_Papers/135447",
       "handle": "Arabic_News_Papers",
       "post_id": 135447,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "اخبار الخليج",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-11-30",
+      "url": "https://t.me/Arabic_News_Papers/135448",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135448,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الايام",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-11-30",
+      "url": "https://t.me/Arabic_News_Papers/135451",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135451,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "البلاد",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-11-30",
+      "url": "https://t.me/Arabic_News_Papers/135449",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135449,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -145,6 +197,19 @@
       "url": "https://t.me/Arabic_News_Papers/135443",
       "handle": "Arabic_News_Papers",
       "post_id": 135443,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الوطن",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-11-30",
+      "url": "https://t.me/Arabic_News_Papers/135450",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135450,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -197,11 +262,16 @@
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 6
+      "count": 11
     }
   ],
   "empty": false,
   "unmatched": [
+    "Daily Tribune",
+    "الايام",
+    "الوطن",
+    "البلاد",
+    "اخبار الخليج",
     "Gulf Daily News 30/11/26",
     "عرب تايمز",
     "كويت تايمز",
@@ -291,6 +361,11 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄  صحف قطر  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "https://www.gdnonline.com/ePaperInteractive",
       "reason": "url",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -337,11 +412,6 @@
     },
     {
       "name": "😄😁😄  صحف السعودية  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف قطر  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
