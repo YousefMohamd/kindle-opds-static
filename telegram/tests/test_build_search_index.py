@@ -14,9 +14,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tbi.books import normalize_arabic  # noqa: E402
+from tbi.books import dedupe_key, normalize_arabic  # noqa: E402
 from tbi.build_search_index import (  # noqa: E402
     POINTER_ROW_MOD,
+    REC_FIELDS,
     build_search_index,
     build_search_index_files,
     first_letter,
@@ -165,6 +166,71 @@ def test_private_group_kept_with_empty_handle(tmp_path):
         assert any(b[0] == "ملف-بلا-عنوان.epub" for b in rows)
     finally:
         store.close()
+
+
+def test_source_kind_in_records(tmp_path):
+    store = _seed_db(tmp_path)
+    try:
+        built = build_search_index(store)
+        rows = _all_rec_books(built)
+        assert rows
+        # 11 positional fields: [..., date, drive_file_id, source_kind].
+        assert len(REC_FIELDS) == 11
+        assert all(len(b) == 11 for b in rows)
+        kind_i = REC_FIELDS.index("source_kind")
+        drive_i = REC_FIELDS.index("drive_file_id")
+        assert all(b[drive_i] == "" for b in rows)  # no Drive rows in the fixture
+        group_rows = [b for b in rows if b[5] == "groupG"]
+        assert len(group_rows) == 6
+        assert all(b[kind_i] == "group" for b in group_rows)
+        chan_rows = [b for b in rows if b[5] in ("chanA", "chanB")]
+        assert chan_rows
+        assert all(b[kind_i] == "channel" for b in chan_rows)
+    finally:
+        store.close()
+
+
+def test_drive_row_carries_file_id_and_kind(tmp_path):
+    store = Store(tmp_path / "index.db")
+    try:
+        sid = store.upsert_source("drive", "Oriental Music")
+        pid = store.upsert_post(
+            sid, 422454, "2026-11-20", "نزهة الزمان",
+            "https://drive.google.com/file/d/DRIVEFILEID123/view",
+        )
+        store.replace_files_for_post(pid, [{
+            "filename": "نزهة الزمان.epub",
+            "ext": "epub",
+            "size_text": "1 MB",
+            "size_bytes": 1024 * 1024,
+            "title": "نزهة الزمان",
+            "author": "محمد أفندي عثمان",
+            "dedupe_key": dedupe_key(
+                "نزهة الزمان", "محمد أفندي عثمان", 1024 * 1024
+            ),
+            "obtain_url": "https://drive.google.com/file/d/DRIVEFILEID123/view",
+        }])
+        store.commit()
+        built = build_search_index(store)
+        rows = _all_rec_books(built)
+        assert len(rows) == 1
+        rec = rows[0]
+        assert len(rec) == 11
+        assert rec[REC_FIELDS.index("drive_file_id")] == "DRIVEFILEID123"
+        assert rec[REC_FIELDS.index("source_kind")] == "drive"
+        assert rec[REC_FIELDS.index("source")] == "Oriental Music"
+    finally:
+        store.close()
+
+
+def test_rec_fields_wire_format():
+    # Positional wire format shared with the JS reader
+    # (functions/api/static-search.mjs F_*): reordering or dropping a
+    # field silently corrupts every search result, so pin it here.
+    assert REC_FIELDS == (
+        "title", "author", "filename", "ext", "size", "source",
+        "handle", "post", "date", "drive_file_id", "source_kind",
+    )
 
 
 def test_deterministic(tmp_path):

@@ -194,6 +194,7 @@ test("private-group rows resolve with no URL (no links downstream)", async () =>
   assert.equal(res.total, 2);
   assert.deepEqual(titles(res), ["كتاب المجموعة الأول", "رواية المجموعة"]);
   assert.ok(res.rows.every((r) => r.url === ""));
+  assert.ok(res.rows.every((r) => r.kind === "group"));
 });
 
 test("no match", async () => {
@@ -229,4 +230,56 @@ test("rows carry the D1 shape the API pipeline expects", async () => {
   assert.equal(row.source, "chanA");
   assert.equal(row.kind, "channel");
   assert.ok("size" in row);
+
+  // Synthetic mini-index (not the fixture): an 11-field Drive record
+  // reports kind "drive" with a Drive URL + library_title, while a
+  // 9-field legacy record (pre-source_kind shard) still reads as
+  // kind "channel" with its t.me URL — backward compatibility.
+  const SYN_BASE = "https://synthetic.invalid/search";
+  const synFiles = {
+    "/manifest.json": {
+      letters: ["d"],
+      letters_newest: ["2026-01-02"],
+      totals: { books: 2 },
+      filtered: { flagged: 0, hidden: 0 },
+    },
+    "/idx/d.json": { drive: [0] },
+    "/idx/l.json": { legacy: [1] },
+    "/rec/d.json": {
+      books: [
+        ["Drive Book", "Author D", "drive-book.epub", "epub", "1 MB",
+         "Oriental Music", "", "", "2026-01-02", "DRIVEFILEID123", "drive"],
+        ["Legacy Book", "Author L", "legacy-book.epub", "epub", "2 MB",
+         "chanA", "chanA", "42", "2026-01-01"],
+      ],
+    },
+  };
+  async function synFetchJson(url) {
+    if (!url.startsWith(SYN_BASE)) throw new Error(`unexpected base in ${url}`);
+    const rel = url.slice(SYN_BASE.length);
+    if (!(rel in synFiles)) {
+      const err = new Error(`not found: ${rel}`);
+      err.status = 404;
+      throw err;
+    }
+    return synFiles[rel];
+  }
+  const driveRes = await searchStaticIndex({
+    fetchJson: synFetchJson, base: SYN_BASE, manifest: null,
+    words: ["drive"], limit: 10, offset: 0,
+  });
+  assert.equal(driveRes.total, 1);
+  assert.equal(driveRes.rows[0].kind, "drive");
+  assert.equal(
+    driveRes.rows[0].url,
+    "https://drive.google.com/file/d/DRIVEFILEID123/view",
+  );
+  assert.equal(driveRes.rows[0].library_title, "Oriental Music");
+  const legacyRes = await searchStaticIndex({
+    fetchJson: synFetchJson, base: SYN_BASE, manifest: null,
+    words: ["legacy"], limit: 10, offset: 0,
+  });
+  assert.equal(legacyRes.total, 1);
+  assert.equal(legacyRes.rows[0].kind, "channel");
+  assert.equal(legacyRes.rows[0].url, "https://t.me/chanA/42");
 });

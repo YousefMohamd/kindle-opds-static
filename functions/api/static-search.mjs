@@ -6,8 +6,12 @@
 //
 //   search/manifest.json  — {letters, totals, generated_at, ...}
 //   search/rec/<letter>.json — {"books": [[title, author, filename,
-//     ext, size, source, handle, post, date], ...]} (slim records,
-//     newest-first inside each letter)
+//     ext, size, source, handle, post, date, drive_file_id,
+//     source_kind], ...]} (slim records, newest-first inside each
+//     letter). Shards built before source_kind existed have 9 fields
+//     ([title..date]); the reader treats a missing source_kind as
+//     "channel" (and a missing drive_file_id as ""), so old shards
+//     keep working unchanged.
 //   search/idx/<letter>.json — {word: [ptr, ...]} where a pointer is
 //     letter_index * 1_000_000 + row (row = the book's index inside
 //     its `rec/<letter>.json` file; the manifest's `letters` array
@@ -30,7 +34,7 @@
 // filters, ranks newest-first (rec `date` desc, then title), and
 // returns up to `limit` rows after `offset`. Rows come back in the
 // D1 row shape ({title, author, ext, size, url, source,
-// kind:"channel"}) so the caller feeds them through its existing
+// kind:"drive"|"channel"|"group"}) so the caller feeds them through
 // visibleResults/toResult pipeline — the delivery gates stay
 // identical to the D1 path. A private-group row (empty handle) gets
 // url "" — gatedLinks already returns no links for that, same as D1.
@@ -80,6 +84,7 @@ const F_HANDLE = 6;
 const F_POST = 7;
 const F_DATE = 8;
 const F_DRIVE = 9;
+const F_KIND = 10;
 
 // Alphanumeric runs, FTS5 unicode61-style — the same character
 // class as the builder's _WORD_RE. Must stay identical.
@@ -191,6 +196,17 @@ function toRow(record) {
   const handle = record[F_HANDLE] || "";
   const post = record[F_POST] || "";
   const driveId = record[F_DRIVE] || "";
+  // source_kind is field 10 on current shards; old 9-field shards
+  // have neither it nor drive_file_id, so they read as "channel"
+  // exactly as before. A "drive" source_kind without a parseable
+  // file id still reports "drive" (URL stays empty, as before).
+  const sourceKind = record[F_KIND] || "";
+  const kind =
+    driveId || sourceKind === "drive"
+      ? "drive"
+      : sourceKind === "group"
+        ? "group"
+        : "channel";
   return {
     title: record[F_TITLE] || "",
     author: record[F_AUTHOR] || "",
@@ -200,7 +216,7 @@ function toRow(record) {
       ? `https://drive.google.com/file/d/${driveId}/view`
       : (handle && post ? `https://t.me/${handle}/${post}` : ""),
     source: record[F_SOURCE] || "",
-    kind: driveId ? "drive" : "channel",
+    kind,
     library_title: driveId ? (record[F_SOURCE] || "") : "",
   };
 }
