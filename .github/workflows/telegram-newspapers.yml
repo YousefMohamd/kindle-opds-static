@@ -133,7 +133,37 @@ jobs:
             exit 0
           fi
           git commit -m "[newspapers] update"
-          # Rebase before pushing (same pattern as telegram-sync): a code
-          # push during the run must not lose this commit. Never force-push.
-          git pull --rebase --autostash origin main || { echo "::error::Rebase before push failed — check the output; do not force-push."; exit 1; }
-          git push
+          # Push with regenerate-on-conflict retries (run #1357 root fix).
+          # A run's base is pinned at dispatch time, so a double dispatch
+          # (or any push landing mid-run) leaves this run on a stale base.
+          # site/newspapers.json is FULLY regenerated from Telegram on
+          # every run, so rebasing one generated commit onto another that
+          # touched the same lines ALWAYS conflicts on content — a merge
+          # is meaningless; the only correct merge is to regenerate on
+          # the fresh base. Bounded retries; never force-push. If every
+          # attempt fails, the next 10-minute watch regenerates from
+          # Telegram anyway, so nothing is lost.
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            if git pull --rebase --autostash origin main && git push; then
+              echo "newspapers: pushed on attempt $attempt"
+              exit 0
+            fi
+            echo "newspapers: push/rebase failed on attempt $attempt — regenerating on the fresh base"
+            git rebase --abort 2>/dev/null || true
+            git reset --hard origin/main
+            if [ "${{ inputs.mode }}" = "watch" ]; then
+              (cd telegram && python3 -m tbi.newspapers --out ../site/newspapers.json --watch)
+            else
+              (cd telegram && python3 -m tbi.newspapers --out ../site/newspapers.json --force)
+            fi
+            git add site/newspapers.json index.html site/newspapers/index.html
+            if git diff --cached --quiet; then
+              echo "newspapers: fresh base already contains the update — nothing to commit"
+              exit 0
+            fi
+            git commit -m "[newspapers] update"
+            attempt=$((attempt + 1))
+          done
+          echo "::error::Push failed after 3 attempts — next watch retries in 10 min; do not force-push."
+          exit 1
