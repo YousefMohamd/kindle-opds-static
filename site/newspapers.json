@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-01",
-  "generated_at": "2026-12-01T16:44:10.999581+00:00",
+  "generated_at": "2026-12-01T16:54:27.279115+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 80,
+      "entries": 84,
       "detail": ""
     },
     {
@@ -806,9 +806,9 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-01",
-      "url": "https://t.me/arabJournalism/252649",
+      "url": "https://t.me/arabJournalism/252746",
       "handle": "arabJournalism",
-      "post_id": 252649,
+      "post_id": 252746,
       "source": "arabJournalism"
     },
     {
@@ -822,6 +822,19 @@
       "url": "https://t.me/arabJournalism/252647",
       "handle": "arabJournalism",
       "post_id": 252647,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "30نوفمبر",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-01",
+      "url": "https://t.me/arabJournalism/252747",
+      "handle": "arabJournalism",
+      "post_id": 252747,
       "source": "arabJournalism"
     },
     {
@@ -858,9 +871,9 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-01",
-      "url": "https://t.me/arabJournalism/252650",
+      "url": "https://t.me/arabJournalism/252748",
       "handle": "arabJournalism",
-      "post_id": 252650,
+      "post_id": 252748,
       "source": "arabJournalism"
     },
     {
@@ -975,9 +988,9 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-01",
-      "url": "https://t.me/arabJournalism/252648",
+      "url": "https://t.me/arabJournalism/252749",
       "handle": "arabJournalism",
-      "post_id": 252648,
+      "post_id": 252749,
       "source": "arabJournalism"
     },
     {
@@ -1241,7 +1254,7 @@
       "code": "YE",
       "name": "اليمن",
       "flag": "🇾🇪",
-      "count": 5
+      "count": 6
     },
     {
       "code": "PS",
