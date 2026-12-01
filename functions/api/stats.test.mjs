@@ -69,7 +69,7 @@ check("1c telegram posts == manifest totals.posts",
 check("1d telegram sources == manifest totals.sources",
   stats.sources.telegram_total === t.sources);
 check("1e sources split by kind adds up",
-  stats.sources.channels + stats.sources.groups === t.sources,
+  stats.sources.channels + stats.sources.groups + (stats.sources.drive || 0) === t.sources,
   JSON.stringify(stats.sources));
 check("1f total books == telegram + OPDS sum",
   stats.books.total === t.books + OPDS.reduce((s, l) => s + opdsCounts[l], 0),

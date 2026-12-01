@@ -66,8 +66,9 @@ const FIXTURES = [
   // Search dedup fixtures (2026-11-21): the same book reposted in
   // three channels ('ام ميمي' x3 in the live complaint), the same
   // title with a DIFFERENT author (a different book — must stay),
-  // a flagged-first / clean-second pair (the clean copy must win
-  // the tile), and a 3-repost + 2-singleton set for the over-fetch
+  // a flagged-first / clean-second pair (either copy may win the
+  // tile — flagged and clean are equal now, flag policy 2026-12-01),
+  // and a 3-repost + 2-singleton set for the over-fetch
   // fill check. (The live shard holds 4 'ام ميمي' rows, but all sit
   // beyond the 5000-row test sample, so these fixtures are the only
   // 'ام ميمي' rows the test DB holds.)
@@ -295,9 +296,9 @@ const D1 = mockD1(db);
   check("1i4 reader link present (EPUB)", hit && hit.read !== null && hit.read.startsWith("/site/reader/?lib=tg&h=kotobkhana&p=7559&f=epub"), hit && hit.read);
   check("1j flagged false without KV", hit && hit.flagged === false);
   check("1k result shape keys (bot + size allowed, optional)",
-    hit && ["title", "author", "source", "kind", "library", "formats", "flagged", "get", "send", "read", "bot"].every((k) => k in hit)
+    hit && ["title", "author", "source", "kind", "library", "formats", "flagged", "reported", "get", "send", "read", "bot"].every((k) => k in hit)
     && !("url" in hit)
-    && Object.keys(hit).every((k) => ["title", "author", "source", "kind", "library", "formats", "flagged", "get", "send", "read", "bot", "size"].includes(k)));
+    && Object.keys(hit).every((k) => ["title", "author", "source", "kind", "library", "formats", "flagged", "reported", "get", "send", "read", "bot", "size"].includes(k)));
 }
 
 // 2. Author search.
@@ -360,17 +361,19 @@ const D1 = mockD1(db);
   const { body: body3 } = await call({ TG_D1: D1 }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
   const hit3 = (body3.results || []).find((r) => r.title === "Everyone in This Bank Is a Thief");
   check("5c flagged false without KV binding", hit3 && hit3.flagged === false);
-  // Workstream 2b: a flagged book carries the "View in bot" deep
-  // link (and no delivery links); a non-flagged book carries
-  // bot: null (it has get/send/read instead).
-  check("5d flagged book carries the bot deep link",
-    hit && hit.bot === "https://t.me/RliBook_bot?start=dl_kotobkhana_7559_any", hit && hit.bot);
+  // Flag policy 2026-12-01: a flagged book carries the same links
+  // as any other book and bot: null (the "View in bot" deep link
+  // was the flagged-only path); source is null for every book.
+  check("5d flagged book carries bot: null",
+    hit && hit.bot === null, hit && JSON.stringify(hit.bot));
   check("5e non-flagged book carries bot: null",
     hit2 && hit2.bot === null, hit2 && JSON.stringify(hit2.bot));
-  // Source-hiding (2026-11-21): the handle is populated ONLY for
-  // flagged books; a normal book carries source: null.
-  check("5f flagged book carries its source handle",
-    hit && hit.source === "kotobkhana", hit && JSON.stringify(hit.source));
+  check("5d2 flagged book carries normal delivery links",
+    hit && hit.get !== null && hit.send !== null, hit && JSON.stringify({ get: hit.get, send: hit.send }));
+  // Source-hiding (2026-11-21; flag policy 2026-12-01): the handle
+  // is never displayed text — source is null for every book.
+  check("5f flagged book carries source: null",
+    hit && hit.source === null, hit && JSON.stringify(hit.source));
   check("5g non-flagged book carries source: null",
     hit2 && hit2.source === null, hit2 && JSON.stringify(hit2.source));
 }
@@ -570,7 +573,8 @@ const D1 = mockD1(db);
 
 // 11. No-direct-download (Workstream H): the raw post URL leaves the
 // endpoint ONLY for an authenticated bot caller; everyone else gets
-// the gated links, and flagged books get no links at all.
+// the gated links — flagged books get the same links as any other
+// book (flag policy 2026-12-01).
 {
   // 11a: correct bot key -> url present (as before).
   const { body: botBody } = await botCall("/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
@@ -588,7 +592,7 @@ const D1 = mockD1(db);
   );
   const noHdrHit = (noHdrBody.results || []).find((r) => r.title === "Everyone in This Bank Is a Thief");
   check("11c secret set but no header -> no url", noHdrHit && !("url" in noHdrHit));
-  // 11d: flagged book, public caller -> no links at all, no url.
+  // 11d: flagged book, public caller -> same links as any other book, no url.
   const kvFlag = mockKV({ "flag:kotobkhana:7559": "1" });
   const { body: flagBody } = await call(
     { TG_D1: D1, RLIBOOK_KV: kvFlag },
@@ -596,12 +600,11 @@ const D1 = mockD1(db);
   );
   const flagHit = (flagBody.results || []).find((r) => r.title === "Everyone in This Bank Is a Thief");
   check("11d flagged public -> flagged true", flagHit && flagHit.flagged === true);
-  check("11d2 flagged public -> no get/send/read links",
-    flagHit && flagHit.get === null && flagHit.send === null && flagHit.read === null,
+  check("11d2 flagged public -> normal get/send links",
+    flagHit && flagHit.get !== null && flagHit.send !== null,
     flagHit && JSON.stringify({ get: flagHit.get, send: flagHit.send, read: flagHit.read }));
   check("11d3 flagged public -> no url", flagHit && !("url" in flagHit));
-  // 11e: flagged book, bot caller -> url present (the bot's flagged
-  // flow points at the source), gated links still null.
+  // 11e: flagged book, bot caller -> url present, gated links present too.
   const botFlag = await (async () => {
     const req = new Request("https://example.com/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"),
       { method: "GET", headers: { "x-rlibook-bot-key": BOT_KEY } });
@@ -610,7 +613,7 @@ const D1 = mockD1(db);
   })();
   const botFlagHit = (botFlag.body.results || []).find((r) => r.title === "Everyone in This Bank Is a Thief");
   check("11e flagged bot -> url present", botFlagHit && botFlagHit.url === "https://t.me/kotobkhana/7559");
-  check("11e2 flagged bot -> gated links null", botFlagHit && botFlagHit.get === null && botFlagHit.send === null && botFlagHit.read === null);
+  check("11e2 flagged bot -> gated links present", botFlagHit && botFlagHit.get !== null && botFlagHit.send !== null);
   // 11f: gatedLinks unit — MOBI gets no get/send/read; private-group
   // post gets none; PDF gets get+send but no read (EPUB only).
   check("11f MOBI -> no links",
@@ -749,8 +752,8 @@ ZEBRA.forEach((f, j) => {
     hid.ok === true && hid.book === null && !JSON.stringify(hid).includes("Zebra"), JSON.stringify(hid));
   const kvF = mockKV({ "flag:testchannel:4242": "1" });
   const { body: flg } = await call({ TG_D1: D1, RLIBOOK_KV: kvF }, "/api/tg-search?h=testchannel&p=4242");
-  check("15c flagged post -> book present, flagged, no links",
-    flg.book && flg.book.flagged === true && flg.book.get === null && flg.book.send === null && flg.book.read === null,
+  check("15c flagged post -> book present, flagged, with links",
+    flg.book && flg.book.flagged === true && flg.book.get !== null && flg.book.send !== null,
     JSON.stringify(flg.book));
   const kvB = mockKV({ "hidden:testchannel:4242": "manual:999:1", "flag:testchannel:4242": "1" });
   const { body: both } = await call({ TG_D1: D1, RLIBOOK_KV: kvB }, "/api/tg-search?h=testchannel&p=4242");
@@ -823,13 +826,13 @@ ZEBRA.forEach((f, j) => {
   const { body: lookupHidden } = await call({ TG_D1: D1, RLIBOOK_KV: kvHidden }, "/api/tg-search?h=kotobkhana&p=7559");
   check("14e lookup of a hidden post -> book null", lookupHidden.ok === true && lookupHidden.book === null);
   // ...while a flagged (not hidden) lookup still returns the book,
-  // with the bot deep link and no delivery links.
+  // with the normal delivery links (flag policy 2026-12-01).
   const kvFlag = mockKV({ "flag:kotobkhana:7559": "1" });
   const { body: lookupFlag } = await call({ TG_D1: D1, RLIBOOK_KV: kvFlag }, "/api/tg-search?h=kotobkhana&p=7559");
-  check("14f lookup of a flagged post -> book with bot link",
+  check("14f lookup of a flagged post -> book with links",
     lookupFlag.book && lookupFlag.book.flagged === true
-    && lookupFlag.book.bot === "https://t.me/RliBook_bot?start=dl_kotobkhana_7559_any"
-    && lookupFlag.book.get === null && lookupFlag.book.send === null && lookupFlag.book.read === null
+    && lookupFlag.book.bot === null
+    && lookupFlag.book.get !== null && lookupFlag.book.send !== null
     && !("url" in lookupFlag.book), JSON.stringify(lookupFlag.book));
 }
 
@@ -912,6 +915,21 @@ ZEBRA.forEach((f, j) => {
     const p = parseFlagsBlob({});
     return p && p.flagged.size === 0 && p.hidden.size === 0;
   })());
+  // Final badge scheme (2026-12-01 ~20:19): `reported` is the subset
+  // of flagged books whose flag came from an approved user report
+  // (plain 🚩); absent in an older blob -> empty set.
+  check("19g reported set kept when present",
+    (() => {
+      const p = parseFlagsBlob({ flagged: ["kotobkhana:7559", "books2023:125155"], hidden: [], reported: ["books2023:125155"] });
+      return p && p.reported.size === 1 && p.reported.has("books2023:125155");
+    })());
+  check("19h missing reported -> empty set (older blob reads as system flags)",
+    (() => {
+      const p = parseFlagsBlob({ flagged: ["kotobkhana:7559"], hidden: [] });
+      return p && p.reported && p.reported.size === 0;
+    })());
+  check("19i non-array reported field -> null (malformed)",
+    parseFlagsBlob({ flagged: [], hidden: [], reported: "books2023:125155" }) === null);
 }
 
 // 20. flags:all blob: one KV get per search (not one per row), and
@@ -920,11 +938,28 @@ ZEBRA.forEach((f, j) => {
   const blob = JSON.stringify({ flagged: ["kotobkhana:7559"], hidden: ["testchannel:4242"] });
   const kv = countingKV({ "flags:all": blob });
   const { body } = await call({ TG_D1: D1, RLIBOOK_KV: kv }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
+  // Final badge scheme (2026-12-01 ~20:19): a blob with `reported`
+  // marks that result reported:true (plain 🚩); a flagged result
+  // NOT in reported stays reported:false (► system flag).
+  {
+    const blob2 = JSON.stringify({ flagged: ["kotobkhana:7559"], hidden: [], reported: ["kotobkhana:7559"] });
+    const kv2 = countingKV({ "flags:all": blob2 });
+    const { body: b2 } = await call({ TG_D1: D1, RLIBOOK_KV: kv2 }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
+    const sys = (b2.results || []).find((r) => r.title === "Everyone in This Bank Is a Thief");
+    check("20b reported book in blob -> reported:true on the result",
+      sys && sys.flagged === true && sys.reported === true, JSON.stringify(sys && { flagged: sys.flagged, reported: sys.reported }));
+    const blob3 = JSON.stringify({ flagged: ["kotobkhana:7559"], hidden: [], reported: [] });
+    const kv3 = countingKV({ "flags:all": blob3 });
+    const { body: b3 } = await call({ TG_D1: D1, RLIBOOK_KV: kv3 }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
+    const sys3 = (b3.results || []).find((r) => r.title === "Everyone in This Bank Is a Thief");
+    check("20c flagged book NOT in reported -> reported:false (system flag)",
+      sys3 && sys3.flagged === true && sys3.reported === false, JSON.stringify(sys3 && { flagged: sys3.flagged, reported: sys3.reported }));
+  }
   const hit = (body.results || []).find((r) => r.title === "Everyone in This Bank Is a Thief");
   check("20a blob flags the book", hit && hit.flagged === true, JSON.stringify(hit && hit.flagged));
-  check("20b blob-flagged book has the bot link and no delivery links",
-    hit && hit.bot === "https://t.me/RliBook_bot?start=dl_kotobkhana_7559_any"
-    && hit.get === null && hit.send === null && hit.read === null, JSON.stringify(hit));
+  check("20b blob-flagged book has normal delivery links, bot: null",
+    hit && hit.bot === null
+    && hit.get !== null && hit.send !== null && hit.read !== null, JSON.stringify(hit));
   check("20c flagStatus ok when the blob was used", body.flagStatus === "ok", JSON.stringify(body.flagStatus));
   check("20d exactly ONE KV get of flags:all",
     kv.getCalls.filter((k) => k === "flags:all").length === 1,
@@ -1028,10 +1063,10 @@ ZEBRA.forEach((f, j) => {
   // Lookup with a good blob still reports flagStatus.
   const kvBlob = countingKV({ "flags:all": JSON.stringify({ flagged: ["kotobkhana:7559"], hidden: [] }) });
   const { body: bodyF } = await call({ TG_D1: D1, RLIBOOK_KV: kvBlob }, "/api/tg-search?h=kotobkhana&p=7559");
-  check("24c lookup with blob -> flagged, bot link, flagStatus ok",
+  check("24c lookup with blob -> flagged, links, flagStatus ok",
     bodyF.book && bodyF.book.flagged === true && bodyF.flagStatus === "ok"
-    && bodyF.book.bot === "https://t.me/RliBook_bot?start=dl_kotobkhana_7559_any"
-    && bodyF.book.get === null, JSON.stringify(bodyF.book));
+    && bodyF.book.bot === null
+    && bodyF.book.get !== null, JSON.stringify(bodyF.book));
 }
 
 // 25. No KV binding at all: the honest v1 limit is unchanged —
@@ -1167,12 +1202,13 @@ ZEBRA.forEach((f, j) => {
   // MUST be flipped to the fold (and the migration run) on day 2.
   check("28j Eastern-numeral fold deferred: no fold yet (day 2)",
     normalizeArabic("٥٥") === "٥٥" && normalizeArabic("كتاب ١٢٣") === "كتاب ١٢٣");
-  // 28k: source field — null for normal, populated for flagged
-  // (lookup branch too).
+  // 28k: source field — null for every book now (flag policy
+  // 2026-12-01; the handle used to be populated for flagged books
+  // only, for the bot's retired "View source" button).
   const kvFlag28 = mockKV({ "flag:kotobkhana:7559": "1" });
   const { body: flagLook } = await call({ TG_D1: D1, RLIBOOK_KV: kvFlag28 }, "/api/tg-search?h=kotobkhana&p=7559");
-  check("28k flagged lookup carries its source handle",
-    flagLook.book && flagLook.book.source === "kotobkhana", JSON.stringify(flagLook.book && flagLook.book.source));
+  check("28k flagged lookup carries source: null",
+    flagLook.book && flagLook.book.source === null, JSON.stringify(flagLook.book && flagLook.book.source));
   const { body: normLook } = await call({ TG_D1: D1 }, "/api/tg-search?h=kotobkhana&p=7559");
   check("28k2 normal lookup carries source: null",
     normLook.book && normLook.book.source === null, JSON.stringify(normLook.book && normLook.book.source));
@@ -1200,13 +1236,14 @@ ZEBRA.forEach((f, j) => {
     JSON.stringify(mimi.map((r) => r.author)));
   check("29d total stays the raw match count (not distinct titles)",
     body.total >= 4, `total=${body.total}`);
-  // Flagged-first / clean-second: the tile that survives must be the
-  // clean copy (delivery links present), whichever copy ranked first.
+  // Flagged-first / clean-second: one tile survives, and whichever
+  // copy it is, it carries delivery links (flag policy 2026-12-01 —
+  // no copy loses its links any more).
   const kvFlag = mockKV({ "flag:flagchan:50": "1" });
   const { body: flagBody } = await call({ TG_D1: D1, RLIBOOK_KV: kvFlag }, "/api/tg-search?q=" + encodeURIComponent("كتاب مكرر"));
   const rep = (flagBody.results || []).filter((r) => r.title === "كتاب مكرر");
-  check("29e flagged copy loses to the clean copy of the same book",
-    rep.length === 1 && rep[0].flagged === false && rep[0].get !== null && rep[0].get.includes("h=cleanchan"),
+  check("29e flagged/clean copies collapse to one tile with links",
+    rep.length === 1 && rep[0].get !== null,
     JSON.stringify(rep.map((r) => [r.flagged, r.get])));
   // Over-fetch fill: limit=2 against 3 reposts + 2 singletons must
   // still return 2 DISTINCT titles (not 2 rows that dedupe to 1).
@@ -1346,14 +1383,14 @@ const driveTitles = (body) => (body.results || []).map((r) => r.title);
   check("31e2 anonymous browsing the private Drive library gets nothing",
     brPriv.total === 0 && (brPriv.results || []).length === 0, `total=${brPriv.total}`);
   // 31f flagged Drive book (legacy per-row flag:drive:<fileId> key):
-  // shown with the flag, source populated, NO delivery links, and NO
-  // bot deep link (the bot has no dl_drive_ link).
+  // shown with the flag, source null, and the normal delivery links
+  // (flag policy 2026-12-01).
   const { body: flBody } = await call(
     driveEnv({ ...fpEntries(), "flag:drive:DRIVEPUBFILEID001": "1" }), DRIVE_Q);
   const fl = (flBody.results || []).find((r) => r.title === "كتاب الدرايف العام");
-  check("31f flagged Drive book: flagged + source populated + no links + no bot link",
-    fl && fl.flagged === true && fl.source === "drive:" + F_PUB
-    && fl.get === null && fl.send === null && fl.read === null && fl.bot === null, JSON.stringify(fl));
+  check("31f flagged Drive book: flagged + source null + links",
+    fl && fl.flagged === true && fl.source === null
+    && fl.get !== null && fl.send !== null && fl.read !== null && fl.bot === null, JSON.stringify(fl));
   // 31g flagged Drive book via the flags:all blob (drive: entry).
   const blob = JSON.stringify({ flagged: ["drive:DRIVEPUBFILEID001"], hidden: [] });
   const { body: blBody } = await call(driveEnv({ ...fpEntries(), "flags:all": blob }), DRIVE_Q);
@@ -1381,7 +1418,7 @@ const driveTitles = (body) => (body.results || []).map((r) => r.title);
   const gPdf = gatedLinks({ url: "https://drive.google.com/file/d/DRIVEPRIVFILEID01/view", ext: "pdf", title: "كتاب الدرايف الخاص" }, false);
   check("31i2 gatedLinks Drive PDF: get + send only", gPdf.get !== null && gPdf.get.startsWith("/kindle/get?lib=drive&id=DRIVEPRIVFILEID01&f=pdf") && gPdf.send !== null && gPdf.read === null, JSON.stringify(gPdf));
   const gFlag = gatedLinks({ url: "https://drive.google.com/file/d/DRIVEPUBFILEID001/view", ext: "epub", title: "كتاب الدرايف العام" }, true);
-  check("31i3 gatedLinks flagged Drive: all null", gFlag.get === null && gFlag.send === null && gFlag.read === null, JSON.stringify(gFlag));
+  check("31i3 gatedLinks flagged Drive: same links as clean (flag policy 2026-12-01)", gFlag.get !== null && gFlag.send !== null && gFlag.read !== null, JSON.stringify(gFlag));
   // 31j bad Drive source: a folder id under 10 chars is a 400.
   const { status: badStatus } = await call(driveEnv(fpEntries()), "/api/tg-search?source=" + encodeURIComponent("drive:short"));
   check("31j source=drive:short -> 400", badStatus === 400, `status=${badStatus}`);
@@ -1727,7 +1764,8 @@ ZZDRIVE.forEach((f, j) => {
   // ?fp= with no cookie set yet — so gatedLinks threads the
   // verified fp onto get + send. The read link never carries it
   // (the site reader has no server gate). Anonymous -> no fp in
-  // any link; flagged -> no links at all, fp or not.
+  // any link; flagged -> the same links as clean (flag policy
+  // 2026-12-01), fp or not.
   const gFp = gatedLinks({ url: "https://drive.google.com/file/d/DRIVEPUBFILEID001/view", ext: "epub", title: "كتاب الدرايف العام" }, false, FP_SUB);
   check("35a gatedLinks Drive EPUB + fp: get + send carry &fp=, read does not",
     gFp.get !== null && gFp.get.endsWith("&fp=" + FP_SUB)
@@ -1743,8 +1781,10 @@ ZZDRIVE.forEach((f, j) => {
     gTgFp.get !== null && gTgFp.get.endsWith("&fp=" + FP_SUB) && gTgFp.send !== null && gTgFp.send.endsWith("&fp=" + FP_SUB),
     JSON.stringify(gTgFp));
   const gFlagFp = gatedLinks({ url: "https://drive.google.com/file/d/DRIVEPUBFILEID001/view", ext: "epub", title: "كتاب الدرايف العام" }, true, FP_SUB);
-  check("35d gatedLinks flagged + fp: still all null",
-    gFlagFp.get === null && gFlagFp.send === null && gFlagFp.read === null, JSON.stringify(gFlagFp));
+  check("35d gatedLinks flagged + fp: same links as clean, fp carried",
+    gFlagFp.get !== null && gFlagFp.get.endsWith("&fp=" + FP_SUB)
+    && gFlagFp.send !== null && gFlagFp.send.endsWith("&fp=" + FP_SUB)
+    && gFlagFp.read !== null, JSON.stringify(gFlagFp));
   const { body: fpSub } = await call(driveEnv(fpEntries()), DRIVE_Q + "&fp=" + FP_SUB);
   const privRow = (fpSub.results || []).find((r) => r.title === "كتاب الدرايف الخاص");
   check("35e live search as submitter: private book get + send carry &fp=",

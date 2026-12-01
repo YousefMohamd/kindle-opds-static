@@ -119,6 +119,52 @@ export function authorCompatible(candidateAuthors, queryAuthor) {
   return q.some((w) => c.includes(w));
 }
 
+// --- ✪ featured badge (Track 1, 2026-12-01) -----------------------
+// ✪ CRITERIA (designed by Muse per the user's 2026-12-01 ~20:19
+// delegation — «a system Muse builds on defined criteria
+// (ratings/recommendations)»). Same rule as the bot's
+// src/featured.ts isFeaturedRating — the two MUST stay identical.
+//
+//   LEG 1 — EXTERNAL RATINGS (implemented now): the /api/ratings
+//   value (0–10, Google Books first, Open Library fallback) earns ✪
+//   when BOTH hold: average rating >= 8.0/10 AND ratings counted
+//   >= 10. 8.0 is a strong positive; 10 ratings minimum keeps one
+//   enthusiastic rater from featuring a book. A missing/invalid
+//   rating never qualifies.
+//
+//   LEG 2 — READER RECOMMENDATIONS (designed, NOT yet wired: no
+//   /api/book-reviews endpoint and no D1 book_reviews table exist in
+//   this tree, so no reader-review data is reachable at render time
+//   — do not invent review data until the store lands). When it
+//   lands, a book ALSO qualifies when its reader reviews average
+//   >= 4.0/5 with >= 3 reader reviews. Either leg qualifies.
+//
+//   LOSING THE BADGE: ✪ is recomputed from live rating data at each
+//   render (the book page re-fetches /api/ratings per card; the KV
+//   cache there is 24 h, so a drop shows within a day). A book loses
+//   ✪ as soon as its rating falls below 8.0/10 (leg 1) or its reader
+//   average falls below 4.0/5 or below 3 reviews (leg 2). No manual
+//   featured list, no sticky badge.
+//
+//   ✪ AND FLAGS: ✪ is purely a rating/recommendation signal — it
+//   does not override a flag. A flagged book that meets the rating
+//   rule carries BOTH badges; the flag still says what it says and
+//   the book stays available like any other.
+export const FEATURED_MIN_RATING = 8.0;
+export const FEATURED_MIN_RATING_COUNT = 10;
+
+/** True when a rating (0–10 scale, as this endpoint returns it)
+ *  earns the ✪ featured badge. Null / non-finite / out-of-range
+ *  values never qualify. Exported for tests and for
+ *  functions/book.js, which renders the badge. */
+export function isFeaturedRating(value, count) {
+  const v = Number(value);
+  const c = Number(count);
+  if (!Number.isFinite(v) || v < 0 || v > 10) return false;
+  if (!Number.isFinite(c) || c < 0) return false;
+  return v >= FEATURED_MIN_RATING && c >= FEATURED_MIN_RATING_COUNT;
+}
+
 function toTen(value) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0 || n > 5) return null;

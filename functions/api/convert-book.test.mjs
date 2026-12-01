@@ -11,7 +11,7 @@
 //      "جارٍ التجهيز…" page; the bot call carries fp + handle + postId
 //      + the PDF bytes (base64, %PDF) and the RliBook filename
 //   2. no fp -> informational page (200), no proxy fetch, no bot call
-//   3. flagged book -> 400, no fetch at all
+//   3. flagged book converts like any other (flag policy 2026-12-01)
 //   4. hidden book -> 400, no fetch at all
 //   5. non-PDF format -> 400, no fetch at all
 //   6. OPDS lib -> 400, no fetch at all
@@ -185,8 +185,8 @@ console.log("convert-book endpoint tests:");
   const kv = makeKv({ "flag:khazendar:12345": "1" });
   const { fetchImpl, calls } = makeFetch();
   const { status, text } = await callEndpoint(makeEnv(kv), convertUrl(), fetchImpl);
-  check("3. flagged book -> 400 'غير متاح'", status === 400 && text.includes("غير متاح"));
-  check("3b. no fetch at all for a flagged book", calls.proxy.length === 0 && calls.bot.length === 0);
+  check("3. flagged book -> 200 'جارٍ التجهيز…'", status === 200 && text.includes("جارٍ التجهيز"), `status=${status}`);
+  check("3b. proxy fetched + bot called for a flagged book", calls.proxy.length === 1 && calls.bot.length === 1, `proxy=${calls.proxy.length} bot=${calls.bot.length}`);
 }
 
 {

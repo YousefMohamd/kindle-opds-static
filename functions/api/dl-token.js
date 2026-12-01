@@ -33,26 +33,17 @@
 // ({"h":"hindawi","p":"13028368"}) — same HMAC, same format; the
 // proxy does not accept that form yet (see above).
 //
-// Flag gate — read this before wiring the button:
-//   * If env.RLIBOOK_KV is bound, a KV key `flag:<handle>:<post_id>`
-//     means the book IS flagged -> 403, no token.
-//     (Block 7 populates those keys; the bot's flags.ts list is the
-//     source of truth for which titles are flagged.)
-//   * Drive-kind OPDS books (lib=drive, khazendar, sahwa,
-//     electronic — WAVE 7 follow-up A2) use the same gate with the
-//     Drive key `flag:drive:<fileId>` (the key tg-search.js flags
-//     Drive rows with and send-to-kindle.js checks for lib=drive).
-//     The flag is on the Drive FILE, not the library that listed
-//     it, so one key covers the same file under any drive-kind lib.
-//     Hindawi / DOAB (PD/CC libraries) are never flagged.
-//   * If the KV binding is missing, a token IS issued. That is the
-//     honest v1 limit: there is no flag feed yet, so "not flagged"
-//     currently means "not on the denylist".
-//   * If the KV binding EXISTS but the flag lookup throws (KV
-//     outage), the check fails CLOSED for Telegram AND drive-kind
-//     books (403) — a KV outage must never mint a token for a book
-//     that might be flagged. Hindawi / DOAB are unaffected (never
-//     flagged).
+// Flag — read this before wiring the button (flag policy
+// 2026-12-01): a flag is a 🚩 badge ONLY. A `flag:<handle>:<post_id>`
+// key (or `flag:drive:<fileId>` for Drive-kind OPDS books — the flag
+// is on the Drive FILE, not the library that listed it, so one key
+// covers the same file under any drive-kind lib) NO LONGER blocks a
+// mint: flagged books mint, download, email and read like any other
+// book. The keys still exist (the bot's report flow sets them; the
+// website reads them for the 🚩 badge via the flags:all blob) and
+// isFlaggedBook / isFlaggedDriveBook below still answer them —
+// they are just not a delivery gate any more. Hindawi / DOAB
+// (PD/CC libraries) are never flagged.
 //   * The issuer does NOT prove the book exists, and does NOT prove
 //     it is public-domain / CC. Do NOT present it as a completed
 //     legal check.
@@ -60,13 +51,11 @@
 // Hidden gate (owner-only /hide, Workstream 2b): a KV key
 // `hidden:<handle>:<post_id>` (set by the owner's /hide in the
 // bot, or a manual KV put) means the book was REMOVED -> 403
-// "hidden", no token. This is checked AFTER the flag gate and
-// BEFORE any counter is taken (a refused mint never burns quota).
-// Hidden is NOT flagged: a flagged book still mints nothing
-// either (403 "flagged"), but the two refusals are distinct —
-// flagged books are shown with 🚩 and the bot points at the source
-// channel; hidden books are removed from search entirely. Like
-// the flag check, a KV outage fails CLOSED for Telegram books.
+// "hidden", no token. This is checked BEFORE any counter is taken
+// (a refused mint never burns quota). Hidden is NOT flagged: a
+// flagged book mints normally (flag policy 2026-12-01); hidden
+// books are removed from search entirely. Like the hidden check,
+// a KV outage fails CLOSED for Telegram books.
 // OPDS books are never hidden (they have no post identity to
 // report). User reports NEVER hide: an approved report sets
 // `flag:` instead — the hidden key is owner-only.
@@ -91,9 +80,9 @@
 //   The download cap is 5 books/day per user (2026-11-16: the
 //   primary Kindle path is now Send-to-Kindle by email, which is
 //   unlimited; the download path is the secondary route for
-//   phone/computer users, capped at 5/day). A refused mint (flag /
-//   hidden / not configured) never burns quota: caps are checked
-//   AFTER validation, flag, hidden and config.
+//   phone/computer users, capped at 5/day). A refused mint
+//   (hidden / not configured) never burns quota: caps are checked
+//   AFTER validation, hidden and config.
 //   * No KV binding -> caps fail open (mint, count nothing), so a
 //     missing KV binding never locks out legitimate users. Abuse in
 //     that state is bounded by the 10-minute token life and the
@@ -106,8 +95,8 @@
 //   A request carrying `Authorization: Bearer <DL_TOKEN_SERVICE_KEY>`
 //   that matches the Pages secret EXACTLY (constant-time compare)
 //   skips the per-IP counter only and is still counted against the
-//   acting user's fingerprint cap (5/day) — the flag and hidden
-//   gates still run first, unchanged. A wrong or missing key, or
+//   acting user's fingerprint cap (5/day) — the hidden gate still
+//   runs first, unchanged. A wrong or missing key, or
 //   an unset secret, falls through to the normal IP-counted path
 //   (fail closed, no bypass, no error leak). Service-key mints are
 //   counted best-effort in `dlt:svc:<YYYY-MM-DD>` for observability
@@ -150,16 +139,16 @@
 //                         never in chat.
 //   PROXY_TOKEN_TTL_SECONDS (optional, default 600, clamped 60..3600)
 // KV binding (optional, same namespace the bot + OPDS feed use):
-//   RLIBOOK_KV — flag denylist keys `flag:<handle>:<post_id>`,
-//                hidden keys `hidden:<handle>:<post_id>` (owner
-//                /hide only — never set by user reports),
+//   RLIBOOK_KV — flag keys `flag:<handle>:<post_id>` (badge only
+//                since the flag policy 2026-12-01 — never a mint
+//                gate), hidden keys `hidden:<handle>:<post_id>`
+//                (owner /hide only — never set by user reports),
 //                mint counters `dlt:*:<YYYY-MM-DD>`,
 //                short links `k:<code>`.
 //
-// Free-tier friendly: 1 KV get for the flag check (Telegram books
-// and drive-kind OPDS books — 1 get either way, never both) + 1 for
-// the hidden check + up to 2 counter ops + 1 short-link write per
-// mint, no catalog fetch, no heavy work. Zero D1 writes.
+// Free-tier friendly: 1 KV get for the hidden check + up to 2
+// counter ops + 1 short-link write per mint, no catalog fetch, no
+// heavy work. Zero D1 writes.
 
 const ALLOWED_FORMATS = new Set(["epub", "pdf", "mobi", "azw3", "kfx", "txt", "doc", "docx"]);
 const DEFAULT_TTL_SECONDS = 600;
@@ -285,11 +274,11 @@ export async function makeToken(signingKey, handle, postId, fmt, ttlSeconds, now
  *  link came from /kindle/get or /api/read-token within the hour.
  *  `own` (personal books, 2026-11-16): when true the payload carries
  *  "o":1 — the reader treats the book as the user's own file (no
- *  flag gate on renewal, no download cap on the download mint that
- *  produced the link). The flag is set ONLY from a server-side
- *  isPersonalBook check (fp + title against the private feed), never
- *  from a client claim. Exported for /kindle/get, /api/read-token
- *  and tests. */
+ *  download cap on the download mint that produced the link — and
+ *  no flag gate anywhere, flag policy 2026-12-01). The flag is set
+ *  ONLY from a server-side isPersonalBook check (fp + title against
+ *  the private feed), never from a client claim. Exported for
+ *  /kindle/get, /api/read-token and tests. */
 export async function makeReaderToken(signingKey, handle, postId, fmt,
   ttlSeconds = READER_TOKEN_TTL_SECONDS, nowSeconds = Math.floor(Date.now() / 1000),
   own = false) {
@@ -356,7 +345,8 @@ export async function verifyReaderToken(signingKey, token, book,
  *  as verifyReaderToken, minus the book-identity match — the caller
  *  already verified the token for THIS book). Any failure is false,
  *  never a throw. Used by /read for renewal: an own token renews
- *  without any flag re-check. */
+ *  without any flag check (there is no flag gate on renewal at
+ *  all — flag policy 2026-12-01). */
 export async function readerTokenOwn(signingKey, token,
   nowSeconds = Math.floor(Date.now() / 1000)) {
   try {
@@ -394,10 +384,12 @@ export async function readerTokenOwn(signingKey, token,
  *  (false — the caller falls back to the library rules).
  *  KNOWN CAVEAT (title match, not identity): priv records carry no
  *  handle/post (OPDS FEED FINDING 1), so the match is by title only.
- *  A flagged catalog book sharing a title with one of the user's
- *  private books bypasses the flag gate FOR THAT USER ONLY (their
- *  own copy is what they read). A future bot change recording
- *  handle/post/format in priv records would close it. */
+ *  A catalog book sharing a title with one of the user's private
+ *  books is treated as the user's own copy (their own copy is what
+ *  they read) — this matters only for the download cap, since the
+ *  flag gate is gone for everyone (flag policy 2026-12-01). A
+ *  future bot change recording handle/post/format in priv records
+ *  would close the title-only caveat. */
 export async function isPersonalBook(env, fp, title) {
   const fpClean = (fp || "").trim();
   const titleClean = (title || "").trim().toLowerCase();
@@ -468,11 +460,12 @@ export function parseBookParams(params, opts = {}) {
   return { ok: true, kind: "opds", lib, id, fmt };
 }
 
-/** Flag-denylist check for one Telegram book. True = flagged, no
- *  token. No KV binding -> false (no denylist configured, the v1
- *  posture). A KV error -> TRUE (fail closed: an outage must never
- *  mint a token for a book that might be flagged). OPDS books are
- *  never flagged and never reach this function. */
+/** Flag check for one Telegram book. True = flagged. Flag policy
+ *  2026-12-01: the answer is a 🚩 badge only — it is NOT a delivery
+ *  gate (mintTokenForBook no longer calls this). No KV binding ->
+ *  false. A KV error -> TRUE (fail closed: an outage must never
+ *  clear a badge that might belong there). OPDS books are never
+ *  flagged and never reach this function. */
 export async function isFlaggedBook(env, handle, postId) {
   if (!env.RLIBOOK_KV) return false;
   try {
@@ -483,10 +476,12 @@ export async function isFlaggedBook(env, handle, postId) {
   }
 }
 
-/** Flag-denylist check for one Drive-kind book (lib=drive,
+/** Flag check for one Drive-kind book (lib=drive,
  *  khazendar, sahwa, electronic — WAVE 7 follow-up A2). True =
- *  flagged, no token. Same shape as isFlaggedBook: no KV binding
- *  -> false, a KV error -> TRUE (fail closed). The key is
+ *  flagged. Flag policy 2026-12-01: badge only, not a delivery
+ *  gate (mintTokenForBook no longer calls this). Same shape as
+ *  isFlaggedBook: no KV binding -> false, a KV error -> TRUE
+ *  (fail closed). The key is
  *  `flag:drive:<fileId>` — the same key tg-search.js flags Drive
  *  rows with (driveFlagKey) and send-to-kindle.js checks for
  *  lib=drive. One key covers the file under ANY drive-kind lib:
@@ -688,8 +683,10 @@ export function isServiceKeyRequest(request, env) {
 
 /** Mint a download token for one parsed book. The single minting
  *  implementation shared by GET /api/dl-token and the delivery page
- *  (/kindle/get). Order matters: config, flag and hidden refusals happen
- *  BEFORE any counter is taken, so a refused mint never burns quota.
+ *  (/kindle/get). Order matters: config and hidden refusals happen
+ *  BEFORE any counter is taken, so a refused mint never burns quota
+ *  (a flag never refuses a mint — flag policy 2026-12-01: the 🚩
+ *  badge is not a delivery gate).
  *  `opts.ip` is the client IP (cf-connecting-ip); `opts.fp` is the
  *  catalog fingerprint when present. Every user gets 5 downloads/day
  *  (per IP and per fingerprint — the same 5/day budget either way).
@@ -699,17 +696,16 @@ export function isServiceKeyRequest(request, env) {
  *  caller) — the per-IP counter is SKIPPED (the bot Worker's single
  *  egress IP must not cap all bot deliveries) while the
  *  fingerprint/anonymous user cap below STILL applies, and the
- *  flag/hidden gates above still run first. A service mint is
+ *  hidden gate above still runs first. A service mint is
  *  counted best-effort in `dlt:svc:<date>` for observability only.
  *  `opts.own` (personal books, 2026-11-16): when true the book is
  *  the caller's own file (server-verified via isPersonalBook, never
- *  a client claim) — the flag check and the mint counters are
- *  SKIPPED (your own file: no cap, no flag gate). The hidden check
- *  still applies: an owner-hidden book stays hidden even for its
- *  owner. Returns { ok: true, token, exp, ttl, url } or
- *  { ok: false, status, error } with error one of: not_configured,
- *  proxy_not_configured, flagged, hidden, private_library,
- *  mint_cap_ip, mint_cap_user.
+ *  a client claim) — the mint counters are SKIPPED (your own file:
+ *  no cap). The hidden check still applies: an owner-hidden book
+ *  stays hidden even for its owner. Returns { ok: true, token,
+ *  exp, ttl, url } or { ok: false, status, error } with error one
+ *  of: not_configured, proxy_not_configured, hidden,
+ *  private_library, mint_cap_ip, mint_cap_user.
  *  `url` is the signed proxy URL for Telegram books (null when the
  *  proxy base is unset — impossible here, that is proxy_not_configured)
  *  and null for OPDS books (see the file header: no proxy URL exists
@@ -724,27 +720,13 @@ export async function mintTokenForBook(env, book, opts = {}) {
     return { ok: false, status: 503, error: "proxy_not_configured" };
   }
   const own = opts.own === true;
-  if (!own && book.kind === "tg" && (await isFlaggedBook(env, book.handle, book.postId))) {
-    return { ok: false, status: 403, error: "flagged" };
-  }
-  // Drive-kind OPDS books (WAVE 7 follow-up A2): the wave-7
-  // one-liner unlocked lib=drive (and khazendar / sahwa /
-  // electronic were already drive-kind) for minting, but the flag
-  // gate above is Telegram-only — a flagged Drive book minted
-  // freely through a direct /api/dl-token call while the website
-  // showed it with no links. Same key send-to-kindle.js checks
-  // (`flag:drive:<fileId>`), same 403, same position (before any
-  // counter, so a refused mint never burns quota). The `!own`
-  // prefix is the same personal-book rule as the Telegram gate:
-  // your own file (server-verified via isPersonalBook, title
-  // match — the documented caveat) skips the flag gate. The
-  // hidden check below stays Telegram-only: there is no
+  // No flag gate here (flag policy 2026-12-01): a flagged book
+  // mints like any other — the flag is a 🚩 badge only. The
+  // isFlaggedBook / isFlaggedDriveBook helpers are still exported
+  // (badge reads and tests), they are just not a delivery gate.
+  // The hidden check below stays Telegram-only: there is no
   // `hidden:drive:` mechanism (tg-search / send-to-kindle flag
   // Drive rows only, never hide them).
-  if (!own && book.kind === "opds" && OPDS_LIBS[book.lib].kind === "drive"
-    && (await isFlaggedDriveBook(env, book.id))) {
-    return { ok: false, status: 403, error: "flagged" };
-  }
   if (book.kind === "tg" && (await isHiddenBook(env, book.handle, book.postId))) {
     return { ok: false, status: 403, error: "hidden" };
   }
@@ -753,7 +735,7 @@ export async function mintTokenForBook(env, book, opts = {}) {
   // read.js). A non-submitter minting a dl-token for a private
   // Drive book got a /k/ short link resolving straight to the uc
   // URL — the serve-side gates never see it, so the mint IS the
-  // enforcement point for downloads. Same placement as the flag
+  // enforcement point for downloads. Same placement as the hidden
   // gate above (before any counter, so a refused mint never burns
   // quota), same OPDS_LIBS kind condition, same lookup
   // (driveBookLibrary) and rule (driveLibraryAllows) as the serve
@@ -763,7 +745,7 @@ export async function mintTokenForBook(env, book, opts = {}) {
   // identity and is refused a private book. Public / legacy (no
   // registry row) / unindexed file ids mint unchanged (fail open,
   // per driveLibraryAllows). `!own` is the same personal-book rule
-  // as the flag gate: your own file (server-verified) skips it.
+  // as the hidden gate: your own file (server-verified) skips it.
   if (!own && book.kind === "opds" && OPDS_LIBS[book.lib] && OPDS_LIBS[book.lib].kind === "drive") {
     const viewerTgId = await viewerTgIdFromFp(env, opts.fp);
     const ownerRaw = Number((env.RLIBOOK_OWNER_ID || env.OWNER_TG_ID) || 0);
@@ -935,8 +917,8 @@ export async function onRequest(context) {
   // Personal books (2026-11-16): `fp` + `t` (title) let the caller
   // prove the book is their own upload — verified server-side
   // against the private feed (isPersonalBook), never trusted from
-  // the claim alone. Own books skip the flag gate and the mint caps
-  // in mintTokenForBook (the hidden check still applies).
+  // the claim alone. Own books skip the mint caps in
+  // mintTokenForBook (the hidden check still applies).
   const own = await isPersonalBook(env, fp, url.searchParams.get("t") || "");
   // E_LIMIT Option A: the service key is verified here, server-side,
   // and passed to mintTokenForBook as a boolean — the caller can

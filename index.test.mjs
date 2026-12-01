@@ -55,8 +55,10 @@ check("2 no 'تلجرام' in any btn link text",
 const renderGroup = html.slice(html.indexOf("function renderGroup"));
 check("3a renderGroup does not read b.source",
   !renderGroup.includes("b.source"));
-check("3b TG library line is empty (lib = tg ? \"\" : ...)",
-  renderGroup.includes('var lib = tg ? "" : (b.library || "");'));
+check("3b TG library line is empty for non-Drive books (Drive books show the registry name)",
+  renderGroup.includes('var lib = tg')
+  && renderGroup.includes('b.kind === "drive"')
+  && renderGroup.includes(': "")'));
 check("3c meta div rendered only when lib is non-empty",
   renderGroup.includes('(lib ? "<div class=\\"meta\\">" + esc(lib) + "</div>" : "")'));
 check("3d OPDS library names still rendered",
@@ -139,8 +141,9 @@ const decorative = ["📥", "📖", "✅", "🔄", "⭐", "📚", "📧", "✨",
 check("7a no decorative emoji in hand-written copy (curated set only: 🚩 🔍)",
   decorative.every((e) => !handWritten.includes(e)),
   `found: ${JSON.stringify(decorative.filter((e) => handWritten.includes(e)))}`);
-check("7b 🚩 flag marker kept for flagged books",
-  html.includes('🚩 اطلبه من البوت'));
+check("7b flag marker kept for flagged books (final scheme 2026-12-01: plain 🚩 reported, ► system)",
+  html.includes('(b.reported ? "🚩" : "►")')
+  && html.includes(' اطلبه من البوت'));
 check("7c 🔍 on the Search submit button",
   html.includes('<button class="btn" type="submit">🔍 ابحث</button>'));
 check("7d 🔍 on the Telegram-catalog search link",

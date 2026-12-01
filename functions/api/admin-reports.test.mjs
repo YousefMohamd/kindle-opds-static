@@ -271,6 +271,13 @@ const OWNER_Q = API + "?fp=" + OWNER_FP;
   check("3 approve: flags:all rebuilt with the new flag",
     blob.flagged.includes("books_p:11692") && blob.flagged.includes("flagchan:50")
     && blob.hidden.includes("hidechan:7"));
+  // Final badge scheme (2026-12-01 ~20:19): the approved report's
+  // book lands in `reported` (plain 🚩). The fixture's pre-existing
+  // flagchan:50 is ALSO report-sourced, so it is reported too. The
+  // rebuild must never drop a reported entry.
+  check("3 approve: rebuilt flags:all carries reported for the approved report",
+    Array.isArray(blob.reported) && blob.reported.includes("books_p:11692")
+    && blob.reported.includes("flagchan:50"));
   const again = await call(makeEnv(kv), OWNER_Q, {
     method: "POST",
     body: JSON.stringify({ action: "approve", rid: RID1 }),

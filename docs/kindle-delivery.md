@@ -292,3 +292,37 @@ changes instructions only, never the budget.
   our server; no PPD/shorteners (the `/k/` link is a convenience
   redirect on our own domain, not a monetised shortener); no
   server-side EPUB→AZW3 conversion.
+
+## Flexible compression before email (Track 2, 2026-12-01)
+
+Before any book is emailed to a reader, the user is asked which size
+to send — 150 DPI (recommended, full quality), 100 DPI (smaller),
+72 DPI (smallest), or the original file. The question is asked ONLY
+when compression would reduce quality:
+
+- Format is PDF or EPUB (the only formats a DPI downscale shrinks —
+  converter-lite `/compress` downscales embedded images; TXT/DOC/DOCX/
+  MOBI/AZW3 are never asked).
+- The file is over 1 MB (at/under 1 MB the saving is negligible
+  against the quality risk and the converter round-trip), or its size
+  is unknown (ask rather than assume small).
+- The converter is configured (`CONVERTER_URL` + `CONVERTER_SECRET`:
+  Worker secrets for the bot, Pages env vars for the website).
+  Unconfigured → the original file is sent, no question.
+
+Paths where the question is asked: bot public-book email
+(`sendBookByEmail`), bot personal-book email
+(`askPersonalCompressOrSend`), website email
+(`/api/send-to-kindle?dpi=` — a plain-HTML choice page, no JS,
+Kindle-safe). A failed `/compress` call (converter down, 404,
+timeout, error) always falls back to the ORIGINAL bytes —
+compression never breaks delivery.
+
+NOT covered: direct download (`/kindle/get` → `/k/` short link) and
+the KOReader OPDS download — the file streams proxy → device and
+never passes through the bot or Pages, so there is no place to ask
+or to compress without rerouting delivery through our own code
+(deliberately not done; the KOReader-vs-Amazon-Reader download path
+is under separate investigation, 2026-12-01). Those paths offer the
+email choice instead: the book page's email button asks the DPI
+question before sending.

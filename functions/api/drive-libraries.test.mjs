@@ -49,13 +49,13 @@ db.exec(`
     status TEXT NOT NULL DEFAULT 'active',
     submitter_tg_id INTEGER,
     visibility TEXT NOT NULL DEFAULT 'public',
-    requested_at TEXT, reviewed_at TEXT);
-  INSERT INTO drive_libraries(folder_id, title, submitter_tg_id, visibility) VALUES
-    ('${F_PUB}', 'Oriental Music', NULL, 'public'),
-    ('${F_PRIV}', 'مكتبة خاصة', 111, 'private'),
-    ('${F_PEND}', 'مكتبة بانتظار', 111, 'pending_public'),
-    ('${F_REM}', 'مكتبة محذوفة', 111, 'removed'),
-    ('${F_UNAV}', 'مكتبة غير متاحة', 111, 'unavailable');
+    requested_at TEXT, reviewed_at TEXT, unavailable_since TEXT);
+  INSERT INTO drive_libraries(folder_id, title, submitter_tg_id, visibility, unavailable_since) VALUES
+    ('${F_PUB}', 'Oriental Music', NULL, 'public', NULL),
+    ('${F_PRIV}', 'مكتبة خاصة', 111, 'private', NULL),
+    ('${F_PEND}', 'مكتبة بانتظار', 111, 'pending_public', NULL),
+    ('${F_REM}', 'مكتبة محذوفة', 111, 'removed', NULL),
+    ('${F_UNAV}', 'مكتبة غير متاحة', 111, 'unavailable', '2026-11-30T04:05:00Z');
   INSERT INTO books(id,title,author,source,kind,ext,size,date,url,filename) VALUES
     (1, 'نزهة الزمان', '', 'drive:${F_PUB}', 'drive', 'PDF', '', '2025-07-03', 'https://drive.google.com/file/d/F1/view', 'a.pdf'),
     (2, 'كتاب خاص', '', 'drive:${F_PRIV}', 'drive', 'EPUB', '', '2025-07-03', 'https://drive.google.com/file/d/F2/view', 'b.epub'),
@@ -111,13 +111,19 @@ const ids = (body) => (body.libraries || []).map((l) => l.folder_id);
   check("1d count + samples", pub.count === 1 && pub.samples.includes("نزهة الزمان"), JSON.stringify(pub));
   check("1e mine:false for anonymous", pub.mine === false);
 }
-// 2. Submitter sees their private + pending (mine:true).
+// 2. Submitter sees their private + pending (mine:true) AND their
+//    unavailable library (mine:true, with unavailable_since) — the
+//    silent disappearance is gone (user decision 2026-12-01).
 {
   const { body } = await call(env(), "/api/drive-libraries?fp=" + FP_SUB);
-  check("2a submitter sees all three", ids(body).length === 3, JSON.stringify(ids(body)));
+  check("2a submitter sees all four", ids(body).length === 4, JSON.stringify(ids(body)));
   const priv = body.libraries.find((l) => l.folder_id === F_PRIV);
   check("2b private row mine:true", priv && priv.mine === true && priv.visibility === "private");
   check("2c pending row present for submitter", body.libraries.some((l) => l.folder_id === F_PEND));
+  const unav = body.libraries.find((l) => l.folder_id === F_UNAV);
+  check("2d unavailable row mine:true with unavailable_since",
+    unav && unav.mine === true && unav.visibility === "unavailable"
+    && unav.unavailable_since === "2026-11-30T04:05:00Z", JSON.stringify(unav));
 }
 // 3. Another user sees public only.
 {
@@ -153,7 +159,7 @@ const ids = (body) => (body.libraries || []).map((l) => l.folder_id);
 const FP_UNKNOWN = "DDDDDDDDDDDDDDDDDDDDDD"; // 22 chars, not in KV
 {
   const { body } = await call(env(), "/api/drive-libraries", { Cookie: "rlb_fp=" + FP_SUB });
-  check("7a cookie-only submitter sees all three", ids(body).length === 3, JSON.stringify(ids(body)));
+  check("7a cookie-only submitter sees all four", ids(body).length === 4, JSON.stringify(ids(body)));
   const priv = body.libraries.find((l) => l.folder_id === F_PRIV);
   check("7a2 cookie-only private row mine:true", priv && priv.mine === true);
   const { body: oth } = await call(env(), "/api/drive-libraries", { Cookie: "rlb_fp=" + FP_OTHER });
@@ -164,22 +170,24 @@ const FP_UNKNOWN = "DDDDDDDDDDDDDDDDDDDDDD"; // 22 chars, not in KV
   check("7d ?fp= wins over cookie (?fp= stranger + cookie submitter -> public only)",
     JSON.stringify(ids(win)) === JSON.stringify([F_PUB]), JSON.stringify(ids(win)));
   const { body: win2 } = await call(env(), "/api/drive-libraries?fp=" + FP_SUB, { Cookie: "rlb_fp=" + FP_OTHER });
-  check("7e ?fp= wins over cookie (?fp= submitter + cookie stranger -> all three)",
-    ids(win2).length === 3, JSON.stringify(ids(win2)));
+  check("7e ?fp= wins over cookie (?fp= submitter + cookie stranger -> all four)",
+    ids(win2).length === 4, JSON.stringify(ids(win2)));
   const { status: sBad, body: bad } = await call(env(), "/api/drive-libraries", { Cookie: "rlb_fp=%ZZ; other=x" });
   check("7f malformed cookie -> 200, public only (never a 500)", sBad === 200 && JSON.stringify(ids(bad)) === JSON.stringify([F_PUB]), `status=${sBad} ${JSON.stringify(ids(bad))}`);
   const { body: noc } = await call(env(), "/api/drive-libraries", { Cookie: "other=1; session=abc" });
   check("7g unrelated cookies only -> public only", JSON.stringify(ids(noc)) === JSON.stringify([F_PUB]), JSON.stringify(ids(noc)));
 }
-// 8. Removed / unavailable libraries (Drive UX redesign): invisible
-// to EVERYONE — submitter and owner included (the books rows stay
-// in D1, but no surface lists them). And `mine` is strictly a
-// submitter match: the owner viewing a NULL-submitter public
-// library gets mine:false.
+// 8. Removed libraries: invisible to EVERYONE — submitter and
+// owner included (the books rows stay in D1, but no surface lists
+// them). Unavailable is the one exception (user decision
+// 2026-12-01): the SUBMITTER sees it (with the badge), everyone
+// else does not. And `mine` is strictly a submitter match: the
+// owner viewing a NULL-submitter public library gets mine:false.
 {
   const { body: sub } = await call(env(), "/api/drive-libraries?fp=" + FP_SUB);
   check("8a submitter does NOT see removed", !ids(sub).includes(F_REM), JSON.stringify(ids(sub)));
-  check("8b submitter does NOT see unavailable", !ids(sub).includes(F_UNAV));
+  check("8b submitter DOES see their unavailable library",
+    ids(sub).includes(F_UNAV), JSON.stringify(ids(sub)));
   const { body: own } = await call(env(), "/api/drive-libraries?fp=" + FP_OWNER);
   check("8c owner does NOT see removed", !ids(own).includes(F_REM), JSON.stringify(ids(own)));
   check("8d owner does NOT see unavailable", !ids(own).includes(F_UNAV));
@@ -187,6 +195,7 @@ const FP_UNKNOWN = "DDDDDDDDDDDDDDDDDDDDDD"; // 22 chars, not in KV
   check("8e owner on NULL-submitter public library: mine:false",
     pubOwn && pubOwn.mine === false, JSON.stringify(pubOwn));
   const { body: oth } = await call(env(), "/api/drive-libraries?fp=" + FP_OTHER);
+  check("8g stranger does NOT see unavailable", !ids(oth).includes(F_UNAV), JSON.stringify(ids(oth)));
   const pubOth = oth.libraries.find((l) => l.folder_id === F_PUB);
   check("8f stranger on public library: mine:false",
     pubOth && pubOth.mine === false, JSON.stringify(pubOth));

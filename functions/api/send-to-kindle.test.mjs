@@ -39,9 +39,9 @@
 //  46. sendEmailWithFallback unit: SMTP2GO 200 with succeeded 0 is a
 //      failure (falls through to the queue path); SMTP2GO success
 //      returns provider "smtp2go" with the email_id
-//  47. (WAVE 7, flag gate) a flagged file from khazendar / sahwa /
-//      electronic -> 403, nothing fetched or sent (the gate used to
-//      cover lib=drive only); unflagged legacy file still sends.
+//  47. (WAVE 7, flag is badge-only) a flagged file from khazendar /
+//      sahwa / electronic sends like any other file (flag policy
+//      2026-12-01 — the gate used to cover lib=drive only).
 //  48. (WAVE 7, visibility gate) driveBookLibrary / driveLibraryAllows
 //      units + onRequest matrix: private + submitter -> 200; private +
 //      other/anonymous -> 403; pending + owner -> 200; public /
@@ -67,6 +67,10 @@ import {
   DAILY_PER_IP,
   DEDUPE_TTL_SECONDS,
   RESEND_API_URL,
+  parseDpiParam,
+  compressBookBytes,
+  converterConfigured,
+  COMPRESSION_MIN_BYTES,
 } from "./send-to-kindle.js";
 import {
   BREVO_API_URL,
@@ -172,13 +176,15 @@ function makeFetch({ bookBytes = FAKE_EPUB, bookType, bookLength = null, resendS
   return { fetchImpl, calls };
 }
 
-function makeCtx({ kv, apiKey = "re_test_key", brevoKey, smtp2goKey, fetchImpl, params, proxyBase, proxyKey, headers = {} }) {
+function makeCtx({ kv, apiKey = "re_test_key", brevoKey, smtp2goKey, fetchImpl, params, proxyBase, proxyKey, converterUrl, converterSecret, headers = {} }) {
   const url = "https://rlibook.tech/api/send-to-kindle?" + new URLSearchParams(params).toString();
   const env = { RLIBOOK_KV: kv, RESEND_API_KEY: apiKey };
   if (brevoKey !== undefined) env.BREVO_API_KEY = brevoKey;
   if (smtp2goKey !== undefined) env.SMTP2GO_API_KEY = smtp2goKey;
   if (proxyBase !== undefined) env.PROXY_BASE_URL = proxyBase;
   if (proxyKey !== undefined) env.PROXY_SIGNING_KEY = proxyKey;
+  if (converterUrl !== undefined) env.CONVERTER_URL = converterUrl;
+  if (converterSecret !== undefined) env.CONVERTER_SECRET = converterSecret;
   return {
     request: new Request(url, { method: "GET", headers: { "cf-connecting-ip": "1.2.3.4", ...headers } }),
     env,
@@ -574,7 +580,7 @@ check("magicBytesOk epub rejects html", magicBytesOk(FAKE_HTML, "epub") === fals
   check("21 tg no proxy: nothing fetched or sent", calls.book.length === 0 && calls.resend.length === 0);
 }
 
-// --- 22. tg flagged book -> 403, nothing fetched or sent ------------------
+// --- 22. tg flagged book sends like any other (flag policy 2026-12-01) ---
 {
   const kv = makeKv({
     ["fp:" + FP]: JSON.stringify({ tg_id: TG_ID }),
@@ -586,16 +592,8 @@ check("magicBytesOk epub rejects html", magicBytesOk(FAKE_HTML, "epub") === fals
     makeCtx({ kv, fetchImpl, params: TG_PARAMS, proxyBase: PROXY_BASE, proxyKey: PROXY_KEY }),
     fetchImpl,
   );
-  const body = await res.text();
-  check("22 tg flagged: 403 + bot hint", res.status === 403 && body.includes("RliBook_bot"), `status=${res.status}`);
-  check("22 tg flagged: reason first — flagged, site cannot send",
-    body.includes("🚩 هذا الكتاب عليه علامة")
-    && body.includes("الموقع لا يتيح تحميله أو إرساله"));
-  check("22 tg flagged: reason comes BEFORE the bot direction",
-    body.indexOf("🚩 هذا الكتاب عليه علامة") !== -1
-    && body.indexOf("🚩 هذا الكتاب عليه علامة") < body.indexOf("قناة النشر")
-    && body.includes("قناة النشر"));
-  check("22 tg flagged: nothing fetched or sent", calls.book.length === 0 && calls.resend.length === 0);
+  check("22 tg flagged: 200 + sent", res.status === 200 && calls.resend.length === 1, `status=${res.status}`);
+  check("22 tg flagged: book fetched", calls.book.length === 1, `book=${calls.book.length}`);
 }
 
 // --- 23. tg bad handle / bad post -> 400 -----------------------------------
@@ -1090,7 +1088,7 @@ check("magicBytesOk epub rejects html", magicBytesOk(FAKE_HTML, "epub") === fals
   }
 }
 
-// --- 47. (WAVE 7) flagged legacy drive libs -> 403 -----------------------
+// --- 47. (WAVE 7) flagged legacy drive libs send like any other --------
 {
   const FILE_ID = "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq";
   for (const lib of ["khazendar", "sahwa", "electronic"]) {
@@ -1104,12 +1102,9 @@ check("magicBytesOk epub rejects html", magicBytesOk(FAKE_HTML, "epub") === fals
       makeCtx({ kv, fetchImpl, params: { lib, id: FILE_ID, f: "epub", t: "Test Book", fp: FP } }),
       fetchImpl,
     );
-    const body = await res.text();
-    check(`47 flagged ${lib}: 403 + bot hint`, res.status === 403 && body.includes("RliBook_bot"), `status=${res.status}`);
-    check(`47 flagged ${lib}: nothing fetched or sent`, calls.book.length === 0 && calls.resend.length === 0);
+    check(`47 flagged ${lib}: 200 + sent`, res.status === 200 && calls.resend.length === 1, `status=${res.status}`);
   }
-  // Control: the same file unflagged still sends (the gate is
-  // flag-specific, not a blanket block on legacy libs).
+  // Control: the same file unflagged still sends.
   const kv = makeKv({
     ["fp:" + FP]: JSON.stringify({ tg_id: TG_ID }),
     ["kindle_email:" + TG_ID]: KINDLE_EMAIL,
@@ -1234,6 +1229,242 @@ function privKv(fp = FP, tgId = TG_ID) {
   check("48 send: no TG_D1 binding -> 200 (fail open)", r.res.status === 200, `status=${r.res.status}`);
   r = await sendDrive({ db: makeDb({ throwOn: true }), kv: privKv(), params: { ...base, fp: FP } });
   check("48 send: D1 error -> 200 (fail open, documented)", r.res.status === 200, `status=${r.res.status}`);
+}
+
+// --- 49. Email sync (2026-12-01): a successful fp send records the
+// book in priv:<tg_id> (idempotent, same key scheme as the bot);
+// a typed-email send (no identity) records nothing; a failed send
+// records nothing. ---------------------------------------------------
+{
+  // (a) Telegram book via fp: recorded with its post identity.
+  const kv = makeKv({
+    ["fp:" + FP]: JSON.stringify({ tg_id: TG_ID, created_at: "2026-11-12T00:00:00Z" }),
+    ["kindle_email:" + TG_ID]: KINDLE_EMAIL,
+  });
+  const { fetchImpl, calls } = makeFetch({});
+  const res = await run(
+    makeCtx({ kv, fetchImpl, params: TG_PARAMS, proxyBase: PROXY_BASE, proxyKey: PROXY_KEY }),
+    fetchImpl,
+  );
+  check("49 tg fp send: 200", res.status === 200, `status=${res.status}`);
+  const priv = JSON.parse(kv.map.get("priv:" + TG_ID) || "null");
+  check("49 tg fp send: priv recorded once",
+    Array.isArray(priv) && priv.length === 1, JSON.stringify(priv));
+  check("49 tg fp send: key + identity",
+    priv && priv[0].key === "tg:kotobkhana:7559:epub"
+    && priv[0].tg_handle === "kotobkhana" && priv[0].tg_post === "7559"
+    && priv[0].title === "Test Book" && priv[0].source === "Telegram",
+    JSON.stringify(priv && priv[0]));
+  check("49 tg fp send: no token in the stored URL",
+    priv && priv[0].url === "https://t.me/kotobkhana/7559",
+    priv ? priv[0].url : "no record");
+  // (b) Same send again (fresh KV counters, same book): the record
+  // does not duplicate — the dedupe key + priv idempotency both hold.
+  // (Fresh kv: re-run the whole send on the SAME kv.)
+  const res2 = await run(
+    makeCtx({ kv, fetchImpl, params: TG_PARAMS, proxyBase: PROXY_BASE, proxyKey: PROXY_KEY }),
+    fetchImpl,
+  );
+  check("49 tg fp resend: 200 (dedupe page still counts as sent)",
+    res2.status === 200, `status=${res2.status}`);
+  const priv2 = JSON.parse(kv.map.get("priv:" + TG_ID) || "null");
+  check("49 tg fp resend: still one record",
+    Array.isArray(priv2) && priv2.length === 1, JSON.stringify(priv2));
+
+  // (c) Drive book via fp: recorded with drive_id.
+  const kvD = makeKv({
+    ["fp:" + FP]: JSON.stringify({ tg_id: TG_ID, created_at: "2026-11-12T00:00:00Z" }),
+    ["kindle_email:" + TG_ID]: KINDLE_EMAIL,
+  });
+  // PDF book: the mock must return PDF magic bytes (the endpoint
+  // rejects a PK.. body for f=pdf).
+  const f2 = makeFetch({ bookBytes: FAKE_PDF, bookType: "application/pdf" });
+  const resD = await run(
+    makeCtx({
+      kv: kvD, fetchImpl: f2.fetchImpl,
+      params: { lib: "khazendar", id: "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq", f: "pdf", t: "Test Book", fp: FP },
+    }),
+    f2.fetchImpl,
+  );
+  check("49 drive fp send: 200", resD.status === 200, `status=${resD.status}`);
+  const privD = JSON.parse(kvD.map.get("priv:" + TG_ID) || "null");
+  check("49 drive fp send: recorded with drive_id",
+    Array.isArray(privD) && privD.length === 1
+    && privD[0].key === "drive:1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq:pdf"
+    && privD[0].drive_id === "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq",
+    JSON.stringify(privD));
+
+  // (d) Typed email (no fp): sent, but nothing recorded (no identity).
+  const kvT = makeKv({});
+  const f3 = makeFetch({});
+  const resT = await run(
+    makeCtx({
+      kv: kvT, fetchImpl: f3.fetchImpl,
+      params: { lib: "hindawi", id: "13028368", f: "epub", t: "لؤلؤة الحب", to: "Other@kindle.com" },
+    }),
+    f3.fetchImpl,
+  );
+  check("49 typed-email send: 200", resT.status === 200, `status=${resT.status}`);
+  check("49 typed-email send: nothing recorded",
+    kvT.map.get("priv:" + TG_ID) === undefined
+    && ![...kvT.map.keys()].some((k) => k.startsWith("priv:")));
+
+  // (e) Failed send (Resend 500 + no fallback keys): nothing recorded.
+  // Hindawi book: the Telegram path would 503 before any send when
+  // the proxy is unconfigured, so it cannot exercise the email failure.
+  const kvF = makeKv({
+    ["fp:" + FP]: JSON.stringify({ tg_id: TG_ID, created_at: "2026-11-12T00:00:00Z" }),
+    ["kindle_email:" + TG_ID]: KINDLE_EMAIL,
+  });
+  const f4 = makeFetch({ resendStatus: 500 });
+  const resF = await run(
+    makeCtx({
+      kv: kvF, fetchImpl: f4.fetchImpl,
+      params: { lib: "hindawi", id: "13028368", f: "epub", t: "لؤلؤة الحب", fp: FP },
+    }),
+    f4.fetchImpl,
+  );
+  check("49 failed send: 502", resF.status === 502, `status=${resF.status}`);
+  check("49 failed send: nothing recorded",
+    kvF.map.get("priv:" + TG_ID) === undefined);
+}
+
+// --- 50. DPI compression choice (Track 2, 2026-12-01) --------------------
+// Rule: PDF/EPUB over 1 MB + converter configured -> ask first
+// (150/100/72/original); <= 1 MB, other formats, or no converter ->
+// send the original straight away. Any /compress failure falls
+// back to the original bytes.
+const CONVERTER_URL = "https://converter.test";
+const CONVERTER_SECRET = "test_converter_secret";
+const BIG_PDF = new Uint8Array(2 * 1024 * 1024); // 2 MB, over threshold
+BIG_PDF.set([0x25, 0x50, 0x44, 0x46]); // %PDF magic
+const COMPRESSED = new Uint8Array([0x25, 0x50, 0x44, 0x46, 9, 9, 9]); // stub "compressed" bytes
+
+// Wrap a base fetch: requests to the converter get the stub response,
+// everything else goes to the real (mock) fetch.
+function converterFetch(baseFetch, { status = 200, body = COMPRESSED, errorHeader = null } = {}) {
+  const calls = { converter: [] };
+  const fetchImpl = async (url, opts = {}) => {
+    if (String(url).startsWith(CONVERTER_URL + "/compress")) {
+      calls.converter.push({ url, headers: opts.headers || {} });
+      return {
+        ok: status >= 200 && status < 300,
+        status,
+        headers: { get: (n) => (n.toLowerCase() === "x-compress-error" ? errorHeader : null) },
+        async arrayBuffer() { return body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength); },
+      };
+    }
+    return baseFetch(url, opts);
+  };
+  return { fetchImpl, calls };
+}
+function attachmentBytes(call) {
+  return Buffer.from(call.body.attachments[0].content, "base64");
+}
+{
+  check("50a parseDpiParam: 150/100/72/orig valid, junk null",
+    parseDpiParam("150") === 150 && parseDpiParam("100") === 100 && parseDpiParam("72") === 72
+    && parseDpiParam("orig") === "orig" && parseDpiParam("999") === null
+    && parseDpiParam("") === null && parseDpiParam(null) === null);
+  check("50a2 COMPRESSION_MIN_BYTES is 1 MB", COMPRESSION_MIN_BYTES === 1024 * 1024);
+  check("50a3 converterConfigured needs both URL and secret",
+    converterConfigured({ CONVERTER_URL, CONVERTER_SECRET })
+    && !converterConfigured({ CONVERTER_URL })
+    && !converterConfigured({ CONVERTER_SECRET })
+    && !converterConfigured({}));
+  const { fetchImpl } = makeFetch({});
+  const convFetch = converterFetch(fetchImpl, { status: 200 });
+  check("50b compressBookBytes: 200 -> compressed bytes",
+    (await compressBookBytes({ CONVERTER_URL, CONVERTER_SECRET }, BIG_PDF, "application/pdf", 100, convFetch.fetchImpl)) !== null
+    && convFetch.calls.converter.length === 1
+    && convFetch.calls.converter[0].url.includes("max_dpi=100"));
+  const errFetch = converterFetch(fetchImpl, { status: 500 });
+  check("50b2 compressBookBytes: converter 500 -> null (fail soft)",
+    (await compressBookBytes({ CONVERTER_URL, CONVERTER_SECRET }, BIG_PDF, "application/pdf", 100, errFetch.fetchImpl)) === null);
+  check("50b3 compressBookBytes: unconfigured converter -> null",
+    (await compressBookBytes({}, BIG_PDF, "application/pdf", 100, fetchImpl)) === null);
+}
+// 50c: no dpi + big PDF + converter -> choice page, nothing sent.
+{
+  const kv = makeKv({});
+  const { fetchImpl, calls } = makeFetch({ bookBytes: BIG_PDF, bookType: "application/pdf" });
+  const wrapped = converterFetch(fetchImpl);
+  const ctx = makeCtx({ kv, fetchImpl: wrapped.fetchImpl, converterUrl: CONVERTER_URL, converterSecret: CONVERTER_SECRET,
+    params: { lib: "khazendar", id: "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq", f: "pdf", t: "Big Book", to: "Other@kindle.com" } });
+  const res = await run(ctx, wrapped.fetchImpl);
+  const body = await res.text();
+  check("50c big PDF no dpi: 200 choice page", res.status === 200 && body.includes("ما حجم الكتاب؟"), `status=${res.status}`);
+  check("50c choice page offers 150/100/72/original",
+    body.includes("dpi=150") && body.includes("dpi=100") && body.includes("dpi=72") && body.includes("dpi=orig"));
+  check("50c choice page: nothing emailed, converter not called",
+    calls.resend.length === 0 && wrapped.calls.converter.length === 0);
+  // The choice page releases the dedupe claim: asking again still
+  // shows the choice page (not "already sent").
+  const res2 = await run(makeCtx({ kv, fetchImpl: wrapped.fetchImpl, converterUrl: CONVERTER_URL, converterSecret: CONVERTER_SECRET,
+    params: { lib: "khazendar", id: "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq", f: "pdf", t: "Big Book", to: "Other@kindle.com" } }), wrapped.fetchImpl);
+  check("50c2 repeat request still shows the choice page (dedupe released)",
+    res2.status === 200 && (await res2.text()).includes("ما حجم الكتاب؟"));
+}
+// 50d/e/f: dpi chosen -> compressed / fail-soft original / orig.
+{
+  const kv = makeKv({});
+  const { fetchImpl, calls } = makeFetch({ bookBytes: BIG_PDF, bookType: "application/pdf" });
+  const wrapped = converterFetch(fetchImpl, { status: 200 });
+  const res = await run(makeCtx({ kv, fetchImpl: wrapped.fetchImpl, converterUrl: CONVERTER_URL, converterSecret: CONVERTER_SECRET,
+    params: { lib: "khazendar", id: "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq", f: "pdf", t: "Big Book", dpi: "100", to: "Other@kindle.com" } }), wrapped.fetchImpl);
+  check("50d dpi=100: 200 + compressed bytes emailed",
+    res.status === 200 && calls.resend.length === 1
+    && Buffer.compare(attachmentBytes(calls.resend[0]), Buffer.from(COMPRESSED)) === 0, `status=${res.status}`);
+}
+{
+  const kv = makeKv({});
+  const { fetchImpl, calls } = makeFetch({ bookBytes: BIG_PDF, bookType: "application/pdf" });
+  const wrapped = converterFetch(fetchImpl, { status: 500 });
+  const res = await run(makeCtx({ kv, fetchImpl: wrapped.fetchImpl, converterUrl: CONVERTER_URL, converterSecret: CONVERTER_SECRET,
+    params: { lib: "khazendar", id: "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq", f: "pdf", t: "Big Book", dpi: "100", to: "Other@kindle.com" } }), wrapped.fetchImpl);
+  check("50e dpi=100 converter 500: original bytes emailed (fail soft)",
+    res.status === 200 && calls.resend.length === 1
+    && Buffer.compare(attachmentBytes(calls.resend[0]), Buffer.from(BIG_PDF)) === 0, `status=${res.status}`);
+}
+{
+  const kv = makeKv({});
+  const { fetchImpl, calls } = makeFetch({ bookBytes: BIG_PDF, bookType: "application/pdf" });
+  const wrapped = converterFetch(fetchImpl, { status: 200 });
+  const res = await run(makeCtx({ kv, fetchImpl: wrapped.fetchImpl, converterUrl: CONVERTER_URL, converterSecret: CONVERTER_SECRET,
+    params: { lib: "khazendar", id: "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq", f: "pdf", t: "Big Book", dpi: "orig", to: "Other@kindle.com" } }), wrapped.fetchImpl);
+  check("50f dpi=orig: original bytes emailed, converter never called",
+    res.status === 200 && calls.resend.length === 1
+    && wrapped.calls.converter.length === 0
+    && Buffer.compare(attachmentBytes(calls.resend[0]), Buffer.from(BIG_PDF)) === 0, `status=${res.status}`);
+}
+// 50g/h/i: no question when small / unconfigured / non-compressible.
+{
+  const kv = makeKv({});
+  const { fetchImpl, calls } = makeFetch({ bookBytes: FAKE_PDF, bookType: "application/pdf" });
+  const wrapped = converterFetch(fetchImpl);
+  const res = await run(makeCtx({ kv, fetchImpl: wrapped.fetchImpl, converterUrl: CONVERTER_URL, converterSecret: CONVERTER_SECRET,
+    params: { lib: "khazendar", id: "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq", f: "pdf", t: "Small Book", to: "Other@kindle.com" } }), wrapped.fetchImpl);
+  check("50g small PDF (8 bytes): sent directly, no choice page",
+    res.status === 200 && calls.resend.length === 1 && wrapped.calls.converter.length === 0, `status=${res.status}`);
+}
+{
+  const kv = makeKv({});
+  const { fetchImpl, calls } = makeFetch({ bookBytes: BIG_PDF, bookType: "application/pdf" });
+  const res = await run(makeCtx({ kv, fetchImpl,
+    params: { lib: "khazendar", id: "1MPnTH-P5PD3KCwkQd8Swayi2my_RD1Uq", f: "pdf", t: "Big Book", to: "Other@kindle.com" } }), fetchImpl);
+  check("50h big PDF, converter NOT configured: sent directly, no choice page",
+    res.status === 200 && calls.resend.length === 1, `status=${res.status}`);
+}
+{
+  const kv = makeKv({});
+  const txtBytes = new TextEncoder().encode("hello world, a plain text book");
+  const { fetchImpl, calls } = makeFetch({ bookBytes: txtBytes, bookType: "text/plain" });
+  const wrapped = converterFetch(fetchImpl);
+  const res = await run(makeCtx({ kv, fetchImpl: wrapped.fetchImpl, converterUrl: CONVERTER_URL, converterSecret: CONVERTER_SECRET,
+    proxyBase: PROXY_BASE, proxyKey: PROXY_KEY,
+    params: { lib: "tg", h: "kotobkhana", p: "7559", f: "txt", t: "Text Book", to: "Other@kindle.com" } }), wrapped.fetchImpl);
+  check("50i big-ish TXT: sent directly, never asked (TXT is not compressible)",
+    res.status === 200 && calls.resend.length === 1 && wrapped.calls.converter.length === 0, `status=${res.status}`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

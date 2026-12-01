@@ -225,7 +225,7 @@ export async function onRequest(context) {
   let rows;
   try {
     const res = await db.prepare(
-      "SELECT folder_id, title, added_by, added_at, status, submitter_tg_id, visibility, requested_at, reviewed_at"
+      "SELECT folder_id, title, added_by, added_at, status, submitter_tg_id, visibility, requested_at, reviewed_at, unavailable_since"
       + " FROM drive_libraries ORDER BY"
       + " CASE visibility WHEN 'pending_public' THEN 0 WHEN 'private' THEN 1 WHEN 'public' THEN 2 WHEN 'unavailable' THEN 3 ELSE 4 END, title",
     ).bind().all();
@@ -240,7 +240,9 @@ export async function onRequest(context) {
   let body = head("مكتبات Drive — المراقبة");
   body += "<p class=\"note\">الموافقة تجعل المكتبة عامة للجميع. الرفض يُبقيها خاصة "
     + "بصاحبها (لا تُحذف أبداً، ولا تُخفى عنه). الكتب الميتة الرابط تظهر "
-    + "«غير متاح» ولا تُحذف ميتاداتاها.</p>\n";
+    + "«غير متاح» ولا تُحذف ميتاداتاها. المكتبة غير المتاحة تُخفى بعد "
+    + "يومين لو فضلت ميتة، وصاحبها يعيد إضافتها بنفسه من البوت — "
+    + "مفيش استعادة تلقائية.</p>\n";
   if (rows.length === 0) {
     body += "<p>لا مكتبات Drive مسجلة بعد.</p>\n" + foot;
     return new Response(body, { headers: { "content-type": "text/html; charset=utf-8" } });
@@ -271,9 +273,26 @@ export async function onRequest(context) {
       : visibility === "removed" ? "أُزيلت — مخفية، الميتاداتا محفوظة"
       : visibility === "unavailable" ? "غير متاحة — المجلد ميت/مش متشارك"
       : "بانتظار النشر";
+    // Unavailable countdown (user decision 2026-12-01): a library
+    // still unavailable 2 days after unavailable_since flips to
+    // 'removed' (hide only). Whole days left, from the ISO stamp;
+    // an unparseable/missing stamp shows no countdown (never a
+    // wrong one).
+    let hideNote = "";
+    if (visibility === "unavailable") {
+      const since = Date.parse(String(r.unavailable_since || ""));
+      if (Number.isFinite(since)) {
+        const leftMs = since + 2 * 24 * 3600 * 1000 - Date.now();
+        const leftDays = Math.max(0, Math.ceil(leftMs / (24 * 3600 * 1000)));
+        const sinceDay = String(r.unavailable_since).slice(0, 10);
+        hideNote = " • غير متاحة منذ: " + sinceDay
+          + " • تُخفى بعد: " + (leftDays === 0 ? "اليوم" : leftDays + " يوم");
+      }
+    }
     body += "<div class=\"card\"><h2>" + esc(r.title || folderId) + "</h2>\n"
       + "<p class=\"meta\">الحالة: <b>" + esc(visAr) + "</b> • " + count + " كتاب"
       + (unavailable ? " • " + unavailable + " غير متاح" : "")
+      + esc(hideNote)
       + " • أضافها: " + esc(String(r.submitter_tg_id || r.added_by || "؟"))
       + (r.added_at ? " • " + esc(String(r.added_at).slice(0, 10)) : "")
       + (r.requested_at ? " • طُلب النشر: " + esc(String(r.requested_at).slice(0, 10)) : "")

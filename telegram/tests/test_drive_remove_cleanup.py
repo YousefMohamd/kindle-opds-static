@@ -3,14 +3,17 @@
 Covers: the sweep's "removed" backstop (parse_pending -> to_remove),
 the guarded remove/unavailable SQL builders, the --run manifest
 entries the workflow applies, and the daily health check's
-library-level visibility flips (unavailable / recovery).
+library-level visibility flips (two consecutive failures ->
+unavailable, 2-day hide -> removed, no automatic restore).
 
 No network, no D1, no Drive: the planner runs on submissions JSON
 blobs; --run is exercised with a stubbed drive_index subprocess;
 drive_health is exercised with a stubbed check_library.
 """
 import json
+import sqlite3
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tbi"))
@@ -107,6 +110,8 @@ def test_unavailable_sql_for_never_touches_removed():
     assert "SET visibility = 'unavailable'" in sql
     assert "IN ('public', 'private', 'pending_public')" in sql
     assert "DELETE" not in sql
+    # The 2-day hide clock starts at the flip.
+    assert "unavailable_since = '2026-11-27T15:00:00Z'" in sql
 
 
 def test_restore_sql_for_only_matches_dead_states():
@@ -114,6 +119,9 @@ def test_restore_sql_for_only_matches_dead_states():
     assert "SET visibility = 'private'" in sql
     assert "IN ('removed', 'unavailable')" in sql
     assert "DELETE" not in sql
+    # A re-added library needs TWO fresh failures to flip again —
+    # a stale marker from the previous episode must not survive.
+    assert "unavailable_since = NULL" in sql
 
 
 def test_registry_from_d1_rows_keeps_removed_and_unavailable():
@@ -224,8 +232,16 @@ def test_run_failed_listing_becomes_to_unavailable(monkeypatch, tmp_path):
 
 
 # --- drive_health: library-level flips -----------------------------
+# Two consecutive confirmed failures flip to 'unavailable' (user
+# decision 2026-12-01); one failure only stamps unavailable_since.
+# No automatic restore: a folder that comes back stays
+# 'unavailable' until its submitter re-adds it. Still-unavailable
+# after 2 days flips to 'removed' (hide only). The tests execute
+# the SQL drive_health.py actually emits on an in-memory registry
+# DB, so the guards are verified, not just the statement text.
 
-def _health_run(monkeypatch, tmp_path, registry, folder_ok, missing=None):
+def _health_sql(monkeypatch, tmp_path, registry, folder_ok, clock_iso,
+                missing=None):
     reg = tmp_path / "drive-libraries.json"
     reg.write_text(json.dumps({"libraries": registry}), encoding="utf-8")
     state = tmp_path / "drive-state.jsonl"
@@ -239,9 +255,20 @@ def _health_run(monkeypatch, tmp_path, registry, folder_ok, missing=None):
                 "live_count": 0}
 
     monkeypatch.setattr(drive_health, "check_library", stub)
-    # main() builds HttpDriveClient before check_library runs; the
-    # client is never used (check_library is stubbed), but its
-    # constructor raises without a key. Dummy value, no network.
+    # Fixed clock: the marker/flip comparison (unavailable_since <
+    # checked_at) is only meaningful across two runs at different
+    # times. drive_health.main() builds HttpDriveClient before
+    # check_library runs; the client is never used (check_library
+    # is stubbed), but its constructor raises without a key.
+    # Dummy value, no network.
+    fixed = datetime.fromisoformat(clock_iso.replace("Z", "+00:00"))
+
+    class _Clock:
+        @classmethod
+        def now(cls, tz=None):
+            return fixed
+
+    monkeypatch.setattr(drive_health, "datetime", _Clock)
     monkeypatch.setenv("DRIVE_API_KEY", "test-dummy")
     monkeypatch.setattr(sys, "argv", ["drive_health.py", "--client", "http",
         "--registry", str(reg), "--state", str(state),
@@ -251,28 +278,107 @@ def _health_run(monkeypatch, tmp_path, registry, folder_ok, missing=None):
     return rc, sql
 
 
-def test_health_dead_folder_flips_unavailable(monkeypatch, tmp_path):
-    rc, sql = _health_run(monkeypatch, tmp_path,
+def _db_with(rows):
+    conn = sqlite3.connect(":memory:")
+    conn.execute(
+        "CREATE TABLE drive_libraries (folder_id TEXT PRIMARY KEY,"
+        " title TEXT, visibility TEXT, reviewed_at TEXT,"
+        " unavailable_since TEXT)")
+    conn.execute(
+        "CREATE TABLE drive_health (url TEXT PRIMARY KEY,"
+        " available INTEGER NOT NULL, checked_at TEXT NOT NULL)")
+    for r in rows:
+        conn.execute(
+            "INSERT INTO drive_libraries(folder_id, title, visibility,"
+            " unavailable_since) VALUES (?,?,?,?)",
+            (r["folder_id"], r.get("title", ""), r["visibility"],
+             r.get("unavailable_since")))
+    conn.commit()
+    return conn
+
+
+def _row(conn, folder_id):
+    return conn.execute(
+        "SELECT visibility, unavailable_since FROM drive_libraries"
+        " WHERE folder_id = ?", (folder_id,)).fetchone()
+
+
+def test_health_first_failure_only_stamps_marker(monkeypatch, tmp_path):
+    rc, sql = _health_sql(monkeypatch, tmp_path,
                           [{"folder_id": F_A, "title": "Lib A",
-                            "visibility": "private"}], folder_ok=False)
+                            "visibility": "private"}], folder_ok=False,
+                          clock_iso="2026-12-01T04:05:00Z")
     assert rc == 1
-    assert "SET visibility='unavailable'" in sql
-    assert F_A in sql
+    # The flip statement is emitted but guarded on the marker
+    # predating this run — it must NOT fire on the first failure.
+    assert "unavailable_since <" in sql
+    conn = _db_with([{"folder_id": F_A, "visibility": "private"}])
+    conn.executescript(sql)
+    assert _row(conn, F_A) == ("private", "2026-12-01T04:05:00Z")
 
 
-def test_health_recovery_restores_private(monkeypatch, tmp_path):
-    rc, sql = _health_run(monkeypatch, tmp_path,
+def test_health_second_consecutive_failure_flips(monkeypatch, tmp_path):
+    reg = [{"folder_id": F_A, "title": "Lib A", "visibility": "private"}]
+    conn = _db_with([{"folder_id": F_A, "visibility": "private"}])
+    _, sql1 = _health_sql(monkeypatch, tmp_path, reg, folder_ok=False,
+                          clock_iso="2026-12-01T04:05:00Z")
+    conn.executescript(sql1)
+    assert _row(conn, F_A)[0] == "private"
+    _, sql2 = _health_sql(monkeypatch, tmp_path, reg, folder_ok=False,
+                          clock_iso="2026-12-02T04:05:00Z")
+    conn.executescript(sql2)
+    assert _row(conn, F_A) == ("unavailable", "2026-12-01T04:05:00Z")
+
+
+def test_health_live_folder_resets_streak_and_never_restores(
+        monkeypatch, tmp_path):
+    rc, sql = _health_sql(monkeypatch, tmp_path,
                           [{"folder_id": F_A, "title": "Lib A",
-                            "visibility": "unavailable"}], folder_ok=True)
+                            "visibility": "unavailable"}], folder_ok=True,
+                          clock_iso="2026-12-02T04:05:00Z")
     assert rc == 0
-    assert "SET visibility='private'" in sql
-    assert "AND visibility='unavailable'" in sql
+    assert "SET visibility='private'" not in sql
+    conn = _db_with([{"folder_id": F_A, "visibility": "unavailable",
+                     "unavailable_since": "2026-12-01T04:05:00Z"}])
+    conn.executescript(sql)
+    assert _row(conn, F_A) == ("unavailable", None)
 
 
 def test_health_never_touches_removed(monkeypatch, tmp_path):
-    rc, sql = _health_run(monkeypatch, tmp_path,
+    rc, sql = _health_sql(monkeypatch, tmp_path,
                           [{"folder_id": F_A, "title": "Lib A",
-                            "visibility": "removed"}], folder_ok=False)
+                            "visibility": "removed"}], folder_ok=False,
+                          clock_iso="2026-12-01T04:05:00Z")
     assert rc == 1
-    assert "SET visibility='unavailable'" not in sql
-    assert "SET visibility='private'" not in sql
+    conn = _db_with([{"folder_id": F_A, "visibility": "removed"}])
+    conn.executescript(sql)
+    assert _row(conn, F_A) == ("removed", None)
+
+
+def test_health_hides_after_two_days(monkeypatch, tmp_path):
+    reg = [{"folder_id": F_A, "title": "Lib A", "visibility": "unavailable"}]
+    # 1 day down: still unavailable, not hidden.
+    _, sql = _health_sql(monkeypatch, tmp_path, reg, folder_ok=False,
+                         clock_iso="2026-12-02T04:05:00Z")
+    conn = _db_with([{"folder_id": F_A, "visibility": "unavailable",
+                     "unavailable_since": "2026-12-01T04:05:00Z"}])
+    conn.executescript(sql)
+    assert _row(conn, F_A)[0] == "unavailable"
+    # 3 days down: hidden (metadata kept — only the visibility flips).
+    _, sql = _health_sql(monkeypatch, tmp_path, reg, folder_ok=False,
+                         clock_iso="2026-12-04T04:05:00Z")
+    conn.executescript(sql)
+    assert _row(conn, F_A)[0] == "removed"
+
+
+def test_health_back_folder_is_not_hidden(monkeypatch, tmp_path):
+    # Marker 3 days old, but the folder answers again: the streak
+    # clears, so the 2-day hide can never fire for this library.
+    _, sql = _health_sql(monkeypatch, tmp_path,
+                         [{"folder_id": F_A, "title": "Lib A",
+                           "visibility": "unavailable"}], folder_ok=True,
+                         clock_iso="2026-12-04T04:05:00Z")
+    conn = _db_with([{"folder_id": F_A, "visibility": "unavailable",
+                     "unavailable_since": "2026-12-01T04:05:00Z"}])
+    conn.executescript(sql)
+    assert _row(conn, F_A) == ("unavailable", None)

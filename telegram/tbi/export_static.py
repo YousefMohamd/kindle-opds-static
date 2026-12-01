@@ -29,17 +29,20 @@ is unchanged and the search covers every book.
 * ``index-report.md`` — a copy of the latest run report, when one
   exists next to the DB (or at ``--report``).
 
-Flag filtering (v4.8.65): with ``--flags-json`` pointing at a
-``flags:all`` blob (``{"flagged": ["handle:post", ...], "hidden":
-[...] }``, the same shape the bot keeps in KV), books whose post
-key appears in either list are EXCLUDED from the manifest and the
-shards — the static search page links straight to the Telegram
-post, so a flagged/hidden book listed there would be one tap away
-from a download that bypasses every delivery gate. Flagged books
-stay visible (with 🚩, no delivery) on the website search and in
-the bot — the static page is a derived snapshot, not the canonical
-surface, so dropping a row here deletes nothing. The manifest
-reports the drop in ``filtered`` (``{"flagged": n, "hidden": m}``)
+Flag filtering (v4.8.65; flag policy 2026-12-01): with
+``--flags-json`` pointing at a ``flags:all`` blob (``{"flagged":
+["handle:post", ...], "hidden": [...] }``, the same shape the bot
+keeps in KV), books whose post key appears in the HIDDEN list are
+EXCLUDED from the manifest and the shards — the static search page
+links straight to the Telegram post, so a hidden book listed there
+would be one tap away from a download that bypasses every delivery
+gate. FLAGGED books are NOT excluded any more: a flag is a 🚩 badge
+only, the book stays fully available (search + download + email +
+read), so it belongs in the static catalog like any other book —
+the badge itself is resolved at read time from ``flags:all``
+(tg-search.js / static-search), not from the export. The manifest
+reports the drop in ``filtered`` (``{"flagged": 0, "hidden": m}`` —
+``flagged`` is always 0 now, kept so the shape does not change)
 and ``totals.books`` is the FILTERED count, matching the list the
 page actually searches. Without ``--flags-json`` the export is
 unchanged (no filtering). Books whose post URL does not parse to
@@ -161,22 +164,19 @@ def _book_rows(store: Store, flags=None) -> tuple:
     """One dict per distinct book (newest file's data), newest first.
 
     Returns (rows, filtered) where ``filtered`` counts the rows
-    dropped by the flag filter: ``{"flagged": n, "hidden": m}``.
+    dropped by the filter: ``{"flagged": 0, "hidden": m}``.
     With ``flags`` None (the default) nothing is filtered and the
     counts are zero. ``flags`` is the (flagged, hidden) key pair
-    from load_flags_file; a row is dropped when its post key is in
-    either set (flagged first, so a book in both counts once, as
-    flagged).
+    from load_flags_file; only the HIDDEN set drops a row — a flag
+    is a badge only (flag policy 2026-12-01), so a flagged book is
+    kept like any other book and ``filtered["flagged"]`` stays 0.
     """
-    flagged, hidden = flags if flags is not None else (set(), set())
+    _flagged, hidden = flags if flags is not None else (set(), set())
     rows = []
     filtered = {"flagged": 0, "hidden": 0}
     for b in store.list_books():
         handle, post = _post_handle_post(b["obtain_url"] or "")
         key = _flag_key(handle, post)
-        if key and key in flagged:
-            filtered["flagged"] += 1
-            continue
         if key and key in hidden:
             filtered["hidden"] += 1
             continue
@@ -216,7 +216,8 @@ def build_index_json(store: Store, flags=None) -> dict:
     deployed site no longer writes this as a single file (see
     ``build_shards``) because at 197k books it is 53 MiB, over
     Cloudflare Pages' 25 MiB per-file limit. ``flags`` (see
-    _book_rows) drops flagged/hidden books; ``totals.books`` is
+    _book_rows) drops hidden books only (flagged books are kept);
+    ``totals.books`` is
     the filtered count and ``filtered`` reports the drop.
     """
     totals = store.counts()
@@ -239,7 +240,7 @@ def build_index_json(store: Store, flags=None) -> dict:
         "totals": {
             "posts": totals["posts"],
             "files": totals["files"],
-            "books": totals["books"] - filtered["flagged"] - filtered["hidden"],
+            "books": totals["books"] - filtered["hidden"],
             "sources": totals["sources"],
         },
         "sources": sources,
@@ -344,12 +345,12 @@ def build_shards(store: Store, flags=None, shard_bytes: int = SHARD_BYTES) -> tu
         "totals": {
             "posts": totals["posts"],
             "files": totals["files"],
-            "books": totals["books"] - filtered["flagged"] - filtered["hidden"],
+            "books": totals["books"] - filtered["hidden"],
             "sources": totals["sources"],
         },
         "sources": sources,
         "formats": formats,
-        "books": totals["books"] - filtered["flagged"] - filtered["hidden"],
+        "books": totals["books"] - filtered["hidden"],
         "filtered": filtered,
         "shards": [
             {

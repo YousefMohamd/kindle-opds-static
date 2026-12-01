@@ -201,10 +201,12 @@ def test_export_static_missing_db(tmp_path):
         export_static(tmp_path / "nope.db", tmp_path / "site")
 
 
-# --- flag filter (v4.8.65) ---------------------------------------------
-# A flagged/hidden book must not reach the static catalog: the search
-# page links straight to the Telegram post, so listing one there
-# would hand out a download that bypasses every delivery gate.
+# --- flag filter (v4.8.65; flag policy 2026-12-01) -------------------
+# A HIDDEN book must not reach the static catalog: the search page
+# links straight to the Telegram post, so listing one there would
+# hand out a download that bypasses every delivery gate. A FLAGGED
+# book is kept — a flag is a 🚩 badge only, the book stays fully
+# available.
 
 def _seed_flags(tmp_path):
     db = tmp_path / "index.db"
@@ -253,34 +255,34 @@ def _seed_flags(tmp_path):
     return store
 
 
-def test_flag_filter_drops_flagged_and_hidden_from_index_json(tmp_path):
+def test_flag_filter_keeps_flagged_drops_hidden_from_index_json(tmp_path):
     store = _seed_flags(tmp_path)
     try:
         data = build_index_json(store, ({"chana:100"}, {"chana:101"}))
     finally:
         store.close()
-    assert data["totals"]["books"] == 2
-    assert data["filtered"] == {"flagged": 1, "hidden": 1}
+    assert data["totals"]["books"] == 3
+    assert data["filtered"] == {"flagged": 0, "hidden": 1}
     titles = {b["title"] for b in data["books"]}
-    assert titles == {"Kept Book", "Private Book"}
+    assert titles == {"Flagged Book", "Kept Book", "Private Book"}
 
 
-def test_flag_filter_drops_flagged_and_hidden_from_shards(tmp_path):
+def test_flag_filter_keeps_flagged_drops_hidden_from_shards(tmp_path):
     store = _seed_flags(tmp_path)
     try:
         manifest, shards = build_shards(store, ({"chana:100"}, {"chana:101"}))
     finally:
         store.close()
-    assert manifest["totals"]["books"] == 2
-    assert manifest["books"] == 2
-    assert manifest["filtered"] == {"flagged": 1, "hidden": 1}
+    assert manifest["totals"]["books"] == 3
+    assert manifest["books"] == 3
+    assert manifest["filtered"] == {"flagged": 0, "hidden": 1}
     rows = [arr for _fname, payload in shards for arr in payload["books"]]
-    assert len(rows) == 2
+    assert len(rows) == 3
     # Positional fields: handle [8], post [9] (BOOK_FIELDS). The
     # private-group book parses to handle/post "" (kept, unmatchable).
-    assert {arr[BOOK_FIELDS.index("handle")] for arr in rows} == {"chanB", ""}
-    assert {arr[BOOK_FIELDS.index("post")] for arr in rows} == {"50", ""}
-    assert sum(s["books"] for s in manifest["shards"]) == 2
+    assert {arr[BOOK_FIELDS.index("handle")] for arr in rows} == {"chanA", "chanB", ""}
+    assert {arr[BOOK_FIELDS.index("post")] for arr in rows} == {"100", "50", ""}
+    assert sum(s["books"] for s in manifest["shards"]) == 3
 
 
 def test_flag_filter_is_case_insensitive(tmp_path):
@@ -298,8 +300,9 @@ def test_flag_filter_is_case_insensitive(tmp_path):
         data = build_index_json(store, (flagged, hidden))
     finally:
         store.close()
+    # The flagged book is kept (flag policy 2026-12-01).
     assert {b["title"] for b in data["books"]} == {
-        "Hidden Book", "Kept Book", "Private Book",
+        "Flagged Book", "Hidden Book", "Kept Book", "Private Book",
     }
 
 
@@ -329,22 +332,23 @@ def test_export_static_with_flags_json_end_to_end(tmp_path):
     )
     out = tmp_path / "site"
     stats = export_static(tmp_path / "index.db", out, flags_path=flags_path)
-    assert stats["books"] == 2
-    assert stats["filtered_flagged"] == 1
+    assert stats["books"] == 3
+    assert stats["filtered_flagged"] == 0
     assert stats["filtered_hidden"] == 1
     manifest = json.loads((out / "index.json").read_text(encoding="utf-8"))
-    assert manifest["totals"]["books"] == 2
-    assert manifest["filtered"] == {"flagged": 1, "hidden": 1}
+    assert manifest["totals"]["books"] == 3
+    assert manifest["filtered"] == {"flagged": 0, "hidden": 1}
     shard_rows = []
     for shard_file in stats["shard_files"]:
         payload = json.loads((out / shard_file).read_text(encoding="utf-8"))
         shard_rows.extend(payload["books"])
-    assert len(shard_rows) == 2
-    assert {arr[0] for arr in shard_rows} == {"Kept Book", "Private Book"}
-    # newest.json is built by scanning the shards, so the flagged /
-    # hidden books are absent there too, with no newest.py change.
+    assert len(shard_rows) == 3
+    assert {arr[0] for arr in shard_rows} == {"Flagged Book", "Kept Book", "Private Book"}
+    # newest.json is built by scanning the shards, so the hidden
+    # book is absent there too (the flagged book is kept), with no
+    # newest.py change.
     newest = build_newest(out)
-    assert newest["count"] == 2
+    assert newest["count"] == 3
     assert {b["title"] for b in newest["books"]} == {
-        "Kept Book", "Private Book",
+        "Flagged Book", "Kept Book", "Private Book",
     }

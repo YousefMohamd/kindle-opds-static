@@ -14,6 +14,46 @@
 //                                 books, prepended.
 //   GET /opds/<fp>/opensearch — OpenSearch description for the search
 //                                 above (same shape as opds-search.xml).
+//   GET /opds/<fp>/telegram?page=N — the Telegram acquisition feed
+//                                 (2026-12-01): EVERY Telegram book
+//                                 (D1 books kind = channel OR group,
+//                                 never drive), newest first by D1 id
+//                                 DESC, 50 per page (?page=, default 1).
+//                                 NO channel names anywhere — not in
+//                                 the title, not in the content, not
+//                                 in any link: the D1 `source` column
+//                                 is never rendered, and the raw t.me
+//                                 post URL (which embeds the channel
+//                                 handle) is NEVER emitted. Every
+//                                 direct download route today is
+//                                 handle-based (/kindle/get?lib=tg&h=,
+//                                 the proxy /dl?h=, the bot deep link
+//                                 dl_<handle>_<post>), so no direct
+//                                 acquisition link exists that honours
+//                                 the no-channel-names rule — each
+//                                 entry instead carries a handle-free
+//                                 rel="alternate" link to its book
+//                                 page (/book?q=<title>), where the
+//                                 usual download / email flow lives.
+//                                 A direct in-KOReader acquisition
+//                                 link needs either the handle in the
+//                                 URL or a new id-based token route —
+//                                 an open follow-up, NOT silently
+//                                 built here. Flagged books
+//                                 (KV flag:<handle>:<post>) and hidden
+//                                 books (KV hidden:<handle>:<post>)
+//                                 are excluded per page (a flag means
+//                                 NOT available). Pagination is
+//                                 LIMIT/OFFSET with a next link only
+//                                 when the raw page was full — no
+//                                 COUNT(*) anywhere (forbidden) and no
+//                                 totalResults (unknowable without a
+//                                 count). D1 failure -> 500, never
+//                                 partial results; no TG_D1 binding
+//                                 -> 503. The feed is public data, so
+//                                 it serves for an unverified
+//                                 fingerprint too, exactly like the
+//                                 public libraries in the root feed.
 //
 // Fingerprint: the 22-char base64url HMAC token the v4 bot generates
 // (catalog.ts: base64url(HMAC-SHA256(CATALOG_SECRET, "rlibook:<tg_id>"))[:22]).
@@ -36,11 +76,16 @@
 // drive_libraries with visibility private/pending_public, joined to
 // their books by source = 'drive:<folderId>'). The file itself lives
 // on the user's own Drive, never on our server. An acquisition link
-// is emitted ONLY when the record carries a real downloadable
-// reference (drive_id today). The Block 2 download-proxy link
-// (https://<proxy>/dl?h=..&p=..&f=..&t=..) needs a signed token
-// from the token issuer, which is not built yet — so no proxy link
-// is emitted today; see opds-feed/README.md for the follow-ups.
+// is emitted when the record carries a real downloadable reference:
+// drive_id (Drive uc URL, as before), tg_handle/tg_post/format (a
+// short-lived signed proxy URL minted at feed-render time via
+// functions/api/private-books.js — the Block 2 token issuer,
+// functions/api/dl-token.js), or lib/id for Hindawi/DOAB (public
+// acquisition URL). A book with no download identity (an old
+// personal upload, a converted copy) still shows as metadata only,
+// with the honest note below. See functions/api/private-books.js
+// for the minting rules (flag/hide gates fail closed, no mint caps
+// in the fingerprinted feed, proxy unconfigured -> no link).
 //
 // Entry format matches the existing catalog (functions/opds/search.js +
 // index.xml): same <entry> shape, same acquisition link relation, same
@@ -49,6 +94,10 @@
 // (builds the href with "&amp;" then passes it through esc() ->
 // "&amp;amp;" in the output — verified live 2026-11-10). This function
 // builds raw URLs and escapes exactly once, so its links are correct.
+
+// Email-sync download links (2026-12-01): the shared minting helper
+// (flag/hide gates, short-lived proxy tokens, Drive + OPDS links).
+import { privateBookHasDownloadIdentity, privateDownloadUrl } from "../api/private-books.js";
 //
 // Free-tier friendly: root / private / opensearch do no heavy fetching
 // (one KV read each); search fetches the same five search-index.json
@@ -100,7 +149,22 @@ const SEARCH_LIBS = [
 const MAX_PUBLIC_RESULTS = 100; // same cap as the public search
 const MAX_PRIVATE_RESULTS = 50; // private matches prepended to search
 const MAX_PRIVATE_FEED = 100; // cap for the /private feed
+const TELEGRAM_PAGE_SIZE = 50; // /telegram page size (see header note)
+const TELEGRAM_MAX_PAGE = 10000; // bound on ?page= (OFFSET abuse guard)
 const PUBLIC_UPDATED = "2026-11-05T00:00:00Z"; // same as the public search
+
+// Parse a D1 Telegram book URL into { handle, postId } — the same
+// shape tg-search.js parsePostUrl accepts (public handle or private
+// slug, which may contain hyphens). Used ONLY to build the
+// flag/hidden KV keys; the handle never reaches the output.
+const TG_POST_RE = /^https:\/\/t\.me\/([A-Za-z0-9_-]{3,64})\/(\d{1,10})$/;
+function parseTelegramPostUrl(url) {
+  const m = TG_POST_RE.exec(url || "");
+  if (!m) return null;
+  const postId = Number(m[2]);
+  if (!Number.isSafeInteger(postId) || postId < 1) return null;
+  return { handle: m[1].toLowerCase(), postId };
+}
 
 const esc = (s) =>
   String(s)
@@ -125,6 +189,10 @@ function validIso(s) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+// Restored in the 2026-12-01 site merge: the OPDS Telegram feed's
+// telegramEntry() uses mimeForFormat(ext) for the entry's MIME type.
+// (The sync track had removed it as dead code — its acquisitionFor no
+// longer calls it — but the Telegram feed still does.)
 const MIME_BY_FORMAT = {
   epub: "application/epub+zip",
   pdf: "application/pdf",
@@ -139,24 +207,16 @@ function mimeForFormat(fmt) {
   return MIME_BY_FORMAT[String(fmt).toLowerCase()] || "application/octet-stream";
 }
 
-// Returns { href, type } or null. Today only drive_id produces a link.
-// The Block 2 proxy link (https://<proxy>/dl?h=..&p=..&f=..&t=..) needs
-// a signed token from the token issuer (not built yet), so it is NOT
-// emitted — a tokenless proxy link would 403 and look broken in KOReader.
-// When the issuer exists, add a branch here that asks it for a token
-// (and make the bot record handle/post/format in priv records).
+// Returns { href, type } or null. Drive books link straight to the
+// uc URL (as before); Telegram books get a short-lived signed proxy
+// URL minted at feed-render time; Hindawi/DOAB books link to their
+// public acquisition URL (see functions/api/private-books.js for
+// the gates: flag/hide fail closed, proxy unconfigured -> null).
 // NOTE: build the href with a raw "&" and escape it exactly once at emit
 // time — do NOT pre-escape "&amp;" here (that is the double-escape bug
 // in the public combined search.js).
-function acquisitionFor(book) {
-  if (book.drive_id) {
-    const type = book.m || mimeForFormat(book.format);
-    return {
-      href: "https://drive.google.com/uc?id=" + book.drive_id + "&export=download",
-      type,
-    };
-  }
-  return null;
+async function acquisitionFor(env, fp, book) {
+  return privateDownloadUrl(env, fp, book);
 }
 
 // Verify the fingerprint against the shared KV namespace.
@@ -298,16 +358,24 @@ function mergePrivateBooks(kvBooks, driveBooks) {
   return out;
 }
 
-function privateEntry(book, tgId, now) {
+async function privateEntry(book, tgId, now, env, fp) {
   const title = book.title || "Untitled / بدون عنوان";
   const author = book.author || null;
   const updated = validIso(book.added_at) || now;
   const id = "urn:rlibook:private:" + tgId + ":" + fnv1aHex(title + "\n" + (author || ""));
-  const acq = acquisitionFor(book);
+  const acq = await acquisitionFor(env, fp, book);
   const source = book.source || "—";
+  // No link, two honest cases: the book never had a download
+  // identity (an old personal upload, a converted copy) — the
+  // Block 2 note stays; or it HAS one but no link could be minted
+  // right now (flagged/hidden, proxy unconfigured) — a generic
+  // "unavailable" note, never the reason (a flag is not announced
+  // in the feed).
   const note = acq
     ? "Source: " + source + ". / المصدر: " + source + "."
-    : "Source: " + source + ". Download links for private books come with the direct-download service (Block 2). / المصدر: " + source + ". روابط التحميل هتيجي مع خدمة التحميل المباشر.";
+    : privateBookHasDownloadIdentity(book)
+      ? "Source: " + source + ". Download unavailable right now — try again later. / المصدر: " + source + ". التحميل غير متاح حالياً — جرّب لاحقاً."
+      : "Source: " + source + ". Download links for private books come with the direct-download service (Block 2). / المصدر: " + source + ". روابط التحميل هتيجي مع خدمة التحميل المباشر.";
   return (
     "<entry><title>" + esc(title) + "</title><id>" + esc(id) + "</id><updated>" + esc(updated) + "</updated>" +
     (author ? "<author><name>" + esc(author) + "</name></author>" : "") +
@@ -341,6 +409,13 @@ function rootFeed(fp, verified, privCount, now) {
       '<link rel="subsection" href="' + esc(lib.href) + '" type="' + NAV_CT + '"/>' +
       '<content type="text">' + esc(lib.content) + "</content></entry>";
   }
+  // The Telegram acquisition feed: all Telegram books, newest first.
+  out +=
+    "<entry><title>Telegram — Newest First / تيليجرام — الأحدث أولاً</title>" +
+    "<id>urn:rlibook:opds:" + esc(fp) + ":telegram</id>" +
+    "<updated>" + now + "</updated>" +
+    '<link rel="subsection" href="/opds/' + esc(fp) + '/telegram" type="' + ACQ_CT + '"/>' +
+    "<content type=\"text\">All Telegram books, newest first — no channel names. / كل كتب تيليجرام، الأحدث أولاً — بدون أسماء قنوات.</content></entry>";
   if (verified) {
     out +=
       "<entry><title>My Private Books / كتبي الخاصة</title>" +
@@ -353,11 +428,11 @@ function rootFeed(fp, verified, privCount, now) {
   return out;
 }
 
-function privateFeed(fp, verified, tgId, books, now) {
+async function privateFeed(fp, verified, tgId, books, now, env) {
   const shown = verified ? books.slice(0, MAX_PRIVATE_FEED) : [];
   const subtitle = verified
     ? shown.length === 0
-      ? "No private books yet — add one with /addbook in the bot (answer that you own it). / لسه مفيش كتب خاصة — ضيف واحد من /addbook في البوت (وقول إنك مالكه)."
+      ? "No private books yet — add one with /addbook in the bot (answer that you own it), or email any catalog book to your reader. / لسه مفيش كتب خاصة — ضيف واحد من /addbook في البوت (وقول إنك مالكه)، أو ابعت أي كتاب من الكتالوج لميل قارئك."
       : "Your private books — only you can see them. / كتبك الخاصة — بتظهرلك أنت بس."
     : "This catalog link is not valid — request a new catalog file from the bot (@RliBook_bot → /kindle). / الرابط ده مش صحيح — اطلب ملف كتالوج جديد من البوت.";
   let out =
@@ -369,7 +444,113 @@ function privateFeed(fp, verified, tgId, books, now) {
     '<link rel="self" href="/opds/' + esc(fp) + '/private" type="' + ACQ_CT + '"/>' +
     "<subtitle>" + esc(subtitle) + "</subtitle>" +
     "<opds:totalResults>" + shown.length + "</opds:totalResults>";
-  for (const b of shown) out += privateEntry(b, tgId, now);
+  for (const b of shown) out += await privateEntry(b, tgId, now, env, fp);
+  out += "</feed>";
+  return out;
+}
+
+// ---- Telegram acquisition feed (/telegram) -------------------------
+// One D1 page, newest first by id DESC (insertion order — the date
+// column does NOT strictly follow id, so id is the ordering key).
+// No COUNT(*) (forbidden): the caller learns "there is a next page"
+// only from the raw page being full. Throws on D1 failure — the
+// caller turns it into a 500, never partial results.
+async function getTelegramPage(db, page) {
+  const offset = (page - 1) * TELEGRAM_PAGE_SIZE;
+  const res = await db
+    .prepare(
+      "SELECT id, title, author, ext, size, date, url FROM books" +
+        " WHERE kind IN ('channel', 'group')" +
+        " ORDER BY id DESC LIMIT ? OFFSET ?",
+    )
+    .bind(TELEGRAM_PAGE_SIZE, offset)
+    .all();
+  return (res && res.results) || [];
+}
+
+// Exclude flagged (flag:<handle>:<post>) and hidden
+// (hidden:<handle>:<post>) books, one KV read per key, in parallel.
+// No ►/🚩 badge renders in this feed: flagged books are EXCLUDED
+// from it entirely (final badge scheme 2026-12-01 ~20:19 does not
+// apply here — there is nothing flagged left to badge).
+// A KV error for a row excludes that row (fail closed, same posture
+// as dl-token.js isFlaggedBook/isHiddenBook); no KV binding means no
+// denylist is configured, so rows pass through (same posture as
+// isFlaggedBook with no KV). Filtering happens AFTER the LIMIT, so a
+// page can show fewer than TELEGRAM_PAGE_SIZE entries — flagged
+// books are rare, and inventing a refill loop would cost a D1 read
+// per flagged row.
+async function filterFlaggedHidden(env, rows) {
+  const kv = env && env.RLIBOOK_KV;
+  if (!kv) return rows;
+  const kept = [];
+  await Promise.all(
+    rows.map(async (row) => {
+      const parsed = parseTelegramPostUrl(row.url);
+      if (!parsed) {
+        kept.push(row); // unparseable URL: no flag key exists for it
+        return;
+      }
+      try {
+        const [f, h] = await Promise.all([
+          kv.get("flag:" + parsed.handle + ":" + parsed.postId),
+          kv.get("hidden:" + parsed.handle + ":" + parsed.postId),
+        ]);
+        if (f === null && h === null) kept.push(row);
+      } catch (e) {
+        console.warn("[opds] telegram flag lookup failed, row excluded:", e && e.message);
+      }
+    }),
+  );
+  // Promise.all completion order is not row order — restore id DESC.
+  kept.sort((a, b) => b.id - a.id);
+  return kept;
+}
+
+function telegramEntry(row, now) {
+  const title = (row.title || "").trim() || "Untitled / بدون عنوان";
+  const author = (row.author || "").trim() || null;
+  const updated = validIso(row.date ? row.date + "T00:00:00Z" : null) || now;
+  const ext = String(row.ext || "").toLowerCase() || "epub";
+  const mime = mimeForFormat(ext);
+  const meta = [ext.toUpperCase(), row.size || null, row.date || null].filter(Boolean).join(" · ");
+  // Handle-free book-page link (the site's own /book?q= addressing):
+  // the book page is where the usual download / email flow lives.
+  // An untitled book has no title to search by, so it links to the
+  // Telegram index instead. No acquisition link: every direct
+  // download route today embeds the channel handle (see header).
+  const alt = (row.title || "").trim()
+    ? "/book?q=" + encodeURIComponent((row.title || "").trim())
+    : "/telegram/";
+  return (
+    "<entry><title>" + esc(title) + "</title>" +
+    "<id>urn:rlibook:telegram:" + esc(String(row.id)) + "</id>" +
+    "<updated>" + esc(updated) + "</updated>" +
+    (author ? "<author><name>" + esc(author) + "</name></author>" : "") +
+    '<category term="Telegram"/>' +
+    '<link rel="alternate" type="text/html" href="' + esc(alt) + '"/>' +
+    "<content type=\"text\">" + esc(meta + ". Download from the book page / التحميل من صفحة الكتاب.") + "</content></entry>"
+  );
+}
+
+function telegramFeed(fp, page, rows, hasNext, now) {
+  const self = "/opds/" + fp + "/telegram?page=" + page;
+  let out =
+    '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">' +
+    "<title>Telegram — Newest First / تيليجرام — الأحدث أولاً</title>" +
+    "<id>urn:rlibook:opds:" + esc(fp) + ":telegram</id>" +
+    "<updated>" + now + "</updated>" +
+    '<link rel="self" href="' + esc(self) + '" type="' + ACQ_CT + '"/>' +
+    (page > 1
+      ? '<link rel="previous" href="/opds/' + esc(fp) + "/telegram?page=" + (page - 1) + '" type="' + ACQ_CT + '"/>'
+      : "") +
+    (hasNext
+      ? '<link rel="next" href="/opds/' + esc(fp) + "/telegram?page=" + (page + 1) + '" type="' + ACQ_CT + '"/>'
+      : "") +
+    "<subtitle>" + esc("Page " + page + " — newest first, no channel names. / صفحة " + page + " — الأحدث أولاً، بدون أسماء قنوات.") + "</subtitle>" +
+    "<opds:itemsPerPage>" + TELEGRAM_PAGE_SIZE + "</opds:itemsPerPage>";
+  for (const row of rows) out += telegramEntry(row, now);
   out += "</feed>";
   return out;
 }
@@ -481,10 +662,33 @@ export async function onRequest(context) {
     const kvBooks = verified ? await getPrivateBooks(env, tgId) : [];
     const driveBooks = verified ? await getPrivateDriveBooks(env, tgId, "", MAX_PRIVATE_FEED) : [];
     const books = verified ? mergePrivateBooks(kvBooks, driveBooks) : [];
-    return new Response(privateFeed(fp, verified, tgId, books, now), {
+    return new Response(await privateFeed(fp, verified, tgId, books, now, env), {
       status: 200,
       headers: { "content-type": ACQ_CT },
     });
+  }
+
+  if (sub === "telegram") {
+    const rawPage = (url.searchParams.get("page") || "1").trim();
+    const page = /^\d{1,5}$/.test(rawPage) ? Number(rawPage) : 1;
+    if (page < 1 || page > TELEGRAM_MAX_PAGE) {
+      return new Response("page out of range", { status: 400 });
+    }
+    const db = env && env.TG_D1;
+    if (!db) {
+      return new Response("telegram feed unavailable: D1 not configured", { status: 503 });
+    }
+    try {
+      const rawRows = await getTelegramPage(db, page);
+      const rows = await filterFlaggedHidden(env, rawRows);
+      const hasNext = rawRows.length === TELEGRAM_PAGE_SIZE;
+      return new Response(telegramFeed(fp, page, rows, hasNext, now), {
+        status: 200,
+        headers: { "content-type": ACQ_CT },
+      });
+    } catch (e) {
+      return new Response("telegram feed failed: " + (e && e.message ? e.message : e), { status: 500 });
+    }
   }
 
   if (sub === "opensearch") {
@@ -515,7 +719,7 @@ export async function onRequest(context) {
         const driveMatches = await getPrivateDriveBooks(env, tgId, q, MAX_PRIVATE_RESULTS);
         const matches = mergePrivateBooks(kvMatches, driveMatches).slice(0, MAX_PRIVATE_RESULTS);
         privCount = matches.length;
-        for (const b of matches) privEntries += privateEntry(b, tgId, now);
+        for (const b of matches) privEntries += await privateEntry(b, tgId, now, env, fp);
       }
       const total = pub.count + privCount;
       const body =

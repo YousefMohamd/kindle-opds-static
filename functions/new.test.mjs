@@ -254,21 +254,21 @@ async function get(path, kvValue, newest = NEWEST, kvOverride, liveValue = null)
     },
   };
   const { text } = await get("/new", null, pinned, kv);
-  check("7 flagged: 🚩 flag on the flagged book, no 'تجاري' word (P1/P2 wording)",
-    text.includes("🚩") && !text.includes("تجاري"));
+  check("7 flagged: ► system flag on the flagged book (no ledger -> system flag), no 'تجاري' word (P1/P2 wording)",
+    text.includes("►") && !text.includes("تجاري"));
   check("7 flagged: NO send button for the flagged book", !text.includes("p=11692"));
   check("7 flagged: one-line bot explanation, no reading",
-    text.includes("🚩 هذا الكتاب عليه علامة")
+    text.includes("► هذا الكتاب عليه علامة")
     && text.includes("الموقع لا يتيح تحميله أو إرساله")
     && text.includes("قناة النشر")
     && text.includes("@RliBook_bot"));
   check("7 flagged: reason comes BEFORE the bot direction",
-    text.indexOf("🚩 هذا الكتاب عليه علامة") !== -1
-    && text.indexOf("🚩 هذا الكتاب عليه علامة") < text.indexOf("قناة النشر"));
+    text.indexOf("► هذا الكتاب عليه علامة") !== -1
+    && text.indexOf("► هذا الكتاب عليه علامة") < text.indexOf("قناة النشر"));
   check("7 flagged: other books still have send buttons",
     text.includes("https://t.me/RliBook_bot?start=send_"));
-  check("7 flag check cost: one KV get per shown book (30)",
-    flagGets === 30, "flag gets=" + flagGets);
+  check("7 flag check cost: one KV get per shown book (30) + one ledger read for the flagged book",
+    flagGets === 31, "flag gets=" + flagGets);
 }
 {
   // Bot handoff (2026-11-21): the send URL is the bot deep link and

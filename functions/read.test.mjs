@@ -22,12 +22,14 @@
 //      wrong format -> 403 (or 503 when the signing key is unset);
 //   4. parseEpub / parsePdf / parseTxt / sanitize units;
 //   5. buildNotesExport shape + filenames; CLIENT_SCRIPT parses;
-//   6. a flagged Telegram book -> 403; a MOBI book -> 400 with the
+//   6. a hidden Telegram book -> 403; a flagged book reads like
+//      any other (flag policy 2026-12-01); a MOBI book -> 400 with the
 //   7. (round 2) token renewal + own books: a nearly-expired
-//      token yields nav links with a FRESH token; a book flagged
-//      after minting keeps the old token (reading continues until
-//      it expires); an own token opens a flagged book, but not a
-//      hidden one; the client renewal timer is in the page.
+//      token yields nav links with a FRESH token; a book hidden
+//      after minting stops reading at once; a flagged book reads
+//      like any other at entry and at renewal; an own token opens
+//      a flagged book, but not a hidden one; the client renewal
+//      timer is in the page.
 //      delivery-page link; a Drive HTML warning page -> 502; bad
 //      magic bytes -> 502; an oversized file -> 413; a bad book
 //      identity -> 400; security headers (CSP, noindex, no-store)
@@ -607,9 +609,11 @@ console.log("6. Refusals / failures:");
   const kv = makeKv({ "flag:kotobkhana:7559": "1" });
   const env = { ...ENV, RLIBOOK_KV: kv };
   fetchMode = "epub";
-  const r = await call({ lib: "tg", h: "kotobkhana", p: "7559" }, env);
-  check("6a flagged Telegram book -> 403, no fetch, no chapter",
-    r.status === 403 && r.body.includes("كتاب عليه علامة"), "status " + r.status);
+  const now = Math.floor(Date.now() / 1000);
+  const tok = await makeReaderToken(KEY, "kotobkhana", 7559, "epub", 3600, now);
+  const r = await call({ lib: "tg", h: "kotobkhana", p: "7559", rtok: tok }, env);
+  check("6a flagged Telegram book reads like any other (flag policy 2026-12-01)",
+    r.status === 200 && r.body.includes("هذا نص الفصل الأول للاختبار"), "status " + r.status);
   const unflagged = await call({ lib: "tg", h: "kotobkhana", p: "7558" }, env);
   check("6a unflagged Telegram book renders (proxy URL fetched)",
     unflagged.status === 200 && lastFetchUrl.startsWith(ENV.PROXY_BASE_URL + "/dl?h=kotobkhana&p=7558"),
@@ -793,28 +797,26 @@ console.log("7. Token renewal + own books:");
     r.body.slice(0, 400));
 }
 {
-  // Flagged AFTER the token was minted: the ENTRY flag check stops
-  // reading at once (the next chapter request 403s) — it does not
-  // wait for the token to expire. The renewal re-check is
-  // defence-in-depth behind that entry check (KV reads can be
-  // stale across colos, so the second read may catch what the
-  // first missed); it never mints a fresh token for a flagged book.
+  // Flagged AFTER the token was minted: there is no flag gate any
+  // more (flag policy 2026-12-01), so reading continues — the
+  // chapter renders and the nav links carry a FRESH token.
   fetchMode = "epub";
   const now = Math.floor(Date.now() / 1000);
   const oldTok = await makeReaderToken(KEY, "kotobkhana", 7559, "epub", 3600, now - 3500);
   const kv = makeKv({ "flag:kotobkhana:7559": "1" });
   const env = { ...ENV, RLIBOOK_KV: kv };
   const r = await call({ lib: "tg", h: "kotobkhana", p: "7559", rtok: oldTok }, env);
-  check("7c flagged-mid-read: entry flag check stops reading at once -> 403",
-    r.status === 403 && r.body.includes("كتاب عليه علامة"), "status " + r.status);
+  check("7c flagged-mid-read: reading continues -> 200 with the chapter",
+    r.status === 200 && r.body.includes("هذا نص الفصل الأول للاختبار"), "status " + r.status);
   const navToks = rtoksIn(r.body);
-  check("7c2 no chapter, no fresh token on the 403 page",
-    navToks.length === 0 && !r.body.includes("هذا نص الفصل الأول للاختبار"),
+  check("7c2 chapter + fresh token in the nav links",
+    navToks.length > 0 && navToks.some((t) => t !== oldTok),
     "nav tokens: " + navToks.length);
 }
 {
-  // Own token (payload o:1) on a flagged book: the entry flag gate
-  // is skipped. On a hidden book it is not: hide wins.
+  // Own token (payload o:1) on a flagged book: reads like any
+  // other (there is no flag gate for anyone now). On a hidden
+  // book it is not: hide wins.
   fetchMode = "epub";
   const now = Math.floor(Date.now() / 1000);
   const ownTok = await makeReaderToken(KEY, "kotobkhana", 7559, "epub", 3600, now, true);
@@ -823,7 +825,7 @@ console.log("7. Token renewal + own books:");
   const kvFlag = makeKv({ "flag:kotobkhana:7559": "1" });
   const rFlag = await call({ lib: "tg", h: "kotobkhana", p: "7559", rtok: ownTok },
     { ...ENV, RLIBOOK_KV: kvFlag });
-  check("7d own token on a flagged book -> 200 (entry flag gate skipped)",
+  check("7d own token on a flagged book -> 200 (no flag gate for anyone now)",
     rFlag.status === 200 && rFlag.body.includes("هذا نص الفصل الأول للاختبار"),
     "status " + rFlag.status);
   const kvHide = makeKv({ "hidden:kotobkhana:7559": "owner" });

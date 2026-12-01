@@ -135,6 +135,7 @@ import { makeToken, driveFileUrl, driveBookLibrary, driveLibraryAllows } from ".
 export { driveFileUrl, driveBookLibrary, driveLibraryAllows } from "./dl-token.js";
 import { sendEmailWithFallback } from "./email-send.js";
 import { parseCookies, COOKIE_NAME } from "./identify.js";
+import { buildPrivateBookRecord, recordPrivateBook } from "./private-books.js";
 
 export const RESEND_API_URL = "https://api.resend.com/emails";
 export const KINDLE_SENDER = "send@rlibook.tech";
@@ -172,6 +173,74 @@ const FORMAT_MIME = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   txt: "text/plain",
 };
+
+// --- Flexible compression (Track 2, 2026-12-01) --------------------
+// COMPRESSION-ASK RULE (same rule as the bot's shouldAskCompression
+// in src/convert.ts — the two MUST stay identical): the DPI question
+// is asked ONLY when compression would reduce quality — format PDF
+// or EPUB (the only formats a DPI downscale shrinks), the file over
+// 1 MB, and the converter configured (CONVERTER_URL +
+// CONVERTER_SECRET as Pages env vars; unset -> no question, the
+// original file is sent, exactly like the bot). TXT/DOC/DOCX are
+// never asked. The question is asked AFTER the bytes are fetched
+// (only then is the size known) and BEFORE any email is sent — the
+// choice page releases the dedupe claim + rate-limit counts, so
+// tapping a size is a fresh send, never a blocked repeat. A failed
+// /compress call (converter down, 404, timeout, error) always falls
+// back to the ORIGINAL bytes — compression never breaks delivery.
+// `dpi` rides on the URL (?dpi=150|100|72|orig) so the plain-HTML
+// choice page needs no JavaScript (Kindle-safe) and the choice
+// survives a refresh; the drain job for queued sends re-applies the
+// same dpi when it re-fetches (queuePayload carries it).
+export const COMPRESSION_MIN_BYTES = 1024 * 1024; // 1 MB
+export const COMPRESSIBLE_FORMATS = new Set(["pdf", "epub"]);
+export const COMPRESS_DPI_CHOICES = new Set(["150", "100", "72", "orig"]);
+
+/** Parse ?dpi= into 150 | 100 | 72 | "orig", or null when absent /
+// invalid (a tampered value never smuggles another DPI). */
+export function parseDpiParam(raw) {
+  const v = String(raw || "").trim().toLowerCase();
+  if (v === "orig") return "orig";
+  if (v === "150" || v === "100" || v === "72") return Number(v);
+  return null;
+}
+
+/** True when the converter is configured in env (same shape as the
+ *  bot's converterConfig). Exported for tests. */
+export function converterConfigured(env) {
+  return !!(
+    env && (env.CONVERTER_URL || "").trim() &&
+    (env.CONVERTER_SECRET || "").trim()
+  );
+}
+
+/** Compress bytes via the converter-lite /compress endpoint. Returns
+ *  the compressed bytes, or null on ANY failure (unconfigured,
+ *  non-200, X-Compress-Error, empty response, thrown fetch) — the
+ *  caller then sends the ORIGINAL bytes. Never throws. Exported
+ *  for tests. */
+export async function compressBookBytes(env, bytes, mime, dpi, fetchImpl = fetch) {
+  const url = (env.CONVERTER_URL || "").trim().replace(/\/+$/, "");
+  const secret = env.CONVERTER_SECRET || "";
+  if (!url || !secret) return null;
+  try {
+    const res = await fetchImpl(url + "/compress?max_dpi=" + dpi, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + secret,
+        "Content-Type": mime,
+      },
+      body: bytes,
+    });
+    if (!res.ok) return null;
+    if (res.headers && res.headers.get && res.headers.get("X-Compress-Error")) return null;
+    const out = new Uint8Array(await res.arrayBuffer());
+    if (out.length === 0) return null;
+    return out;
+  } catch {
+    return null;
+  }
+}
 
 /** A Kindle email address ends with @kindle.com (case-insensitive). */
 export function isKindleEmail(addr) {
@@ -408,6 +477,7 @@ export async function onRequest(context) {
   const lib = (url.searchParams.get("lib") || "").trim().toLowerCase();
   const id = (url.searchParams.get("id") || "").trim();
   const fmt = (url.searchParams.get("f") || "").trim().toLowerCase();
+  const dpiChoice = parseDpiParam(url.searchParams.get("dpi"));
   const title = (url.searchParams.get("t") || "").trim().slice(0, 200);
   const fp = (url.searchParams.get("fp") || "").trim()
     // Auto-recognition (2026-11-20): ?fp= wins; otherwise the rlb_fp
@@ -507,45 +577,11 @@ export async function onRequest(context) {
     emailSource = "typed";
   }
 
-  // ---- flagged check, Telegram + Drive books (W3/W6, WS8) ----------
-  // Defense in depth: the website hides the send button for flagged
-  // books, but a direct link to this endpoint must not bypass that.
-  // Same denylist as tg-search.js / dl-token.js: a KV key
-  // flag:<handle>:<post_id> (Telegram) or flag:drive:<fileId> (Drive
-  // library) means flagged -> no send, no reading here; the book is
-  // reachable via the bot. OPDS books are public-domain / CC libraries
-  // and are never flagged. Placed BEFORE the dedupe claim so a refused
-  // book never occupies the window.
-  if (isTg) {
-    let flagged = false;
-    try {
-      flagged = (await env.RLIBOOK_KV.get(`flag:${tgHandle}:${tgPostId}`)) !== null;
-    } catch { flagged = false; }
-    if (flagged) {
-      return page("🚩 كتاب عليه علامة",
-        "<p>🚩 هذا الكتاب عليه علامة — الموقع لا يتيح تحميله أو إرساله.</p>\n"
-        + "<p>للوصول إليه، اطلبه من قناة النشر عبر بوت تليجرام "
-        + "<a href=\"https://t.me/RliBook_bot\">@RliBook_bot</a>.</p>\n"
-        + "<p><a href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى البحث</a></p>\n", 403);
-    }
-  }
-  // Flagged Drive books (W3/W6, WS8; WAVE 7: all drive-kind libs —
-  // lib=drive AND the legacy khazendar / sahwa / electronic, which
-  // share the same flag:drive:<fileId> key and the same uc fetch —
-  // gating only lib=drive left a flagged legacy file emailable).
-  if (LIBS[lib] && LIBS[lib].kind === "drive") {
-    let flagged = false;
-    try {
-      flagged = (await env.RLIBOOK_KV.get(`flag:drive:${id}`)) !== null;
-    } catch { flagged = false; }
-    if (flagged) {
-      return page("🚩 كتاب عليه علامة",
-        "<p>🚩 هذا الكتاب عليه علامة — الموقع لا يتيح تحميله أو إرساله.</p>\n"
-        + "<p>للوصول إليه، اطلبه من قناة النشر عبر بوت تليجرام "
-        + "<a href=\"https://t.me/RliBook_bot\">@RliBook_bot</a>.</p>\n"
-        + "<p><a href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى البحث</a></p>\n", 403);
-    }
-  }
+  // No flagged check here (flag policy 2026-12-01): a flag is a
+  // 🚩 badge only — a flagged book (Telegram `flag:<handle>:<post>`
+  // or Drive `flag:drive:<fileId>`) is emailed like any other book.
+  // The keys still exist for the badge; they are just not a send
+  // gate any more.
 
   // ---- Drive visibility gate (WAVE 7) ------------------------------
   // A private/pending Drive library's file can only be emailed by
@@ -631,6 +667,24 @@ export async function onRequest(context) {
       dedupeClaimed = false;
     }
     return page(title, bodyHtml, status);
+  };
+  // choicePage: the DPI question (Track 2). Like failPage it releases
+  // the dedupe claim and refunds the rate-limit counts — no email has
+  // been sent yet, so the size tap that follows is a fresh send.
+  const choicePage = async (title, bodyHtml) => {
+    if (dedupeClaimed) {
+      try { await env.RLIBOOK_KV.delete(dedupeKey); } catch { /* best-effort */ }
+      dedupeClaimed = false;
+    }
+    if (countedDest) {
+      await refundCounter(env.RLIBOOK_KV, destKey);
+      countedDest = false;
+    }
+    if (countedIp) {
+      await refundCounter(env.RLIBOOK_KV, ipKey);
+      countedIp = false;
+    }
+    return page(title, bodyHtml, 200);
   };
   try {
     if (await env.RLIBOOK_KV.get(dedupeKey)) {
@@ -732,6 +786,36 @@ export async function onRequest(context) {
       + "حاول مجدداً لاحقاً.</p>", 502);
   }
 
+  // ---- flexible compression: ask first, then shrink (Track 2) --------
+  // Asked ONLY when compression would reduce quality: PDF/EPUB, over
+  // 1 MB, converter configured (see the rule above). The choice page
+  // keeps every original query param and only adds ?dpi=, so the tap
+  // re-enters this endpoint as a fresh send. "orig" (or a small /
+  // non-PDF/EPUB file, or an unconfigured converter) sends the
+  // original bytes with no question.
+  let sendBytes = bytes;
+  if (!dpiChoice && COMPRESSIBLE_FORMATS.has(fmt) && bytes.length > COMPRESSION_MIN_BYTES && converterConfigured(env)) {
+    const choiceUrl = (dpi) => {
+      const u = new URL(request.url);
+      u.searchParams.set("dpi", dpi);
+      return esc(u.pathname + u.search);
+    };
+    const sizeMb = (bytes.length / 1048576).toFixed(1);
+    return await choicePage("ما حجم الكتاب؟",
+      "<p>«" + esc(title || "هذا الكتاب") + "» حجمها " + esc(sizeMb) + " MB — بأي حجم أرسلها إلى بريد جهازك؟</p>\n"
+      + "<p><a class=\"btn\" href=\"" + choiceUrl("150") + "\">150 DPI — موصى به (جودة كاملة)</a></p>\n"
+      + "<p><a class=\"btn\" href=\"" + choiceUrl("100") + "\">100 DPI — ملف أصغر</a></p>\n"
+      + "<p><a class=\"btn\" href=\"" + choiceUrl("72") + "\">72 DPI — أصغر ملف</a></p>\n"
+      + "<p><a class=\"btn\" href=\"" + choiceUrl("orig") + "\">الملف الأصلي (بدون ضغط)</a></p>\n"
+      + "<p class=\"note\">الضغط يصغّر صور الكتاب فقط — النص لا يتغير.</p>\n"
+      + "<p><a href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى صفحة الكتاب</a></p>\n");
+  }
+  if (typeof dpiChoice === "number") {
+    // Fail soft: any /compress failure sends the original bytes.
+    const compressed = await compressBookBytes(env, bytes, FORMAT_MIME[fmt] || "application/octet-stream", dpiChoice, fetch);
+    if (compressed) sendBytes = compressed;
+  }
+
   // ---- send via Resend, Brevo fallback, SMTP2GO fallback, queue for tomorrow -------
   // Round 4 (see functions/api/email-send.js): Resend is primary;
   // any Resend failure (429 daily cap or anything else) retries the
@@ -756,7 +840,7 @@ export async function onRequest(context) {
       to: [kindleEmail],
       subject,
       html,
-      attachments: [{ filename, content: b64Encode(bytes) }],
+      attachments: [{ filename, content: b64Encode(sendBytes) }],
     },
     senderEmail: KINDLE_SENDER,
     queue: { enqueue: (job) => enqueueTomorrow(env.RLIBOOK_KV, job) },
@@ -769,6 +853,7 @@ export async function onRequest(context) {
       title,
       tgHandle: isTg ? tgHandle : undefined,
       tgPostId: isTg ? tgPostId : undefined,
+      dpi: dpiChoice === null ? undefined : dpiChoice,
       queuedAt: new Date().toISOString(),
     },
   });
@@ -818,6 +903,48 @@ export async function onRequest(context) {
     }
     return await failPage("تعذّر الإرسال",
       "<p>خدمة البريد رفضت الإرسال (" + esc(sendResult.message || "خطأ غير معروف") + ") — حاول مجدداً لاحقاً.</p>", 502);
+  }
+
+  // Email → private-books sync (2026-12-01): the emailed book is
+  // recorded in priv:<tg_id> (idempotent on the book key,
+  // best-effort — a KV failure never fails the confirmation page),
+  // so it shows in "My Private Books" (KOReader OPDS private feed,
+  // /kindle/private, catalog file menu) with a download link.
+  // Only when the reader is identified by fingerprint (viewerTgId):
+  // a typed-email reader has no Telegram identity to record under.
+  // A queued send (E_QUEUED above) is NOT recorded — the drain
+  // re-sends it later and carries no book identity (known gap,
+  // see the sync report). The Telegram post URL is stored, never
+  // the signed proxy URL (it expires in 10 minutes and would leak
+  // a token into KV).
+  if (viewerTgId) {
+    const record = isTg
+      ? buildPrivateBookRecord({
+          title: title || "Book",
+          author: null,
+          source: "Telegram",
+          kind: "tg",
+          ext: fmt,
+          url: "https://t.me/" + tgHandle + "/" + tgPostId,
+          fileName: filename,
+          tgHandle,
+          tgPostId,
+          format: fmt,
+        })
+      : buildPrivateBookRecord({
+          title: title || "Book",
+          author: null,
+          source: (LIBS[lib] && LIBS[lib].label) || lib,
+          kind: "opds",
+          ext: fmt,
+          url: srcUrl,
+          fileName: filename,
+          lib,
+          id,
+          driveId: LIBS[lib] && LIBS[lib].kind === "drive" ? id : undefined,
+          format: fmt,
+        });
+    await recordPrivateBook(env.RLIBOOK_KV, viewerTgId, record);
   }
 
   return page("تم الإرسال",

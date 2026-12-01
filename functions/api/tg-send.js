@@ -29,19 +29,19 @@
 //
 // Env (Pages dashboard -> Settings -> Functions; secrets, never in repo):
 //   RLIBOOK_KV      (required) — the SAME KV namespace the bot uses.
-//                     Needed for the flagged/hidden checks. Without
-//                     it the endpoint refuses (503).
+//                     Needed for the hidden check. Without it the
+//                     endpoint refuses (503).
 // No proxy keys are needed here: the bot mints the download token
 // itself (via /api/dl-token) and fetches the file — this endpoint
 // only forwards the identity + the book, never the bytes.
 //
-// Flow: validate params (tg + known format + fp) -> flagged/hidden
-// refuse -> POST { fp, handle, postId, format, title, size } to the
+// Flow: validate params (tg + known format + fp) -> hidden refuse
+// -> POST { fp, handle, postId, format, title, size } to the
 // bot worker's /tg-send -> the bot's business code decides the page
 // shown. The bot enforces the 5/day budget, the 19/40 MB paths, and
 // the file_id cache; this endpoint only pre-checks the shape.
 
-import { isFlaggedBook, isHiddenBook } from "./dl-token.js";
+import { isHiddenBook } from "./dl-token.js";
 import { parseCookies, COOKIE_NAME } from "./identify.js";
 
 // The bot worker — the same base [[path]].js uses for the /kindle/
@@ -153,9 +153,11 @@ export async function onRequest(context) {
     return page("الخدمة غير جاهزة",
       "<p>خدمة الإرسال غير مهيأة بعد على الخادم (لا يوجد ربط KV).</p>" + homeLink(), 503);
   }
-  // Flagged / hidden: refuse before calling the bot (same fail-closed
-  // posture as convert-book / dl-token).
-  if (await isFlaggedBook(env, handle, postId) || await isHiddenBook(env, handle, postId)) {
+  // Hidden: refuse before calling the bot (same fail-closed posture
+  // as convert-book / dl-token). No flag check — a flagged book is
+  // sent like any other (flag policy 2026-12-01: the flag is a 🚩
+  // badge only).
+  if (await isHiddenBook(env, handle, postId)) {
     return page("غير متاح",
       "<p>" + esc(botErrorText("E_NOT_AVAILABLE")) + "</p>" + homeLink(), 400);
   }

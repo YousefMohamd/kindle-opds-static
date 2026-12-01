@@ -54,8 +54,8 @@ from pathlib import Path
 VISIBILITIES = {"public", "private", "pending_public", "removed", "unavailable"}
 
 # Full table (new databases). drive_health.py's SCHEMA_SQL creates the
-# first five columns; this module's migrations add the rest to a
-# database created by the old schema.
+# first five columns + unavailable_since; this module's migrations
+# add the rest to a database created by the old schema.
 SCHEMA_SQL = """\
 CREATE TABLE IF NOT EXISTS drive_libraries (
   folder_id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '',
@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS drive_libraries (
   submitter_tg_id INTEGER,
   visibility TEXT NOT NULL DEFAULT 'private',
   requested_at TEXT,
-  reviewed_at TEXT);
+  reviewed_at TEXT,
+  unavailable_since TEXT);
 """
 
 # Columns added after the first schema (drive_health.py). Applied by
@@ -81,6 +82,13 @@ MIGRATION_COLUMNS = [
     ("visibility", "TEXT NOT NULL DEFAULT 'public'"),
     ("requested_at", "TEXT"),
     ("reviewed_at", "TEXT"),
+    # First confirmed health failure of a library (ISO UTC). The
+    # flip to 'unavailable' fires only on the SECOND consecutive
+    # failure (drive_health.py); a live folder clears it, and a
+    # re-add clears it (drive_sweep.restore_sql_for). Live D1 got
+    # this column 2026-12-01 via /query (same mechanism as the
+    # drive_health table, 2026-11-30).
+    ("unavailable_since", "TEXT"),
 ]
 
 

@@ -179,7 +179,28 @@ export function telegramSendUrl(b) {
 
 // Flag check against the shared KV denylist (same as
 // functions/api/tg-search.js and dl-token.js): a KV key
-// `flag:<handle>:<post_id>` means flagged.
+// `flag:<handle>:<post_id>` means flagged. isReported reads the flag
+// ledger the same way (final badge scheme 2026-12-01 ~20:19: plain
+// 🚩 = user-reported, ► = system/moderation flag) — called only for
+// flagged books, so unflagged books cost no extra KV read.
+async function isReported(env, url) {
+  const kv = env && env.RLIBOOK_KV;
+  if (!kv || typeof kv.get !== "function") return false;
+  const parsed = parseTelegramPostUrl(url);
+  if (!parsed) return false;
+  try {
+    const raw = await kv.get(`flag:ledger:${parsed.handle}:${parsed.postId}`);
+    if (!raw) return false;
+    const entry = JSON.parse(raw);
+    return !!(
+      entry && entry.action === "flag" &&
+      typeof entry.source === "string" && entry.source.startsWith("report:")
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
 async function isFlagged(env, url) {
   const kv = env && env.RLIBOOK_KV;
   if (!kv || typeof kv.get !== "function") return false;
@@ -290,15 +311,18 @@ export async function onRequest(context) {
   for (let i = 0; i < books.length; i++) {
     const b = books[i];
     const isFlag = flagged[i] === true;
+    // Reported-ness is read only for flagged books (one ledger get).
+    const isRep = isFlag ? await isReported(env, b.url) : false;
+    const flagBadge = isFlag ? (isRep ? "🚩" : "►") : "";
     body += "<div class=\"card\"><h2>" + esc(b.title) + "</h2>\n";
     if (b.author) body += "<p>المؤلف: " + esc(b.author) + "</p>\n";
     const meta = [b.format, b.date].filter(Boolean).join(" · ");
     if (meta || isFlag) {
-      body += "<p>" + esc(meta) + (isFlag ? (meta ? " · " : "") + "🚩" : "") + "</p>\n";
+      body += "<p>" + esc(meta) + (isFlag ? (meta ? " · " : "") + flagBadge : "") + "</p>\n";
     }
     if (b.source) body += "<p>المصدر: " + esc(b.source) + "</p>\n";
     if (isFlag) {
-      body += "<p class=\"note\">🚩 هذا الكتاب عليه علامة — الموقع لا يتيح تحميله أو إرساله. "
+      body += "<p class=\"note\">" + flagBadge + " هذا الكتاب عليه علامة — الموقع لا يتيح تحميله أو إرساله. "
         + "للوصول إليه، اطلبه من قناة النشر عبر بوت تليجرام "
         + "<a href=\"https://t.me/RliBook_bot\">@RliBook_bot</a>.</p>\n";
     } else {
@@ -313,7 +337,7 @@ export async function onRequest(context) {
     }
     body += "</div>\n";
   }
-  body += "<p class=\"note\">زر «أرسل لميل قارئي» يفتح البوت، والبوت يرسل الكتاب إلى بريد جهازك (بحد البوت اليومي). الكتب التي عليها 🚩 تُطلب من البوت.</p>\n"
+  body += "<p class=\"note\">زر «أرسل لميل قارئي» يفتح البوت، والبوت يرسل الكتاب إلى بريد جهازك (بحد البوت اليومي). الكتب التي عليها علامة (► أو 🚩) تُطلب من البوت.</p>\n"
     + foot;
   return new Response(body, { headers });
 }

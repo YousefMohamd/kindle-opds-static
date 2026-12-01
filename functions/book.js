@@ -45,7 +45,7 @@
 // (D1 + FTS5; the D1 snapshot is still being imported — see the
 // `coverage` field on /api/tg-search for the live indexed count).
 // endpoint owns all Telegram search logic (Arabic normalization,
-// FTS5 AND + longest-word fallback, flagged check), so there is one
+// FTS5 AND + longest-word fallback, flagged badge), so there is one
 // implementation of it and /book stays a thin renderer. /book sends
 // one same-origin subrequest to /api/tg-search and parses only the
 // ~2 KB JSON reply (~0.02 ms CPU locally — three orders of magnitude
@@ -73,16 +73,17 @@
 // never returns the raw t.me post URL to this page, so no card can
 // ever link straight to a Telegram post.
 // Source-hiding (2026-11-21): NO source line anywhere on this
-// page. The endpoint populates `source` only for flagged books,
-// and this page never renders it — the channel handle survives
-// only INSIDE the delivery URLs (h=<handle>) as the delivery
-// identity, never as visible text, and never as a t.me link.
-// Flagged Telegram books show a 🚩 flag and ONE
-// button, "View in bot" (Workstream 2b) — the bot deep link from
-// /api/tg-search — and NO send button and NO reading on the website,
-// per the website rule that flagged books are flagged but not
-// readable/downloadable on the site — they point at the bot instead,
-// which enforces the 3/day cap.
+// page. The endpoint never populates `source` any more (flag policy
+// 2026-12-01 — it used to populate it only for flagged books), and
+// this page never renders it — the channel handle survives only
+// INSIDE the delivery URLs (h=<handle>) as the delivery identity,
+// never as visible text, and never as a t.me link.
+// Flagged Telegram books show a badge on the format line — plain 🚩
+// for a user-reported flag, ► for a system/moderation flag (final
+// badge scheme 2026-12-01 ~20:19, 🚩R dropped) — and the SAME
+// buttons as any other book (flag policy 2026-12-01:
+// the flag is a badge only — download, email, Telegram send,
+// Convert and Read online all work for flagged books).
 //
 // Book metadata (Workstream 3): under the format line each card shows
 // the file size and the page count — ONLY when the data exists.
@@ -156,7 +157,7 @@
 // spoofable — any desktop can send a Kobo UA and see the button
 // (pinned in book.test.mjs M6). The gate is a deterrent for
 // ordinary users, NOT a hard block: what bounds abuse is the
-// 10-minute single-book token + 5/day cap + flagged-book denylist
+// 10-minute single-book token + 5/day cap + hidden-book denylist
 // in /api/dl-token.js, and /kindle/get stays reachable by direct
 // URL by design (the phone half of the Kindle flow and the bot
 // link both need it — a desktop that types the URL still gets the
@@ -205,6 +206,7 @@
 // carries the per-family behaviour.
 import { detectEReaderFamily } from "./kindle/[[path]].js";
 import { parseCookies, COOKIE_NAME } from "./api/identify.js";
+import { isFeaturedRating } from "./api/ratings.js";
 
 // Device-specific download button label (Workstream 1b —
 // docs/ereader-download-button.md). The download button on a book
@@ -242,7 +244,7 @@ export function ereaderDownloadLabel(family) {
 // button VISIBLY with the Kindle-flow label — the device family is
 // unknowable from here, and the delivery page carries the per-device
 // steps. The gate stays a deterrent, not a hard block: the 10-minute
-// token + 5/day cap + flagged denylist in /api/dl-token.js still
+// token + 5/day cap + hidden denylist in /api/dl-token.js still
 // bound abuse, and /kindle/get is reachable by direct URL by design.
 // Exported for tests.
 export function isTelegramUA(ua) {
@@ -282,8 +284,8 @@ export function downloadSection(buttonHtml, family, tgOnly) {
     + "</div>\n";
 }
 
-// The Report row (2026-11-21): button (4) — LAST on every
-// non-flagged card — plus the copyright criteria text next to it.
+// The Report row (2026-11-21): button (4) — LAST on every card
+// — plus the copyright criteria text next to it.
 // The button wires to the EXISTING bot report entry: the bot home,
 // where the user taps Report in the main menu and types the book
 // name (the bot's entry is the in-Telegram cb_report_menu flow —
@@ -295,8 +297,8 @@ export function downloadSection(buttonHtml, family, tgOnly) {
 // / Open Library public) are NEVER reportable. The word
 // "commercial" / "تجاري" never appears in user-facing text (standing
 // rule) — "ما زال يُباع" carries that signal instead. Flagged
-// cards never get this row (already flagged — their only button is
-// "View in bot"). Exported for tests.
+// cards get this row like any other (flag policy 2026-12-01).
+// Exported for tests.
 export const BOT_LINK = "https://t.me/RliBook_bot";
 // Bot handoff for the website email button (2026-11-21): a Telegram
 // book's send link (/api/send-to-kindle?lib=tg&h=<handle>&p=<post>)
@@ -442,12 +444,13 @@ export async function fetchTelegramResults(origin, q, limit = TG_LIMIT, fp = "")
       const get = link(r.get, "/kindle/get?");
       const send = link(r.send, "/api/send-to-kindle?");
       const read = link(r.read, "/site/reader/?");
-      // The "View in bot" deep link (Workstream 2b, flagged books
-      // only): exactly t.me/RliBook_bot?start=dl_<handle>_<post>_any.
-      // Anything else is a tampered reply — the record is dropped,
-      // like a bad get/send/read link. A missing bot field (an older
-      // endpoint reply) is legitimate: the card falls back to the
-      // bot home link.
+      // The "View in bot" deep link (Workstream 2b): exactly
+      // t.me/RliBook_bot?start=dl_<handle>_<post>_any. The endpoint
+      // no longer sends one (flag policy 2026-12-01 — the flagged
+      // only path is retired), so bot is null in practice; a
+      // present field is still validated the same way. Anything
+      // else is a tampered reply — the record is dropped, like a
+      // bad get/send/read link.
       const bot = (typeof r.bot === "string"
         && /^https:\/\/t\.me\/RliBook_bot\?start=dl_[A-Za-z0-9_]{1,64}_\d{1,10}_any$/.test(r.bot))
         ? r.bot : null;
@@ -489,6 +492,10 @@ export async function fetchTelegramResults(origin, q, limit = TG_LIMIT, fp = "")
           ? r.formats.filter((f) => typeof f === "string")
           : [],
         flagged: r.flagged === true,
+        // Final badge scheme (2026-12-01 ~20:19): `reported` is
+        // carried only for a flagged book — an unflagged book never
+        // renders 🚩 even if a tampered reply claims reported: true.
+        reported: r.flagged === true && r.reported === true,
         get,
         send,
         read,
@@ -985,11 +992,10 @@ export async function onRequest(context) {
   // The button hands off to the bot (botSendLink: the send_
   // deep link); the source is never rendered (source-hiding,
   // 2026-11-21) — the handle survives only inside the delivery URLs
-  // (h=<handle>) as the delivery identity. Flagged books get NO send
-  // button and NO reading on the website, per the website rule
-  // (flagged = shown with a 🚩 flag, reachable via the bot, which
-  // enforces the 3/day cap); a book that cannot be sent (private
-  // group, no usable format, MOBI/AZW3/KFX) gets a note instead.
+  // (h=<handle>) as the delivery identity. Flagged books get the
+  // same send button and reading as any other book (flag policy
+  // 2026-12-01); a book that cannot be sent (private group, no
+  // usable format, MOBI/AZW3/KFX) gets a note instead.
   if (tg.results.length > 0) {
     body += "<h2>من تيليجرام"
       + (tg.total > tg.results.length
@@ -1038,6 +1044,14 @@ export async function onRequest(context) {
             ? " · " + esc(String(enr.rating.count)) + " تقييمًا" : "")
           + " <span class=\"src\">— التقييم من " + esc(enr.rating.source)
           + "</span></p>\n";
+        // Featured (Track 1, 2026-12-01): ✪ when the rating meets
+        // the featured criteria (see functions/api/ratings.js
+        // isFeaturedRating: >= 8.0/10 with >= 10 ratings). OPDS
+        // cards are NOT enriched (no /api/ratings call for them),
+        // so they never carry ✪ — see the header.
+        if (isFeaturedRating(enr.rating.value, enr.rating.count)) {
+          body += "<p class=\"featured\">✪ كتاب مميز</p>\n";
+        }
       }
       // Description: Telegram post text first, Google Books second.
       // Short (a few lines) and always with its source.
@@ -1056,7 +1070,11 @@ export async function onRequest(context) {
       // is never shown.
       const tgFmtLine = (r.kind === "drive" && r.library ? esc(r.library) + " · " : "")
         + (r.formats.length ? esc(r.formats.join("، ")) : "")
-        + (r.flagged ? " · 🚩" : "");
+        // Final badge scheme (2026-12-01 ~20:19): plain 🚩 =
+        // user-reported, ► = system/moderation flag. `reported`
+        // rides on the tg-search result (flags:all blob); an older
+        // cached reply without it reads as a system flag.
+        + (r.flagged ? (r.reported ? " · 🚩" : " · ►") : "");
       if (tgFmtLine) body += "<p>" + tgFmtLine + "</p>\n";
       // Metadata (Workstream 3): file size + page count UNDER the format
       // line — only when known (size comes from the index via tg-search;
@@ -1065,24 +1083,15 @@ export async function onRequest(context) {
       const tgMeta = formatBookMeta({ size: r.size, pages: r.pages });
       if (tgMeta) body += "<p class=\"meta\">" + esc(tgMeta) + "</p>\n";
       // No "المصدر:" line (source-hiding, 2026-11-21).
-      if (r.flagged) {
-        // Flagged book (Workstream 2b): shown with the
-        // 🚩 flag and ONE button, "View in bot" — the bot
-        // deep link from /api/tg-search (the bot shows 🚩 + the
-        // source channel link under the 3/day cap and never
-        // downloads it). No send, no delivery page, no reader.
-        // A missing bot field (an older endpoint reply) falls back
-        // to the bot home link.
-        body += "<p class=\"note\">🚩 هذا الكتاب عليه علامة — الموقع لا يتيح تحميله أو إرساله.</p>\n"
-          + "<div class=\"actions\">\n"
-          + "<p><a class=\"btn\" href=\"" + esc(r.bot || "https://t.me/RliBook_bot") + "\">View in bot</a></p>\n"
-          + "</div>\n";
-      } else {
+      // Flagged books render the normal card below (flag policy
+      // 2026-12-01): the ►/🚩 badge rides on the format line above,
+      // and every button is the same as for any other book.
+      {
         // Button order (2026-11-21): Download FIRST (the download
         // section, rendered before the row), then email (primary
         // button — bot deep link, see botSendLink), then the Telegram direct-send
         // (same send family), then Convert, then "Read online"
-        // (Block 11b reader, EPUB only, never flagged), then
+        // (Block 11b reader, EPUB only), then
         // Report LAST (report section, after the row). The links
         // come pre-built from /api/tg-search (gated: the page
         // mints the 10-minute short link; the raw post URL never
@@ -1116,9 +1125,8 @@ export async function onRequest(context) {
         // uses for path selection. Gated on fp: without a
         // fingerprint the bot has no chat to send to, so an
         // anonymous visitor sees no button (the endpoint would only
-        // show the identity page). Flagged books never reach this
-        // branch; OPDS cards have no r.send and no Telegram
-        // identity, so they get no button either.
+        // show the identity page). OPDS cards have no r.send and no
+        // Telegram identity, so they get no button either.
         if (sendUrl && fp && r.kind !== "drive" && r.send.indexOf("/api/send-to-kindle?") === 0) {
           const tgSendUrl = esc(r.send.replace("/api/send-to-kindle?", "/api/tg-send?"))
             + "&amp;s=" + encodeURIComponent(r.size || "") + fpQ;
@@ -1131,9 +1139,10 @@ export async function onRequest(context) {
         // and emails the EPUB to the linked Kindle email, so it works
         // from the Kindle itself (no Mini App). Flagged books never
         // reach this branch; OPDS cards have no r.send and no
-        // Telegram identity, so they get no button either. The
-        // formats array holds one uppercase ext per TG result
-        // (tg-search toResult), so "PDF" is the check.
+        // Telegram identity, so they get no button either (flagged
+        // books reach this branch like any other — flag policy
+        // 2026-12-01). The formats array holds one uppercase ext
+        // per TG result (tg-search toResult), so "PDF" is the check.
         const hasPdf = Array.isArray(r.formats)
           && r.formats.some((f) => String(f).trim().toLowerCase() === "pdf");
         if (sendUrl && hasPdf && r.kind !== "drive" && r.send.indexOf("/api/send-to-kindle?") === 0) {
@@ -1141,8 +1150,7 @@ export async function onRequest(context) {
           actions += "<p><a class=\"btn\" href=\"" + convertUrl + "\">حوّل إلى EPUB</a></p>\n";
         }
         // WS1b: same gate as the OPDS cards — a download button
-        // only for an e-reader family UA or a Telegram UA. A flagged
-        // book has no get link at all, so it never gets one here either.
+        // only for an e-reader family UA or a Telegram UA.
         // Download (2026-11-21): the get/download button lives in
         // its own visible section (downloadSection), rendered
         // BEFORE the actions row — same rule as the OPDS cards.
@@ -1195,7 +1203,7 @@ export async function onRequest(context) {
   }
 
   // Footer note whenever ANY send button is on the page (OPDS cards,
-  // or a sendable non-flagged Telegram card) — a page with no send
+  // or a sendable Telegram card) — a page with no send
   // button must not promise one. It explains both delivery paths in
   // one place instead of repeating them on every card: email first
   // (primary) and the download link second (5/day). No "unlimited"

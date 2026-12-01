@@ -255,5 +255,71 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
     !priv.body.includes("نزهة الزمان"));
 }
 
+// 6. Email sync (2026-12-01) — a priv book with a Telegram identity
+// gets a short-lived signed proxy acquisition link in /private; a
+// flagged one gets none (no reason announced); without proxy config
+// there is no link either (metadata still shows).
+{
+  const TG_BOOK = {
+    title: "Dune 2021", author: "Frank Herbert", source: "Telegram",
+    added_at: "2026-12-01T00:00:00Z",
+    kind: "tg", ext: "epub", format: "epub",
+    key: "tg:KindleBooks:12345:epub",
+    tg_handle: "KindleBooks", tg_post: "12345",
+    url: "https://t.me/KindleBooks/12345",
+  };
+  const kvTg = {
+    get: async (k) => {
+      if (k === "fp:" + VALID_FP) return JSON.stringify({ tg_id: 7283934644 });
+      if (k === "priv:7283934644") return JSON.stringify([TG_BOOK]);
+      return null;
+    },
+  };
+  const envProxy = {
+    RLIBOOK_KV: kvTg,
+    PROXY_BASE_URL: "https://proxy.example.test",
+    PROXY_SIGNING_KEY: "test_signing_key_0123456789abcdef",
+  };
+  const priv = await call(envProxy, [VALID_FP, "private"]);
+  check("6 tg priv book: /private 200 + lists the book",
+    priv.status === 200 && priv.body.includes("Dune 2021"), `status=${priv.status}`);
+  check("6 tg priv book: signed proxy acquisition link",
+    priv.body.includes("https://proxy.example.test/dl?h=kindlebooks&amp;p=12345&amp;f=epub&amp;t=v1."),
+    priv.body.slice(0, 400));
+  check("6 tg priv book: no raw t.me link in the feed",
+    !priv.body.includes("t.me/KindleBooks"));
+  const searchQ = await onRequest({
+    request: new Request("https://rlibook.tech/opds/" + VALID_FP + "/search?q=Dune", { method: "GET" }),
+    env: envProxy,
+    params: { fp: [VALID_FP, "search"] },
+  }).then(async (r) => ({ status: r.status, body: await r.text() }));
+  check("6 tg priv book: /search?q=Dune shows it with the link",
+    searchQ.status === 200 && searchQ.body.includes("Dune 2021")
+    && searchQ.body.includes("/dl?h=kindlebooks&amp;p=12345"),
+    `status=${searchQ.status}`);
+
+  // Flagged: metadata stays, link goes (no reason announced).
+  const kvFlagged = {
+    get: async (k) => {
+      if (k === "fp:" + VALID_FP) return JSON.stringify({ tg_id: 7283934644 });
+      if (k === "priv:7283934644") return JSON.stringify([TG_BOOK]);
+      if (k === "flag:kindlebooks:12345") return "1";
+      return null;
+    },
+  };
+  const privFlag = await call({ ...envProxy, RLIBOOK_KV: kvFlagged }, [VALID_FP, "private"]);
+  check("6 flagged tg priv book: listed, no link",
+    privFlag.status === 200 && privFlag.body.includes("Dune 2021")
+    && !privFlag.body.includes("/dl?h=kindlebooks"));
+  check("6 flagged tg priv book: generic unavailable note, no flag word",
+    privFlag.body.includes("غير متاح") && !privFlag.body.includes("flagged"));
+
+  // Proxy unconfigured: metadata stays, no link.
+  const privNoProxy = await call({ RLIBOOK_KV: kvTg }, [VALID_FP, "private"]);
+  check("6 proxy unconfigured: listed, no link",
+    privNoProxy.status === 200 && privNoProxy.body.includes("Dune 2021")
+    && !privNoProxy.body.includes("/dl?h="));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

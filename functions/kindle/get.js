@@ -35,8 +35,8 @@
 // with NO amazon.com/sendtokindle link and NO email link (both are
 // Kindle-only; Kobo has no email service). A generic e-reader UA
 // gets a labelled try-direct version. Token minting, caps, the
-// short link, and the flag denylist are identical for every family:
-// the UA changes instructions only, never the budget.
+// short link, and the hidden denylist are identical for every
+// family: the UA changes instructions only, never the budget.
 // UA IS ROUTING ONLY, NEVER ACCESS CONTROL (2026-11-16): the UA
 // picks which instructions and which format to offer (EPUB to
 // Kobo/PocketBook, PDF + Send-to-Kindle guidance to Kindle). It
@@ -163,7 +163,8 @@ export function bookQuery(book) {
  *  no download quota, so it is also offered on the 429 page.
  *  `opts` (personal books, 2026-11-16): { fp, title } — verified
  *  server-side (isPersonalBook); an own book's token carries "o":1
- *  so /read renews it without any flag re-check.
+ *  so /read renews it without any flag check (there is none —
+ *  flag policy 2026-12-01).
  *  Exported for tests. */
 export async function readerLinkFor(env, book, opts = {}) {
   if (!READER_FORMATS.has(book.fmt)) return "";
@@ -217,28 +218,19 @@ export async function onRequest(context) {
 
   const ip = (request.headers.get("cf-connecting-ip") || "unknown").trim().slice(0, 64);
   // Personal book? Verified server-side (fp + title against the
-  // private feed). Own books skip the flag gate and the mint caps
-  // in mintTokenForBook (the hidden check still applies) and get an
-  // own reader token below.
+  // private feed). Own books skip the mint caps in mintTokenForBook
+  // (the hidden check still applies) and get an own reader token
+  // below.
   const own = book.kind === "tg" && (await isPersonalBook(env, fp, title));
   const result = await mintTokenForBook(env, book, { ip, fp, own });
   if (!result.ok) {
-    if (result.error === "flagged") {
-      return page("🚩 كتاب عليه علامة",
-        "<p>🚩 هذا الكتاب عليه علامة — الموقع لا يتيح تحميله أو إرساله.</p>\n"
-        + "<p>للوصول إليه، اطلبه عبر البوت "
-        + "<a href=\"https://t.me/RliBook_bot\">@RliBook_bot</a>.</p>\n"
-        + backLink, 403);
-    }
+    // No "flagged" branch: mintTokenForBook never returns it any
+    // more (flag policy 2026-12-01 — a flagged book mints like
+    // any other).
     if (result.error === "hidden") {
       // Owner-hide (Workstream 2b): the book was removed by the
       // owner — no download, no steps, no bot direction (it is not
       // in the bot's search either).
-      // Precedence (verified in dl-token.js mintTokenForBook):
-      // flag is checked BEFORE hidden, and this page checks
-      // "flagged" first too — so a book with BOTH keys gets
-      // the flagged page. This hidden page only shows for a
-      // book that is hidden but NOT flagged.
       return page("كتاب غير متاح",
         "<p>هذا الكتاب أزاله المالك، فلم يعد متاحاً.</p>\n"
         + "<p><a href=\"/book\">← رجوع إلى البحث</a></p>\n", 403);

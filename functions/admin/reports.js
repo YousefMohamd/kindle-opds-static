@@ -126,6 +126,16 @@ function pendingCard(r) {
     + "</div>\n";
 }
 
+// Final badge scheme (2026-12-01 ~20:19): plain 🚩 = the flag came
+// from an approved USER report (ledger source "report:<rid>"),
+// ► = a system/moderation flag (any other source, or no ledger).
+function flagBadgeOf(b) {
+  const l = b && b.ledger;
+  return l && l.action === "flag" &&
+    typeof l.source === "string" && l.source.startsWith("report:")
+    ? "🚩" : "►";
+}
+
 function flaggedCard(b) {
   const l = b.ledger;
   const ledgerLine = l
@@ -134,8 +144,10 @@ function flaggedCard(b) {
       + (l.source ? " (" + esc(l.source) + ")" : "")
       + " · " + esc(fmtAt(l.at)) + "</p>\n"
     : "";
+  const badge = flagBadgeOf(b);
   return "<div class=\"card\"><h2>" + esc(b.handle + "/" + b.postId) + "</h2>\n"
     + "<p><a href=\"" + esc(postLink(b.handle, b.postId)) + "\">" + esc(postLink(b.handle, b.postId)) + "</a></p>\n"
+    + "<p>" + badge + (badge === "🚩" ? " كتاب مُبلَّغ عنه" : " كتاب مُعلَّم من الإدارة") + "</p>\n"
     + ledgerLine
     + "<p><button class=\"btn\" data-action=\"unflag\" data-handle=\"" + esc(b.handle) + "\" data-post=\"" + esc(b.postId) + "\">إلغاء العلامة</button>"
     + "<button class=\"btn danger\" data-action=\"hide\" data-handle=\"" + esc(b.handle) + "\" data-post=\"" + esc(b.postId) + "\">إخفاء الكتاب</button></p>\n"
@@ -272,7 +284,7 @@ export async function onRequest(context) {
     for (const r of pending) body += pendingCard(r);
   }
 
-  body += "<h2>كتب معلَّمة 🚩 (" + flagged.length + ")</h2>\n";
+  body += "<h2>كتب معلَّمة (► / 🚩) (" + flagged.length + ")</h2>\n";
   if (flagged.length === 0) {
     body += "<p class=\"note\">لا توجد كتب معلَّمة.</p>\n";
   } else {

@@ -294,7 +294,9 @@
     if (src.kind === "token") {
       return window.fetch(src.tokenUrl, { headers: { accept: "application/json" } })
         .then(function (res) {
-          if (res.status === 403) throw new Error("flagged");
+          // A 403 here is a hidden or private book now — a flag
+          // never refuses a reader token (flag policy 2026-12-01).
+          if (res.status === 403) throw new Error("not-available");
           if (!res.ok) throw new Error("token-" + res.status);
           return res.json();
         })
@@ -456,8 +458,8 @@
         });
     }).catch(function (err) {
       var msg = String(err && err.message || err);
-      if (msg === "flagged") {
-        openError("This book is flagged 🚩 — the website cannot read it. Ask for it from the bot @RliBook_bot.");
+      if (msg === "not-available") {
+        openError("This book is not available for reading on the website right now.");
       } else if (msg === "no-download" || msg.indexOf("token-") === 0) {
         openError("The download link is not ready yet — try «احصل على الكتاب على جهازك» on the book page instead.");
       } else if (msg === "not-an-epub") {

@@ -158,13 +158,16 @@ def unavailable_sql_for(folder_id: str, now_iso: str) -> str:
 
     Only from a live visibility (public/private/pending_public):
     a 'removed' library must NEVER come back via this path, and
-    the guard makes a missing row a harmless 0-row no-op.
+    the guard makes a missing row a harmless 0-row no-op. Also
+    stamps unavailable_since (the 2-day hide clock starts here,
+    and a later health failure counts as the second confirmation).
     """
     if not FOLDER_RE.match(folder_id):
         raise ValueError(f"bad folder_id {folder_id!r}")
     return (
         "UPDATE drive_libraries SET visibility = 'unavailable', "
-        f"reviewed_at = '{now_iso}' WHERE folder_id = '{folder_id}' "
+        f"reviewed_at = '{now_iso}', unavailable_since = '{now_iso}' "
+        f"WHERE folder_id = '{folder_id}' "
         "AND visibility IN ('public', 'private', 'pending_public');"
     )
 
@@ -177,13 +180,17 @@ def restore_sql_for(folder_id: str, now_iso: str) -> str:
     harmless 0-row no-op. The submitter re-adds via /addchannel
     (newest record "pending_index"); the sweep is the backstop that
     flips the registry row back so the books reappear. No re-index
-    is needed — the books rows were never deleted.
+    is needed — the books rows were never deleted. Also clears
+    unavailable_since: a re-added library must need TWO fresh
+    consecutive failures to flip again — a stale marker from the
+    previous episode would otherwise flip it on a single failure.
     """
     if not FOLDER_RE.match(folder_id):
         raise ValueError(f"bad folder_id {folder_id!r}")
     return (
         "UPDATE drive_libraries SET visibility = 'private', "
-        f"reviewed_at = '{now_iso}' WHERE folder_id = '{folder_id}' "
+        f"reviewed_at = '{now_iso}', unavailable_since = NULL "
+        f"WHERE folder_id = '{folder_id}' "
         "AND visibility IN ('removed', 'unavailable');"
     )
 

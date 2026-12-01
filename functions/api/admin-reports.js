@@ -274,12 +274,30 @@ export async function rebuildFlagsAll(kv) {
     const b = parseFlagKey(name);
     if (b) flagged.push(`${b.handle}:${b.postId}`);
   }
+  // reported: the subset of flagged books whose flag came from an
+  // approved USER report (final badge scheme 2026-12-01 ~20:19:
+  // plain 🚩 = user-reported, ► = system/moderation flag). Read
+  // from the flag ledger per flagged book, exactly like the bot's
+  // Store.rebuildFlagsAll — WITHOUT this the blob would lose
+  // reported-ness on every admin rebuild and every reported book
+  // would render as a system flag.
+  const reported = [];
+  for (const b of flagged) {
+    const [handle, postId] = b.split(":");
+    try {
+      const ledger = await getJsonRecord(kv, flagLedgerKey(handle, postId));
+      if (
+        ledger && ledger.action === "flag" &&
+        typeof ledger.source === "string" && ledger.source.startsWith("report:")
+      ) reported.push(b);
+    } catch { /* not reported — the flag itself still stands */ }
+  }
   const hidden = [];
   for (const name of hiddenNames) {
     const b = parseHiddenKey(name);
     if (b) hidden.push(`${b.handle}:${b.postId}`);
   }
-  const blob = { flagged: flagged.sort(), hidden: hidden.sort() };
+  const blob = { flagged: flagged.sort(), hidden: hidden.sort(), reported: reported.sort() };
   await kv.put(FLAGS_ALL_KEY, JSON.stringify(blob));
   return blob;
 }

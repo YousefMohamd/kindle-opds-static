@@ -111,6 +111,18 @@
 </div>
 
 <div class="card">
+  <h2>مميزات RliBook</h2>
+  <p>ابحث في أكثر من 400 ألف كتاب، واحصل على كتابك بالطريقة التي تناسب جهازك:</p>
+  <ul>
+    <li><b>ضغط الكتاب قبل الإرسال:</b> عند إرسال كتاب PDF أو EPUB أكبر من 1 MB إلى بريد جهازك، نسألك أولاً عن الحجم — 150 DPI (موصى به، جودة كاملة)، أو 100 DPI (ملف أصغر)، أو 72 DPI (أصغر ملف)، أو الملف الأصلي بدون ضغط. الضغط يصغّر صور الكتاب فقط، والنص لا يتغير — وإذا تعذّر الضغط لأي سبب، يصلك الملف الأصلي كما هو.</li>
+    <li><b>كتب مميزة ✪:</b> الكتب التي يوصي بها القرّاء تظهر بعلامة ✪ — كتاب يحمل تقييم 8 من 10 أو أكثر من 10 قيّمين على الأقل (أو توصية قوية من قرّاء RliBook أنفسهم عند توفرها).</li>
+    <li><b>علامات واضحة:</b> ► كتاب مُعلَّم من الإدارة، و🚩 كتاب أبلغ عنه القرّاء — العلامة لا تمنع الوصول إلى الكتاب أبداً.</li>
+    <li><b>تحويل مجاني:</b> حوّل PDF إلى EPUB أو صيغ أخرى من البوت أو من صفحة الكتاب.</li>
+    <li><b>يعمل على KOReader وKindle:</b> فهرس OPDS خاص بك لجهاز KOReader، وإرسال بالبريد لأجهزة Kindle وPocketBook.</li>
+  </ul>
+</div>
+
+<div class="card">
   <h2>المكتبات</h2>
   <p id="tgcount">224 مكتبة — 414,626 كتاب مميز، 609,691 ملف — من قنوات
   وجروبات تيليجرام العامة.</p>
@@ -371,7 +383,10 @@ function renderGroup(heading, items, tg) {
     // link from the endpoint, where the bot shows 🚩 + the source
     // channel link under the 3/day cap and never downloads it. No
     // download, no email, no reader button for flagged books.
-    var flag = (tg && b.flagged) ? " <span class=\"flag\">🚩 اطلبه من البوت</span>" : "";
+    // Final badge scheme 2026-12-01: plain 🚩 = user-reported,
+    // ► = system/moderation flag. `reported` comes from /api/tg-search
+    // on every flagged row.
+    var flag = (tg && b.flagged) ? " <span class=\"flag\">" + (b.reported ? "🚩" : "►") + " اطلبه من البوت</span>" : "";
     var botBtn = (tg && b.flagged)
       ? "<div><a class=\"btn\" href=\"" + esc(botDeepLink(b.bot)) + "\">View in bot</a></div>" : "";
     // Source-hiding (2026-11-21): Telegram books show NO library

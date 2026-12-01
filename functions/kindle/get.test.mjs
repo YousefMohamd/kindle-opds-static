@@ -20,8 +20,8 @@
 //      2026-11-16: NO auto-upload is possible);
 //   2. a Telegram book renders the same shape, and the short link
 //      resolves to the signed proxy URL;
-//   3. a flagged Telegram book -> 403 with no token minted (no
-//      short-link entry appears in KV);
+//   3. a flagged Telegram book renders 200 like any other (flag
+//      policy 2026-12-01 — a short-link entry IS minted);
 //   4. proxy/signing key unconfigured -> honest 503, never a dead
 //      button;
 //   5. a bad book identity -> 400; a MOBI book shows the USB note
@@ -42,13 +42,13 @@
 //      free and burns no download quota).
 //  10. NEW (Workstream 3b): a hidden Telegram book -> 403 removed
 //      page (no title, no steps, no short link, no bot direction);
-//      hidden + flagged -> the flagged page (flag first, same
-//      precedence as dl-token.js test 7c).
+//      hidden + flagged -> the hidden page (the flag never refuses).
 //  12. NEW (round 2, personal books): readerLinkFor with fp+t
 //      matching the private feed mints an OWN reader token
 //      (payload o:1); the /kindle/get page for a flagged book
-//      with fp+t renders 200 (own download mint skips the flag
-//      gate), without it 403.
+//      renders 200 with or without fp+t (no flag gate — flag
+//      policy 2026-12-01); fp+t still proves own for the reader
+//      token.
 //  11. NEW (Workstream 3b, Mini App hub): the short link carries
 //      data-tg-download, the tg-only note + CSS rules are present,
 //      and the two Mini App loader scripts are the only scripts.
@@ -201,18 +201,19 @@ console.log("2. Telegram delivery page:");
       === "lib=tg&amp;h=kotobkhana&amp;p=7559&amp;f=epub");
 }
 
-// ================= 3. flagged / bad / unconfigured ===================
-console.log("3. Flagged / bad / unconfigured:");
+// ================= 3. flagged book renders / bad / unconfigured ======
+console.log("3. Flagged book renders / bad / unconfigured:");
 {
   const kv = makeKv({ "flag:kotobkhana:7559": "1" });
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const r = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub", t: "Flagged" }, env, "10.1.0.3");
-  check("3a flagged book -> 403", r.status === 403, "status " + r.status);
-  check("3a flagged page points at the bot, no steps, no short link",
-    r.body.includes("@RliBook_bot") && !r.body.includes("الخطوة 1")
-    && shortCodeIn(r.body) === null);
-  check("3a flagged mint wrote no short link",
-    ![...kv.map.keys()].some((k) => k.startsWith("k:")), [...kv.map.keys()].join(","));
+  check("3a flagged book -> 200, steps + short link",
+    r.status === 200 && r.body.includes("الخطوة 1") && shortCodeIn(r.body) !== null,
+    "status " + r.status);
+  check("3a flagged page has no flag wording",
+    !r.body.includes("عليه علامة"));
+  check("3a flagged mint wrote a short link like any other mint",
+    [...kv.map.keys()].some((k) => k.startsWith("k:")), [...kv.map.keys()].join(","));
 }
 {
   // Owner-hide (Workstream 2b): no download, no steps, no short link,
@@ -397,13 +398,14 @@ console.log("9. Hidden book:");
     r.body.slice(0, 300));
   check("9c hidden mint wrote no short link",
     ![...kv.map.keys()].some((k) => k.startsWith("k:")), [...kv.map.keys()].join(","));
-  // Both keys: the flagged page wins (flag first — same precedence
-  // as dl-token.js test 7c; the sibling flag/hide revision owns it).
+  // Both keys: the hidden page wins (the flag never refuses —
+  // flag policy 2026-12-01).
   const kvBoth = makeKv({ "hidden:kotobkhana:7559": "manual:999:1", "flag:kotobkhana:7559": "1" });
   const envBoth = { RLIBOOK_KV: kvBoth, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const rBoth = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub", t: "Both" }, envBoth, "10.3.0.2");
-  check("9d hidden + flagged -> flagged page (flag first)",
-    rBoth.status === 403 && rBoth.body.includes("🚩 هذا الكتاب عليه علامة"), "status " + rBoth.status);
+  check("9d hidden + flagged -> hidden page (removed wording, no bot direction)",
+    rBoth.status === 403 && rBoth.body.includes("أزاله المالك") && !rBoth.body.includes("RliBook_bot"),
+    "status " + rBoth.status);
 }
 
 // ================= 10. Mini App hub hooks ============================
@@ -512,8 +514,8 @@ console.log("12. Personal books (own reader link + own download):");
     resCookie.status === 200 && bodyCookie.includes("fp=cookie-fp-123"));
 }
 {
-  // Full page: a flagged TG book renders 200 when fp+t prove it
-  // is the caller's own upload; the reader link on it is own.
+  // Full page: a flagged TG book renders 200; with fp+t proving
+  // it is the caller's own upload the reader link on it is own.
   const kv = makeKv({
     "flag:kotobkhana:7559": "1",
     "fp:abc123": JSON.stringify({ tg_id: 777 }),
@@ -529,8 +531,11 @@ console.log("12. Personal books (own reader link + own download):");
     pageTok !== null && (await readerTokenOwn(KEY, pageTok)) === true);
   const wrong = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub",
     t: "Not Mine", fp: "abc123" }, env, "10.1.0.22");
-  check("12d /kindle/get flagged book + fp + wrong title -> 403 flagged",
-    wrong.status === 403, "status " + wrong.status);
+  check("12d /kindle/get flagged book + fp + wrong title -> 200 library mint (claim alone is not proof of own)",
+    wrong.status === 200, "status " + wrong.status);
+  const wrongTok = rtokIn(wrong.body);
+  check("12d2 the page's reader link is NOT own",
+    wrongTok !== null && (await readerTokenOwn(KEY, wrongTok)) === false);
 }
 
 // ================= 13. Convert button under the email link ============
@@ -626,13 +631,14 @@ console.log("15. Source-hiding:");
   const rOpds = await call({ lib: "hindawi", id: "13028368", f: "epub", t: "OPDS No KV" }, env, "10.8.0.2");
   check("15d OPDS no KV: target URL still shown as the link text",
     rOpds.status === 200 && rOpds.body.includes(">https://www.hindawi.org/books/13028368.epub</a>"));
-  // Flagged 403 page: neutral wording, no "تليجرام" / "قناة النشر".
-  const kv = makeKv({ "flag:kotobkhana:7559": "1" });
+  // Hidden 403 page: removed wording, no bot direction at all
+  // (the flagged 403 page is gone — flag policy 2026-12-01).
+  const kv = makeKv({ "hidden:kotobkhana:7559": "owner" });
   const envFlag = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
-  const rFlag = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub", t: "Flagged" }, envFlag, "10.8.0.3");
-  check("15e flagged 403: neutral bot wording, no 'تليجرام' / 'قناة النشر'",
-    rFlag.status === 403 && rFlag.body.includes("اطلبه عبر البوت")
-    && !rFlag.body.includes("بوت تليجرام") && !rFlag.body.includes("قناة النشر"));
+  const rFlag = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub", t: "Hidden" }, envFlag, "10.8.0.3");
+  check("15e hidden 403: removed wording, no bot direction",
+    rFlag.status === 403 && rFlag.body.includes("أزاله المالك")
+    && !rFlag.body.includes("RliBook_bot"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

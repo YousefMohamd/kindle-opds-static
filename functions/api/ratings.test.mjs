@@ -13,7 +13,7 @@
 //   F. Arabic titles match through normalization (diacritics stripped).
 // Exit 0 = all pass.
 
-import { onRequest, enrich, titleMatches, authorCompatible } from "./ratings.js";
+import { onRequest, enrich, titleMatches, authorCompatible, isFeaturedRating, FEATURED_MIN_RATING, FEATURED_MIN_RATING_COUNT } from "./ratings.js";
 
 let pass = 0;
 let fail = 0;
@@ -306,6 +306,20 @@ console.log("H. Review fixes (Area 2): method, title cap, 429 fallback, KV cache
   await getRatings("Dune", "Frank Herbert", {});
   check("H5 no KV binding -> no cache, upstream called twice",
     fetchCalls === c1 * 2, `calls=${fetchCalls} first=${c1}`);
+}
+
+// I. ✪ featured criteria (Track 1, 2026-12-01): rating >= 8.0/10
+// with >= 10 ratings. Same rule as the bot's src/featured.ts.
+{
+  check("I1 thresholds are 8.0/10 and 10 ratings",
+    FEATURED_MIN_RATING === 8.0 && FEATURED_MIN_RATING_COUNT === 10);
+  check("I2 strong + supported ratings qualify",
+    isFeaturedRating(8.0, 10) && isFeaturedRating(9.5, 1000) && isFeaturedRating("8.4", "12345"));
+  check("I3 weak or thin ratings do not qualify",
+    !isFeaturedRating(7.9, 100) && !isFeaturedRating(8.0, 9) && !isFeaturedRating(8.5, 0));
+  check("I4 missing / invalid ratings never qualify",
+    !isFeaturedRating(null, null) && !isFeaturedRating(undefined, 50)
+    && !isFeaturedRating(11, 50) && !isFeaturedRating(NaN, 50));
 }
 
 globalThis.fetch = realFetch;

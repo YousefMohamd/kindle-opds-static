@@ -30,15 +30,15 @@
 //
 // Env (Pages dashboard -> Settings -> Functions; secrets, never in repo):
 //   RLIBOOK_KV      (required) — the SAME KV namespace the bot uses.
-//                     Needed for the flagged/hidden checks. Without
-//                     it the endpoint refuses (503).
+//                     Needed for the hidden check. Without it the
+//                     endpoint refuses (503).
 //   PROXY_BASE_URL  (required) — the download proxy base, e.g.
 //                     https://rlibook-download.injectcloud.space.
 //   PROXY_SIGNING_KEY (required) — the SAME value as the proxy's
 //                     secret. Unset -> honest 503 (same as send-to-kindle).
 // No email keys are needed here: the bot sends the email itself.
 //
-// Flow: validate params (tg + pdf + fp) -> flagged/hidden refuse ->
+// Flow: validate params (tg + pdf + fp) -> hidden refuse ->
 // fetch the PDF from the proxy (size + %PDF magic checked) -> POST
 // { fp, filename, pdfBase64, handle, postId, title } to the bot
 // worker -> the bot's business code decides the page shown.
@@ -46,7 +46,7 @@
 // the bot; this endpoint only pre-checks the size so a huge file is
 // never uploaded to the bot in the first place.
 
-import { isFlaggedBook, isHiddenBook } from "./dl-token.js";
+import { isHiddenBook } from "./dl-token.js";
 import { magicBytesOk, proxyDownloadUrl, safeFilename } from "./send-to-kindle.js";
 
 // The bot worker — the same base [[path]].js uses for the /kindle/
@@ -171,9 +171,11 @@ export async function onRequest(context) {
     return page("الخدمة غير جاهزة",
       "<p>خدمة التحويل غير مهيأة بعد على الخادم (لا يوجد ربط KV).</p>" + homeLink(), 503);
   }
-  // Flagged / hidden: refuse before any fetch (same fail-closed
-  // posture as send-to-kindle / dl-token).
-  if (await isFlaggedBook(env, handle, postId) || await isHiddenBook(env, handle, postId)) {
+  // Hidden: refuse before any fetch (same fail-closed posture as
+  // send-to-kindle / dl-token). No flag check — a flagged book
+  // converts like any other (flag policy 2026-12-01: the flag is
+  // a 🚩 badge only).
+  if (await isHiddenBook(env, handle, postId)) {
     return page("غير متاح",
       "<p>" + esc(botErrorText("E_NOT_AVAILABLE")) + "</p>" + homeLink(), 400);
   }

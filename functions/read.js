@@ -68,10 +68,10 @@
 // per unit for PDF/TXT). The first version inflated, decoded and
 // sanitised EVERY chapter on EVERY request — 105–200 ms CPU for a
 // 150-chapter book against a 10 ms budget — which is the shape of
-// a 1102. Zero D1 writes, no KV writes (one flag read for Telegram
+// a 1102. Zero D1 writes, no KV writes (one hide read for Telegram
 // books, plus the token HMAC).
 
-import { parseBookParams, isFlaggedBook, isHiddenBook, resolveOpdsAcquisitionUrl, verifyReaderToken, readerTokenOwn, makeReaderToken, READER_TOKEN_TTL_SECONDS, OPDS_LIBS, driveBookLibrary, driveLibraryAllows } from "./api/dl-token.js";
+import { parseBookParams, isHiddenBook, resolveOpdsAcquisitionUrl, verifyReaderToken, readerTokenOwn, makeReaderToken, READER_TOKEN_TTL_SECONDS, OPDS_LIBS, driveBookLibrary, driveLibraryAllows } from "./api/dl-token.js";
 import { magicBytesOk, proxyDownloadUrl } from "./api/send-to-kindle.js";
 import { parseCookies, COOKIE_NAME } from "./api/identify.js";
 
@@ -1586,7 +1586,7 @@ export async function onRequest(context) {
   }
 
   // The signing key and the incoming token are read here, before
-  // the flag/hide checks, so an OWN token can be recognised first.
+  // the hide check, so an OWN token can be recognised first.
   const signingKey = (env.PROXY_SIGNING_KEY || "").trim();
   if (!signingKey) {
     return page("خدمة القراءة غير مهيأة",
@@ -1594,27 +1594,15 @@ export async function onRequest(context) {
       + "<p><a href=\"" + esc(backToBook) + "\">← رجوع</a></p>\n", 503);
   }
   const rtok = (url.searchParams.get("rtok") || "").trim();
+  // No flag gate here (flag policy 2026-12-01): a flagged book
+  // reads like any other — the flag is a 🚩 badge only.
   // PERSONAL BOOKS (2026-11-16): an OWN reader token (payload
   // o:1, minted by /api/read-token only after server-side
-  // private-feed verification) skips the flag gate below — the
-  // book is the caller's own file. It does NOT skip the hide gate:
-  // hide is the owner's explicit removal and it wins.
-  const ownEntry = rtok ? await readerTokenOwn(signingKey, rtok) : false;
-
-  // Flagged Telegram books: no reader on the website (same denylist
-  // as dl-token.js). OPDS books are PD/CC and never flagged.
-  if (book.kind === "tg" && !ownEntry
-    && (await isFlaggedBook(env, book.handle, book.postId))) {
-    return page("🚩 كتاب عليه علامة",
-      "<p>🚩 هذا الكتاب عليه علامة — الموقع لا يتيح تحميله أو قراءته.</p>\n"
-      + "<p>للوصول إليه، اطلبه من قناة النشر عبر بوت تليجرام "
-      + "<a href=\"https://t.me/RliBook_bot\">@RliBook_bot</a>.</p>\n"
-      + "<p><a href=\"" + esc(backToBook) + "\">← رجوع</a></p>\n", 403);
-  }
+  // private-feed verification) is the caller's own file. It does
+  // NOT skip the hide gate: hide is the owner's explicit removal
+  // and it wins.
   // Owner-hide (Workstream 2b, round-2 addition): a hidden book
-  // gets no reader either — same posture as the flag check, and
-  // read-token.js already refuses to mint for it. Applies even to
-  // own tokens (see above).
+  // gets no reader either. Applies even to own tokens (see above).
   if (book.kind === "tg" && (await isHiddenBook(env, book.handle, book.postId))) {
     return page("كتاب غير متاح",
       "<p>هذا الكتاب أزاله المالك، فلم يعد متاحاً.</p>\n"
@@ -1678,11 +1666,11 @@ export async function onRequest(context) {
   // puts it in the nav links below (server-side renewal: works with
   // JS off, covers active reading). The client script ALSO renews
   // in the background (covers idle >1h on one page).
-  // Renewal re-checks the flag for LIBRARY books — leniently: a KV
-  // error fails OPEN (mint anyway — the entry checks above already
-  // failed closed, and KV reads can be stale across colos, so this
-  // second read is defence-in-depth: it never mints a fresh token
-  // for a flagged/hidden book). Own books (payload o:1) skip the
+  // Renewal re-checks the hide gate for LIBRARY books — leniently:
+  // a KV error fails OPEN (mint anyway — the entry check above
+  // already failed closed, and KV reads can be stale across colos,
+  // so this second read is defence-in-depth: it never mints a fresh
+  // token for a hidden book). Own books (payload o:1) skip the
   // re-check entirely. Renewal never throws: any failure keeps the
   // old token.
   let navRtok = rtok;
@@ -1691,13 +1679,12 @@ export async function onRequest(context) {
     let renewOk = own;
     if (!own && book.kind === "tg") {
       try {
-        renewOk = !(await isFlaggedBook(env, book.handle, book.postId))
-          && !(await isHiddenBook(env, book.handle, book.postId));
+        renewOk = !(await isHiddenBook(env, book.handle, book.postId));
       } catch {
         renewOk = true; // KV error at renewal only: fail open.
       }
     } else if (!own) {
-      renewOk = true; // OPDS books are never flagged/hidden.
+      renewOk = true; // OPDS books are never hidden.
     }
     if (renewOk) {
       const rHandle = book.kind === "tg" ? book.handle : book.lib;

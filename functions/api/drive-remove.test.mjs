@@ -29,6 +29,7 @@ const PRIV = "PRIVFOLDER1234567890";
 const PUB = "PUBFOLDER12345678901";
 const PEND = "PENDFOLDER12345678901";
 const REMOVED = "REMOVEDFOLDER1234567";
+const UNAV = "UNAVFOLDER12345678901";
 const WEIRD = "WEIRDFOLDER1234567890";
 
 const kv = {
@@ -47,6 +48,7 @@ function makeD1({ updateChanges = 1, rereadVisibility = null } = {}) {
     [PUB]: { folder_id: PUB, visibility: "public", submitter_tg_id: 111 },
     [PEND]: { folder_id: PEND, visibility: "pending_public", submitter_tg_id: 111 },
     [REMOVED]: { folder_id: REMOVED, visibility: "removed", submitter_tg_id: 111 },
+    [UNAV]: { folder_id: UNAV, visibility: "unavailable", submitter_tg_id: 111 },
     [WEIRD]: { folder_id: WEIRD, visibility: "archived", submitter_tg_id: 111 },
   };
   return {
@@ -105,8 +107,13 @@ async function post(envObj, body, headers = {}) {
     d1.updates.length === 1 && d1.updates[0].sql.includes("visibility = 'removed'"),
     `updates=${JSON.stringify(d1.updates)}`);
   check("1 UPDATE guarded to the live visibilities",
-    d1.updates[0].sql.includes("IN ('public', 'private', 'pending_public')"));
+    d1.updates[0].sql.includes("IN ('public', 'private', 'pending_public', 'unavailable')"));
   check("1 UPDATE binds the folder", d1.updates[0].args.includes(PRIV));
+
+  const d1d = makeD1();
+  const unav = await post(env(d1d), { folder_id: UNAV, fp: SUB_FP }, { "x-rlibook-bot-key": BOT_KEY });
+  check("1 unavailable -> applied (a dead library can be removed too)",
+    unav.status === 200 && unav.body.applied === true, JSON.stringify(unav.body));
 
   const d1b = makeD1();
   const pub = await post(env(d1b), { folder_id: PUB, fp: SUB_FP }, { "x-rlibook-bot-key": BOT_KEY });

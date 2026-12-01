@@ -11,8 +11,11 @@
 //     Each result carries GATED links only: `get` (the /kindle/get
 //     delivery page, token-gated + capped), `send` (the Send-to-Kindle
 //     email endpoint) and `read` (the browser reader) — or null when
-//     the book cannot take that path (flagged books get no links at
-//     all). `size` is the book file's size as recorded in the Telegram
+//     the book cannot take that path (a private-group post, or a
+//     format the delivery endpoints refuse). A flagged book carries
+//     the SAME links as any other book (flag policy 2026-12-01: a
+//     flag is a 🚩 badge only, never a delivery block). `size` is
+//     the book file's size as recorded in the Telegram
 //     index (D1 books.size, from the indexer's size_text — e.g. "2.7 MB").
 //     It is present only when the index holds a size for the book; a
 //     book with no recorded size carries NO `size` key at all (never
@@ -21,16 +24,14 @@
 //     Telegram shards or the OPDS indexes), so this endpoint never
 //     returns one — see functions/book.js formatBookMeta for the
 //     display rule (unknown field = omitted).
-//     all). A flagged book carries `bot` instead: the bot deep link
-//     (https://t.me/RliBook_bot?start=dl_<handle>_<post>_any) the
-//     website renders as its single "View in bot" button — the bot
-//     shows the book with 🚩 + the source channel link under the
-//     3/day flag-query cap and never downloads it. Non-flagged
-//     books carry bot: null. The raw t.me post URL is NEVER in a
+//     all). `bot` is always null now (the "View in bot" deep link
+//     was the flagged-only path: https://t.me/RliBook_bot?start=dl_
+//     <handle>_<post>_any — retired with the flag policy 2026-12-01,
+//     since flagged books are delivered on the website like any
+//     other book). The raw t.me post URL is NEVER in a
 //     public response: it is a direct, ungated download of
 //     the book file, and handing it out would bypass the token gate and
-//     the 5/day cap. The bot is the one caller that needs it (its
-//     flagged flow points at the source channel): it sends
+//     the 5/day cap. The bot is the one caller that needs it: it sends
 //     `x-rlibook-bot-key` with the shared secret (env TG_SEARCH_BOT_KEY,
 //     same pattern as the converter's CONVERTER_SECRET) and gets `url`
 //     back as well.
@@ -53,8 +54,9 @@
 //     post — no title leak.
 //
 // Hidden books (owner-only /hide, Workstream 2b): DIFFERENT from
-// flagged. A flagged book is still SHOWN (🚩 badge
-// + "View in bot", under the bot's 3/day cap). A hidden book was
+// flagged. A flagged book is still SHOWN (🚩 badge) with the same
+// delivery links as any other book (flag policy 2026-12-01). A
+// hidden book was
 // removed by the owner directly (/hide in the bot, or a manual KV
 // put of `hidden:<handle>:<post_id>`), and is REMOVED from search
 // entirely: the row is dropped from the results AND from `total`
@@ -137,13 +139,16 @@
 // channels, so one title can come back 3x and eat 3 of the 10 slots.
 // The endpoint over-fetches (3x the requested limit, capped at 50)
 // and collapses same-title + same-author reposts to the best-ranked
-// copy (a clean copy beats a flagged one); a different book that
+// copy (flagged and clean copies are equal now — flag policy
+// 2026-12-01); a different book that
 // merely shares a title (different author) stays. `total` is the raw
 // match count, not distinct titles; dedup is per page (offset pages
 // can repeat a title shown on an earlier page).
-// Source-hiding (2026-11-21): a result's `source` is populated ONLY
-// when flagged:true; otherwise it is null. The `h=<handle>` param
-// stays in the gated get/send/read links — it is the delivery
+// Source-hiding (2026-11-21; flag policy 2026-12-01): a result's
+// `source` is always null now — the channel/group handle is never
+// displayed text (it used to be populated for flagged books only,
+// for the bot's retired "View source" button). The `h=<handle>`
+// param stays in the gated get/send/read links — it is the delivery
 // identity (dl-token/send-to-kindle/tg-send resolve the book by
 // (h,p,f); the proxy checks the exact triple), not displayed text,
 // and stripping it would break every Telegram delivery link.
@@ -172,11 +177,13 @@
 // could never be flagged at all. Delivery for Drive rows is the
 // /kindle/get delivery page (`get`, lib=drive&id=<fileId> — WAVE 7,
 // unlocked by the `drive` entry in dl-token.js OPDS_LIBS) +
-// send-by-email (`send`) + read-online (`read`); there is no bot
-// deep link for a flagged Drive book (the bot has no dl_drive_ link).
+// send-by-email (`send`) + read-online (`read`) — the same links for
+// flagged and clean Drive books (flag policy 2026-12-01).
 //
-// Flagged books: the endpoint IDENTIFIES them, it does not
-// enforce the cap. It reads the shared denylist ONCE per search:
+// Flagged books: the endpoint IDENTIFIES them, it never gates
+// delivery on them (flag policy 2026-12-01: a flag is a 🚩 badge
+// only — a flagged book gets the same get/send/read links as any
+// other book). It reads the shared denylist ONCE per search:
 // a single KV key `flags:all` = { flagged: ["handle:postId", ...],
 // hidden: ["handle:postId", ...] } (read once, cached in
 // caches.default for 1 h — see flagStateForRows), instead of one
@@ -184,17 +191,16 @@
 // `flag:` / `hidden:` keys whenever one changes (see
 // rlibook-flags-all-writer-patch.md); until the blob exists the
 // endpoint falls back to the per-row gets (correct, just slower).
-// The handle + post_id come from the result's t.me post URL. The bot
-// enforces the 3/day successful-flagged-search cap and the
-// invite-unlocks-3-more rule. If RLIBOOK_KV is not bound, flagged is
-// false — the honest v1 limit (same as the token issuer): "not
-// flagged" means "not on the denylist".
+// The handle + post_id come from the result's t.me post URL. If
+// RLIBOOK_KV is not bound, flagged is false — the honest v1 limit
+// (same as the token issuer): "not flagged" means "not on the
+// denylist".
 // A KV failure NEVER fails open here: when the denylist cannot be
 // read, the reply carries `flagStatus: "degraded"`, every result
 // carries `flagCheck: "degraded"` and NO delivery links (get/send/
-// read/bot all null — and the raw post URL is withheld even from an
-// authenticated bot caller). The website withholds the delivery
-// links and shows the 🚩 flag instead; search itself keeps working
+// read all null — and the raw post URL is withheld even from an
+// authenticated bot caller). The degraded page protects the HIDDEN
+// books (their state is unknown too); search itself keeps working
 // (metadata only) until KV recovers.
 //
 // Hidden (owner-removed) books: a `hidden:<handle>:<post_id>` entry
@@ -204,14 +210,15 @@
 // `book: null` exactly as if the post did not exist (no title
 // leaks). Set by the owner's /hide command or by an approved user
 // report (value = the approving report's rid, or
-// `manual:<ownerId>:<timestamp>` for a manual hide). A KV failure
+// `manual:<ownerId>:<timestamp>` for a manual hide). (An approved
+// user report sets `flag:` instead — a flag never hides.) A KV failure
 // no longer fails open for the DELIVERY path: a degraded page has
 // no links at all, and dl-token.js fails CLOSED at mint time, so a
 // hidden book still cannot be downloaded even if its title slips
 // through a search. (Its title may stay visible in a degraded page
 // — the hide itself is unenforceable while KV is down — but no file
-// can leave through it.) The bot's /flags + /hide + /unhide
-// (src/control-panel.ts) manage these keys; the catalog file
+// can leave through it.) The bot's /hide + /unhide +
+// /unflag (src/control-panel.ts) manage these keys; the catalog file
 // (KOReader) is unaffected and still lists every file.
 //
 // File size: each result carries `size` ("2.7 MB") when the index
@@ -640,7 +647,8 @@ export function parseFlagsBlob(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   if (
     ("flagged" in value && !Array.isArray(value.flagged)) ||
-    ("hidden" in value && !Array.isArray(value.hidden))
+    ("hidden" in value && !Array.isArray(value.hidden)) ||
+    ("reported" in value && !Array.isArray(value.reported))
   ) {
     return null;
   }
@@ -658,7 +666,11 @@ export function parseFlagsBlob(value) {
     }
     return out;
   };
-  return { flagged: clean(value.flagged), hidden: clean(value.hidden) };
+  // reported: the subset of flagged books whose flag came from an
+  // approved USER report (final badge scheme 2026-12-01 ~20:19:
+  // plain 🚩 = user-reported, ► = system/moderation flag). Absent
+  // in an older blob -> empty set (all flags read as system flags).
+  return { flagged: clean(value.flagged), hidden: clean(value.hidden), reported: clean(value.reported) };
 }
 
 // Read the flags:all blob: edge cache (caches.default, 1 h) first,
@@ -700,7 +712,7 @@ async function flagsBlobGet(env) {
       await edge.put(
         FLAGS_CACHE_URL,
         new Response(
-          JSON.stringify({ flagged: [...parsed.flagged], hidden: [...parsed.hidden] }),
+          JSON.stringify({ flagged: [...parsed.flagged], hidden: [...parsed.hidden], reported: [...parsed.reported] }),
           {
             headers: {
               "content-type": "application/json",
@@ -914,13 +926,13 @@ export function __resetSearchCacheCountersForTests() {
 // fallback (the per-row gets); the blob path ignores it.
 async function flagStateForRows(env, rows) {
   const kv = env && env.RLIBOOK_KV;
-  if (!kv) return { status: "ok", flagged: new Set(), hidden: new Set() };
+  if (!kv) return { status: "ok", flagged: new Set(), hidden: new Set(), reported: new Set() };
   let blob = null;
   try {
     blob = await flagsBlobGet(env);
   } catch (e) {
     console.warn("[tg-search] flags:all lookup failed:", e && e.message);
-    return { status: "degraded", flagged: new Set(), hidden: new Set() };
+    return { status: "degraded", flagged: new Set(), hidden: new Set(), reported: new Set() };
   }
   // Drive rows are flagged through the per-row `flag:drive:<fileId>`
   // key as well as the blob (the bot writer does not put drive entries
@@ -937,10 +949,10 @@ async function flagStateForRows(env, rows) {
           if (v !== null) flagged.add(key);
         }),
       );
-      return { status: "ok", flagged, hidden: blob.hidden };
+      return { status: "ok", flagged, hidden: blob.hidden, reported: blob.reported };
     } catch (e) {
       console.warn("[tg-search] drive flag lookup failed:", e && e.message);
-      return { status: "degraded", flagged: new Set(), hidden: new Set() };
+      return { status: "degraded", flagged: new Set(), hidden: new Set(), reported: new Set() };
     }
   }
   // Blob missing/malformed: legacy per-row gets. Any KV failure
@@ -948,6 +960,7 @@ async function flagStateForRows(env, rows) {
   try {
     const flagged = new Set();
     const hidden = new Set();
+    const reported = new Set();
     await Promise.all(
       (rows || []).map(async (r) => {
         const dkey = driveFlagKey(r.url);
@@ -963,14 +976,26 @@ async function flagStateForRows(env, rows) {
           kv.get(`flag:${parsed.handle}:${parsed.postId}`),
           kv.get(`hidden:${parsed.handle}:${parsed.postId}`),
         ]);
-        if (f !== null) flagged.add(key);
+        if (f !== null) {
+          flagged.add(key);
+          // Legacy blob-missing path: the reported-ness comes from
+          // the flag ledger (one extra get, flagged rows only).
+          try {
+            const raw = await kv.get(`flag:ledger:${parsed.handle}:${parsed.postId}`);
+            const entry = raw ? JSON.parse(raw) : null;
+            if (
+              entry && entry.action === "flag" &&
+              typeof entry.source === "string" && entry.source.startsWith("report:")
+            ) reported.add(key);
+          } catch { /* not reported — the flag itself still stands */ }
+        }
         if (h !== null) hidden.add(key);
       }),
     );
-    return { status: "legacy", flagged, hidden };
+    return { status: "legacy", flagged, hidden, reported };
   } catch (e) {
     console.warn("[tg-search] legacy flag lookup failed:", e && e.message);
-    return { status: "degraded", flagged: new Set(), hidden: new Set() };
+    return { status: "degraded", flagged: new Set(), hidden: new Set(), reported: new Set() };
   }
 }
 
@@ -1003,32 +1028,25 @@ export function botDeepLink(row) {
 // disambiguates it on the website (like the bot report picklist's
 // pickLabels(), which labels same-title tiles by author / library
 // instead of dropping them — here the drop IS the point for the
-// search list, the label is the fallback for what remains). When the
-// kept copy is flagged and a later copy of the same book is not, the
-// clean copy wins (it has delivery links; the flagged one points at
-// the bot only). Exported for tests.
+// search list, the label is the fallback for what remains). The
+// first copy wins — flagged and clean copies are equal (flag
+// policy 2026-12-01), so there is no reason to prefer one over
+// the other. Exported for tests.
 export function dedupeTitleKey(title, author) {
   return queryWords(title || "").join(" ") + "\n" + queryWords(author || "").join(" ");
 }
 
 // Collapse [{ row, flagged }] in rank order by dedupeTitleKey, first
-// copy wins — except a clean copy replaces a flagged kept copy of the
-// same book (see above). Not exported: visibleResults is the entry
+// copy wins (see above). Not exported: visibleResults is the entry
 // point and the tests cover it through onRequest().
 function dedupeKept(kept) {
   const byKey = new Map();
   const out = [];
   for (const item of kept || []) {
     const k = dedupeTitleKey(item.row.title, item.row.author);
-    const prev = byKey.get(k);
-    if (!prev) {
+    if (!byKey.has(k)) {
       byKey.set(k, item);
       out.push(item);
-      continue;
-    }
-    if (prev.flagged && !item.flagged) {
-      out[out.indexOf(prev)] = item;
-      byKey.set(k, item);
     }
   }
   return out;
@@ -1044,8 +1062,8 @@ const DEDUP_OVERFETCH = 3;
 
 // Flag + hide for one page of rows, from ONE denylist read (the
 // flags:all blob — see flagStateForRows). Hidden rows are dropped
-// (never returned), the rest are mapped with their flagged boolean
-// and bot deep link. Returns { results, hiddenCount, flagStatus } —
+// (never returned), the rest are mapped with their flagged boolean.
+// Returns { results, hiddenCount, flagStatus } —
 // hiddenCount adjusts `total` (see the header: only the hidden rows
 // on THIS page are subtracted). flagStatus is "ok" (blob), "legacy"
 // (blob missing — per-row gets were used; correct, just slower), or
@@ -1080,13 +1098,17 @@ async function visibleResults(env, rows, includeUrl, limit, fp = "") {
       hiddenCount++;
       continue;
     }
-    kept.push({ row: r, flagged: key ? state.flagged.has(key) : false });
+    kept.push({
+      row: r,
+      flagged: key ? state.flagged.has(key) : false,
+      reported: key ? state.reported.has(key) : false,
+    });
   }
   // Same-title reposts collapse to one tile (see dedupeKept); the
   // page is then cut to the requested limit of DISTINCT books.
   const results = dedupeKept(kept)
     .slice(0, cap)
-    .map(({ row, flagged }) => toResult(row, flagged, includeUrl, fp));
+    .map(({ row, flagged, reported }) => toResult(row, flagged, includeUrl, fp, reported));
   return { results, hiddenCount, flagStatus: state.status };
 }
 
@@ -1402,20 +1424,24 @@ export async function d1SearchLadder(db, words, limit, offset, source, format, v
   return { total: 0, rows: [], match: null };
 }
 
-function toResult(row, flagged, includeUrl, fp = "") {
+// reported (5th arg): true when the flag came from an approved USER
+// report (final badge scheme 2026-12-01 ~20:19: plain 🚩 =
+// user-reported, ► = system/moderation flag). The result carries it
+// so the website + bot can render the two badges differently.
+function toResult(row, flagged, includeUrl, fp = "", reported = false) {
   const author = row.author && String(row.author).trim() ? row.author : null;
   const ext = (row.ext || "").trim().toUpperCase();
   const links = gatedLinks(row, !!flagged, fp);
   const out = {
     title: row.title,
     author,
-    // Source-hiding (2026-11-21): the channel/group handle is
-    // populated ONLY for flagged books (the bot's neutral
-    // 'عرض المصدر' button needs it as a link target); every other
-    // result carries source: null. The `h=<handle>` param stays in
-    // the gated get/send/read links (see the header) — it is the
-    // delivery identity, not displayed text.
-    source: flagged ? row.source : null,
+    // Source-hiding (2026-11-21; flag policy 2026-12-01): the
+    // channel/group handle is NEVER displayed text — source is
+    // always null (it used to be populated for flagged books only,
+    // for the bot's retired "View source" button). The `h=<handle>`
+    // param stays in the gated get/send/read links (see the header)
+    // — it is the delivery identity, not displayed text.
+    source: null,
     kind: row.kind || "channel",
     // Drive rows only: the library display name from the registry
     // (e.g. "Oriental Music"); null for Telegram rows and for Drive
@@ -1424,12 +1450,19 @@ function toResult(row, flagged, includeUrl, fp = "") {
     library: row.library_title || null,
     formats: ext ? [ext] : [],
     flagged: !!flagged,
+    // True only for a flagged book whose flag came from an approved
+    // user report. Unflagged books always carry false (never
+    // undefined) so renderers can test it without a null check.
+    reported: !!flagged && !!reported,
     get: links.get,
     send: links.send,
     read: links.read,
-    // Flagged books only: the "View in bot" deep link (null for
-    // every other book — they have get/send/read instead).
-    bot: flagged ? botDeepLink(row) : null,
+    // Retired with the flag policy 2026-12-01: the "View in bot"
+    // deep link was the flagged-only path; flagged books get the
+    // normal get/send/read links now, so bot is always null.
+    // (botDeepLink stays exported for its unit tests and for
+    // functions/book.js, which formats the same deep link.)
+    bot: null,
   };
   // File size when the index recorded one (validateSize: "" when
   // unknown/invalid). No `size` key at all when there is none, and
@@ -1464,8 +1497,9 @@ export function isBotRequest(request, env) {
 const SENDABLE_FORMATS = new Set(["epub", "pdf", "doc", "docx", "txt"]);
 
 /** The gated links for one Telegram row, or nulls. Flagged books get
- *  no links at all (website rule: flagged = shown, never readable or
- *  downloadable here — the bot is the flagged path). A private-group
+ *  the SAME links as any other book (flag policy 2026-12-01: a flag
+ *  is a 🚩 badge only, never a delivery block — the `flagged`
+ *  argument is kept for callers but ignored). A private-group
  *  post (t.me/c/...) has no public handle, so it gets no links either:
  *  the delivery page could not fetch it. `fp` (optional, WAVE 7):
  *  the viewer's VERIFIED fingerprint — when present it rides on the
@@ -1476,8 +1510,11 @@ const SENDABLE_FORMATS = new Set(["epub", "pdf", "doc", "docx", "txt"]);
  *  download/email link). The `read` link carries no fp — the site
  *  reader has no server gate to satisfy. Exported for tests. */
 export function gatedLinks(row, flagged, fp = "") {
+  // `flagged` is intentionally unused: a flag never blocks delivery
+  // (flag policy 2026-12-01). Kept in the signature so existing
+  // callers and tests need no change.
+  void flagged;
   const none = { get: null, send: null, read: null };
-  if (flagged) return none;
   const fpQ = fp ? `&fp=${encodeURIComponent(fp)}` : "";
   // Drive rows: `get` is the /kindle/get delivery page
   // (lib=drive&id=<fileId> — unlocked by the `drive` entry in
@@ -2163,7 +2200,8 @@ export async function onRequest(context) {
         return json({ ok: true, ...cov, flagStatus: state.status, book: null });
       }
       const flagged = key ? state.flagged.has(key) : false;
-      return json({ ok: true, ...cov, flagStatus: state.status, book: toResult(row, flagged, includeUrl, viewerFp) });
+      const reported = key ? state.reported.has(key) : false;
+      return json({ ok: true, ...cov, flagStatus: state.status, book: toResult(row, flagged, includeUrl, viewerFp, reported) });
     } catch (e) {
       console.warn("[tg-search] post lookup failed:", e && e.message);
       return json(

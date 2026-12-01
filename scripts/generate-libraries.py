@@ -95,9 +95,15 @@ def section(title, sources):
 # section hidden. A public library the viewer owns is already in the
 # static list, so it is skipped here (never shown twice). The browse
 # links carry fp forward so /telegram/ can identify the viewer too.
-# Plain ES5 + fetch-or-XHR, like site/telegram/index.html (the oldest
-# Kindle browsers have no fetch and no URLSearchParams). Plain
-# strings (not f-strings): the JS braces must not be doubled.
+# An UNAVAILABLE library (user decision 2026-12-01) is shown to its
+# submitter with a "currently unavailable" badge, why it may be
+# down, the 2-day countdown to hiding, a Re-check button (fresh
+# fetch of the live registry) and a Remove link to the bot — the
+# page cannot remove it itself (the remove endpoint needs the bot
+# secret, which never goes to a browser). Plain ES5 + fetch-or-XHR,
+# like site/telegram/index.html (the oldest Kindle browsers have no
+# fetch and no URLSearchParams). Plain strings (not f-strings): the
+# JS braces must not be doubled.
 MYLIBS_HTML = """<div id="mylibs" hidden>
 <h2>مكتباتي الخاصة</h2>
 <p class="note">مكتبات Drive الخاصة بك — تظهر لك وحدك، ولا تظهر لغيرك.</p>
@@ -151,25 +157,53 @@ MYLIBS_SCRIPT = """<script>
     x.onerror = function () { fail(new Error("network error")); };
     try { x.send(null); } catch (e) { fail(e); }
   }
-  getJson("/api/drive-libraries?fp=" + encodeURIComponent(fp), function (d) {
-    var libs = (d && d.ok && d.libraries) || [];
-    var html = "";
-    for (var i = 0; i < libs.length; i++) {
-      var lib = libs[i];
-      if (!lib.mine || (lib.visibility || "public") === "public") continue;
-      var fid = lib.folder_id || "";
-      var label = lib.visibility === "pending_public" ? "بانتظار النشر" : "مكتبة خاصة";
-      var count = lib.count ? lib.count.toLocaleString("en-US") + " كتاب" : "لا كتب مفهرسة بعد";
-      html += "<li><div class=\\"name\\">📁 " + esc(lib.title || fid) + "</div>"
-        + "<div class=\\"meta\\">" + esc(count) + " • " + esc(label) + "</div>"
-        + "<div class=\\"links\\"><a href=\\"/telegram/?source=drive%3A" + esc(fid)
-        + "&amp;fp=" + encodeURIComponent(fp) + "\\">كتب المكتبة ←</a>"
-        + "<a href=\\"https://drive.google.com/drive/folders/" + esc(fid) + "\\">فتح في Drive ↗</a></div></li>";
-    }
-    if (!html) return;
-    list.innerHTML = html;
-    box.hidden = false;
-  }, function () { /* keep the section hidden */ });
+  function hideIn(since) {
+    var t = Date.parse(since || "");
+    if (isNaN(t)) return "";
+    var left = t + 2 * 24 * 3600 * 1000 - Date.now();
+    if (left <= 0) return "تُخفى اليوم";
+    return "تُخفى بعد " + Math.ceil(left / (24 * 3600 * 1000)) + " يوم";
+  }
+  function load() {
+    getJson("/api/drive-libraries?fp=" + encodeURIComponent(fp), function (d) {
+      var libs = (d && d.ok && d.libraries) || [];
+      var html = "";
+      for (var i = 0; i < libs.length; i++) {
+        var lib = libs[i];
+        if (!lib.mine || (lib.visibility || "public") === "public") continue;
+        var fid = lib.folder_id || "";
+        var count = lib.count ? lib.count.toLocaleString("en-US") + " كتاب" : "لا كتب مفهرسة بعد";
+        if (lib.visibility === "unavailable") {
+          var hide = hideIn(lib.unavailable_since);
+          html += "<li><div class=\\"name\\">📁 " + esc(lib.title || fid) + "</div>"
+            + "<div class=\\"meta\\">" + esc(count) + " • غير متاحة حالياً"
+            + (hide ? " • " + esc(hide) : "") + "</div>"
+            + "<div class=\\"meta\\">المجلد اتمسح أو مشاركته اتوقفت أو نزل مؤقتاً — "
+            + "كتبه مخفية من البحث. لو رجّعت المشاركة، أعد إضافتها من البوت.</div>"
+            + "<div class=\\"links\\"><button type=\\"button\\" data-act=\\"recheck\\">إعادة فحص</button>"
+            + "<a href=\\"https://t.me/RliBook_bot\\">إزالة من البوت ←</a>"
+            + "<a href=\\"https://drive.google.com/drive/folders/" + esc(fid) + "\\">فتح في Drive ↗</a></div></li>";
+          continue;
+        }
+        var label = lib.visibility === "pending_public" ? "بانتظار النشر" : "مكتبة خاصة";
+        html += "<li><div class=\\"name\\">📁 " + esc(lib.title || fid) + "</div>"
+          + "<div class=\\"meta\\">" + esc(count) + " • " + esc(label) + "</div>"
+          + "<div class=\\"links\\"><a href=\\"/telegram/?source=drive%3A" + esc(fid)
+          + "&amp;fp=" + encodeURIComponent(fp) + "\\">كتب المكتبة ←</a>"
+          + "<a href=\\"https://drive.google.com/drive/folders/" + esc(fid) + "\\">فتح في Drive ↗</a></div></li>";
+      }
+      if (!html) return;
+      list.innerHTML = html;
+      box.hidden = false;
+      var btns = list.getElementsByTagName("button");
+      for (var j = 0; j < btns.length; j++) {
+        if (btns[j].getAttribute("data-act") === "recheck") {
+          btns[j].onclick = function () { load(); };
+        }
+      }
+    }, function () { /* keep the section hidden */ });
+  }
+  load();
 })();
 </script>
 """

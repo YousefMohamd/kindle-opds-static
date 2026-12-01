@@ -126,16 +126,21 @@ export function buildStats(manifest, newest, newspapers, opdsCounts, d1Count, se
   const t = (manifest && manifest.totals) || {};
   const num = (v) => (typeof v === "number" && isFinite(v) ? v : null);
 
-  // Telegram sources by kind (channel / group) — derived from the
-  // manifest's own sources list, never hardcoded.
+  // Telegram sources by kind (channel / group / drive) — derived from
+  // the manifest's own sources list, never hardcoded. Drive libraries
+  // are public sources too (Oriental Music entered the manifest
+  // 2026-11-30); counting only channel/group under-reports the split.
   let channels = null;
   let groups = null;
+  let drive = null;
   if (manifest && Array.isArray(manifest.sources)) {
     channels = 0;
     groups = 0;
+    drive = 0;
     for (const s of manifest.sources) {
       if (s.kind === "group") groups += 1;
       else if (s.kind === "channel") channels += 1;
+      else if (s.kind === "drive") drive += 1;
     }
   }
 
@@ -220,6 +225,7 @@ export function buildStats(manifest, newest, newspapers, opdsCounts, d1Count, se
       telegram_total: num(t.sources),
       channels: channels,
       groups: groups,
+      drive: drive,
       source: "Live — catalog manifest " + MANIFEST_PATH + " (sources list, by kind)",
     },
     libraries: libraries,

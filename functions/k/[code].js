@@ -27,8 +27,49 @@
 // No KV binding -> 404 (there is nothing to resolve against).
 // `no-store` everywhere, so a sticky cache can never serve one
 // user's redirect to another.
+//
+// OPDS SHORT LINK (2026-12-01, REVISED — supersedes "yous" + 4
+// random digits) — CONTRACT, fixed by the user:
+//   Format: the USER's first name only (no second name,
+//     transliterated to lowercase Latin, e.g. yousef) + their
+//     fingerprint NUMBER (last 6 decimal digits of the first 8
+//     base64url chars of the fingerprint, decoded as a 48-bit
+//     int) — e.g. yousef847316. Generation happens in the BOT;
+//     this file only RESOLVES, and this comment is the contract
+//     both sides implement against. Legacy "yousNNNN" codes minted
+//     before 2026-12-01 keep resolving (they are permanent until
+//     revoked, like the new codes).
+//   KV (same RLIBOOK_KV namespace, id b5c90a91d24c424db87bf09e3883654f):
+//     op:<code>  -> JSON { fp, tg_id, created_at }   (fp = the 22-char
+//                    catalog fingerprint, tg_id = the owner's Telegram id)
+//     opf:<tg_id> -> code   (reverse index, ONE code per user)
+//   One code per user, PERMANENT until revoked (deleting op:<code>
+//   revokes it; the reverse key is deleted with it). On collision
+//   the issuer regenerates — generation itself happens in the BOT
+//   (another track implements it); this file only RESOLVES, and this
+//   comment is the contract both sides implement against.
+//   Routing is by LENGTH + PATTERN (this file): 16 chars = the
+//   single-use download links above (untouched); a lowercase
+//   Latin name + 6 digits (or a legacy "yous" + 4 digits) = the
+//   OPDS short link; anything else -> 404.
+//   Rate limit (MANDATORY): 20 attempts/hour/IP, key
+//   opl:<ip>:<YYYY-MM-DDTHH> in the same KV, TTL 3600 s; over the
+//   limit -> 429 (reveals nothing about the code — it is per-IP).
+//   Unknown / malformed / revoked code -> the SAME uniform 404 page
+//   for every code (never leak whether a code exists).
+//   Behaviour: GET /k/<code> -> 302 to /opds/<fp>/, no-store.
+//   Fallback (KOReader's 302-following is UNTESTED — no KOReader
+//   device is available here; a real-device test is still owed by
+//   the user): any extra path after the code serves the OPDS feed
+//   DIRECTLY, no redirect — /k/<code>/ is the personal root feed,
+//   /k/<code>/telegram the Telegram feed, /k/<code>/private the
+//   private feed, etc. — by dispatching to functions/opds/[[fp]].js
+//   with a synthetic request. The fallback response is forced
+//   no-store, like the 302, so a personal feed is never cached
+//   under a shared URL.
 
 import { resolveAndConsumeShortLink } from "../api/dl-token.js";
+import { onRequest as opdsOnRequest } from "../opds/[[fp]].js";
 
 function notFoundPage() {
   const body = "<!DOCTYPE html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n"
@@ -47,6 +88,84 @@ function notFoundPage() {
     status: 404,
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
   });
+}
+
+// ---- OPDS short link (2026-12-01, see the contract above) --------
+// New format: <lowercase-latin-first-name><6 digits> (e.g.
+// yousef847316); legacy "yousNNNN" codes keep resolving.
+export const OPDS_CODE_RE = /^[a-z]{1,32}\d{6}$|^yous[0-9]{4}$/;
+const OPDS_FP_RE = /^[A-Za-z0-9_-]{22}$/;
+export const OPDS_RATE_LIMIT_PER_HOUR = 20;
+
+function opdsNotFoundPage() {
+  const body = "<!DOCTYPE html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n"
+    + "<meta charset=\"utf-8\">\n"
+    + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+    + "<title>الرابط غير موجود — RliBook</title>\n"
+    + "<style>body{font-family:system-ui,Tahoma,sans-serif;max-width:760px;"
+    + "margin:0 auto;padding:1rem;line-height:1.7;color:#1c1c1c;background:#fdfdf8}"
+    + "a{color:#0b5cad}</style>\n</head>\n<body>\n"
+    + "<h1>RliBook</h1>\n"
+    + "<p>هذا الرابط غير موجود أو أُلغي — اطلب رابط كتالوج جديد من البوت (@RliBook_bot ← /kindle).</p>\n"
+    + "<p><a href=\"/\">← الرئيسية</a> · "
+    + "<a href=\"/telegram/\">فهرس تيليجرام</a></p>\n</body></html>";
+  return new Response(body, {
+    status: 404,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+// Resolve an OPDS short code to its fingerprint, or null. A missing
+// key, a malformed record, or a bad fingerprint all read as null —
+// the caller answers the same uniform 404 for all three, so a
+// caller can never tell whether a code exists. The entry is NEVER
+// deleted here (OPDS codes are permanent, unlike the single-use
+// download codes above). Exported for tests.
+export async function resolveOpdsCode(env, code) {
+  const kv = env && env.RLIBOOK_KV;
+  if (!kv) return null;
+  try {
+    const rec = await kv.get("op:" + code, "json");
+    if (!rec || typeof rec !== "object") return null;
+    if (!OPDS_FP_RE.test(rec.fp || "")) return null;
+    const tg = Number(rec.tg_id);
+    if (!Number.isSafeInteger(tg) || tg <= 0) return null;
+    return rec.fp;
+  } catch (e) {
+    console.warn("[k] OPDS code lookup failed:", e && e.message);
+    return null;
+  }
+}
+
+function clientIp(request) {
+  const cf = (request.headers.get("cf-connecting-ip") || "").trim();
+  if (cf) return cf.slice(0, 64).replace(/[^A-Za-z0-9.:-]/g, "_");
+  const xff = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+  if (xff) return xff.slice(0, 64).replace(/[^A-Za-z0-9.:-]/g, "_");
+  return "unknown";
+}
+
+// One rate-limit counter: { over }. Same shape as dl-token.js
+// takeCounter (a corrupt value counts as 0; the KV race — two
+// requests in the same millisecond both passing — is accepted
+// because the hourly cap bounds the damage). A KV error fails OPEN
+// (the lookup below fails the same way, so the request 404s
+// anyway); no KV binding fails open too. Exported for tests.
+export async function opdsRateLimited(env, request) {
+  const kv = env && env.RLIBOOK_KV;
+  if (!kv) return false;
+  const hour = new Date().toISOString().slice(0, 13); // YYYY-MM-DDTHH
+  const key = "opl:" + clientIp(request) + ":" + hour;
+  try {
+    let cur = Number((await kv.get(key)) || "0");
+    if (!Number.isFinite(cur) || cur < 0) cur = 0;
+    if (cur >= OPDS_RATE_LIMIT_PER_HOUR) return true;
+    await kv.put(key, String(cur + 1), { expirationTtl: 3600 });
+    return false;
+  } catch (e) {
+    console.warn("[k] OPDS rate-limit check failed, allowing:", e && e.message);
+    return false;
+  }
 }
 
 /** The short code from the request: Pages passes it as
@@ -68,6 +187,40 @@ export async function onRequest(context) {
   }
   const url = new URL(request.url);
   const code = extractShortCode(url, context.params || {});
+  // OPDS short link (new <name><6 digits> or legacy "yous" + 4
+  // digits): permanent, per-user, routed before the 16-char
+  // download codes. Anything after the code is the fallback feed
+  // path (served directly, no redirect); a bare /k/<code> 302s
+  // to the personal OPDS root.
+  if (OPDS_CODE_RE.test(code)) {
+    if (await opdsRateLimited(env, request)) {
+      return new Response("too_many_requests", {
+        status: 429,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
+    const fp = await resolveOpdsCode(env, code);
+    if (!fp) return opdsNotFoundPage();
+    const rest = url.pathname.slice(3 + code.length); // "" | "/" | "/telegram" | "/private" ...
+    if (rest === "") {
+      return new Response(null, {
+        status: 302,
+        headers: { location: "/opds/" + fp + "/", "cache-control": "no-store" },
+      });
+    }
+    const segs = rest.split("/").filter((s) => s !== "");
+    const opdsUrl = url.origin + "/opds/" + fp + (segs.length ? "/" + segs.join("/") : "/") + url.search;
+    const fed = await opdsOnRequest({
+      request: new Request(opdsUrl, { method: "GET", headers: request.headers }),
+      env,
+      params: { fp: [fp, ...segs] },
+    });
+    // Force no-store on the fallback feed: it is a personal feed
+    // served under a shared short URL, so it must never be cached.
+    const headers = new Headers(fed.headers);
+    headers.set("cache-control", "no-store");
+    return new Response(await fed.text(), { status: fed.status, headers });
+  }
   if (!/^[A-Za-z0-9]{16}$/.test(code)) {
     return notFoundPage();
   }

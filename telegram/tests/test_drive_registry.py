@@ -42,7 +42,8 @@ def test_apply_migrations_fresh_db_has_all_columns():
     added = apply_migrations(conn)
     assert added == []  # SCHEMA_SQL already includes them
     cols = {r[1] for r in conn.execute("PRAGMA table_info(drive_libraries)")}
-    assert {"submitter_tg_id", "visibility", "requested_at", "reviewed_at"} <= cols
+    assert {"submitter_tg_id", "visibility", "requested_at", "reviewed_at",
+            "unavailable_since"} <= cols
 
 
 def test_apply_migrations_adds_columns_to_old_table():
@@ -52,7 +53,8 @@ def test_apply_migrations_adds_columns_to_old_table():
         " title TEXT, added_by TEXT, added_at TEXT, status TEXT)"
     )
     added = apply_migrations(conn)
-    assert set(added) == {"submitter_tg_id", "visibility", "requested_at", "reviewed_at"}
+    assert set(added) == {"submitter_tg_id", "visibility", "requested_at",
+                          "reviewed_at", "unavailable_since"}
     assert apply_migrations(conn) == []  # idempotent
 
 

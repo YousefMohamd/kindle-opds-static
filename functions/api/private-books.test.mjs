@@ -1,0 +1,237 @@
+// Tests for the email-sync private-books helpers
+// (functions/api/private-books.js).
+// Standalone Node script — run from the repo root:
+//   node functions/api/private-books.test.mjs
+//
+// Covers:
+//   1. buildPrivateBookRecord keys (tg / drive / hindawi / doab /
+//      title fallback) — same scheme as the bot (src/emailed-book.ts)
+//   2. recordPrivateBook idempotency (key + legacy title fallback),
+//      corrupt existing JSON, throwing KV -> false, never throws
+//   3. privateDownloadUrl: Drive uc link + flagged Drive -> null;
+//      Telegram book -> signed proxy URL (v1 token shape), flagged /
+//      hidden / proxy-unconfigured -> null; Hindawi/DOAB -> direct
+//      URL; no identity -> null; bad handle -> null
+// No network, no production KV, no deploy. Exit 0 = all pass.
+
+import {
+  buildPrivateBookRecord,
+  mimeForPrivateFormat,
+  privateBookHasDownloadIdentity,
+  privateBookKey,
+  privateDownloadUrl,
+  recordPrivateBook,
+} from "./private-books.js";
+
+let pass = 0;
+let fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) {
+    pass++;
+    console.log(`  PASS ${name}`);
+  } else {
+    fail++;
+    console.log(`  FAIL ${name}${extra ? " — " + extra : ""}`);
+  }
+}
+
+function makeKv(initial = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    map,
+    async get(key) {
+      const v = map.get(key);
+      return v === undefined ? null : v;
+    },
+    async put(key, value) { map.set(key, String(value)); },
+    async delete(key) { map.delete(key); },
+  };
+}
+
+const PROXY_BASE = "https://proxy.example.test";
+const PROXY_KEY = "test_signing_key_0123456789abcdef";
+
+// --- 1. record keys ------------------------------------------------------
+{
+  check("1 tg key",
+    privateBookKey({ tgHandle: "KindleBooks", tgPost: "12345", format: "epub" })
+    === "tg:KindleBooks:12345:epub");
+  check("1 tg key: format is part of the key",
+    privateBookKey({ tgHandle: "KindleBooks", tgPost: "12345", format: "pdf" })
+    === "tg:KindleBooks:12345:pdf");
+  check("1 drive key",
+    privateBookKey({ driveId: "DRIVEFILEID1234567890", format: "pdf" })
+    === "drive:DRIVEFILEID1234567890:pdf");
+  check("1 hindawi key",
+    privateBookKey({ lib: "hindawi", id: "13028368", format: "epub" })
+    === "opds:hindawi:13028368:epub");
+  check("1 doab key is slugged, not the raw URL",
+    privateBookKey({ lib: "doab", id: "https://library.oapen.org/x.epub", format: "epub" })
+    === "opds:doab:https-library-oapen-org-x-epub:epub");
+  check("1 title fallback key",
+    privateBookKey({ title: "Multi Format Book", source: "خازندار", format: "epub" })
+    === "title:خازندار:multi-format-book:epub");
+
+  const tg = buildPrivateBookRecord({
+    title: "Dune 2021",
+    author: "Frank Herbert",
+    source: "Telegram",
+    kind: "tg",
+    ext: "epub",
+    url: "https://t.me/KindleBooks/12345",
+    fileName: "Dune_2021.epub",
+    tgHandle: "KindleBooks",
+    tgPostId: "12345",
+    format: "epub",
+  });
+  check("1 tg record: key + identity fields",
+    tg.key === "tg:KindleBooks:12345:epub"
+    && tg.tg_handle === "KindleBooks" && tg.tg_post === "12345"
+    && tg.format === "epub" && tg.file_name === "Dune_2021.epub");
+  check("1 tg record: added_at stamped", typeof tg.added_at === "string" && tg.added_at.length > 10);
+  check("1 record: empty title falls back to Book",
+    buildPrivateBookRecord({}).title === "Book");
+  check("1 mime map", mimeForPrivateFormat("pdf") === "application/pdf"
+    && mimeForPrivateFormat("EPUB") === "application/epub+zip"
+    && mimeForPrivateFormat("weird") === "application/octet-stream");
+  check("1 identity predicate",
+    privateBookHasDownloadIdentity({ tg_handle: "a", tg_post: "1" }) === true
+    && privateBookHasDownloadIdentity({ drive_id: "x" }) === true
+    && privateBookHasDownloadIdentity({ lib: "hindawi", id: "1" }) === true
+    && privateBookHasDownloadIdentity({ title: "x" }) === false);
+}
+
+// --- 2. idempotent record -------------------------------------------------
+{
+  const kv = makeKv();
+  const rec = buildPrivateBookRecord({
+    title: "Dune 2021", author: "Frank Herbert", source: "Telegram",
+    kind: "tg", ext: "epub", tgHandle: "KindleBooks", tgPostId: "12345", format: "epub",
+  });
+  check("2 first record: added", (await recordPrivateBook(kv, 111, rec)) === true);
+  check("2 same record again: skipped",
+    (await recordPrivateBook(kv, 111, rec)) === false);
+  const stored = JSON.parse(kv.map.get("priv:111"));
+  check("2 stored once", stored.length === 1 && stored[0].key === "tg:KindleBooks:12345:epub");
+  // A different format is a different emailed file: it adds.
+  const pdf = buildPrivateBookRecord({
+    title: "Dune 2021", author: "Frank Herbert", source: "Telegram",
+    kind: "tg", ext: "pdf", tgHandle: "KindleBooks", tgPostId: "12345", format: "pdf",
+  });
+  check("2 other format: added", (await recordPrivateBook(kv, 111, pdf)) === true);
+  check("2 stored twice now", JSON.parse(kv.map.get("priv:111")).length === 2);
+  // Legacy record without a key dedupes on title+author+source.
+  const kv2 = makeKv({
+    "priv:222": JSON.stringify([
+      { title: "Dune", author: "Frank Herbert", source: "Telegram", added_at: "2026-11-01T00:00:00Z" },
+    ]),
+  });
+  const dup = buildPrivateBookRecord({
+    title: "Dune", author: "Frank Herbert", source: "Telegram",
+    kind: "tg", ext: "epub", tgHandle: "KindleBooks", tgPostId: "999", format: "epub",
+  });
+  check("2 legacy title match: skipped",
+    (await recordPrivateBook(kv2, 222, dup)) === false);
+  // Corrupt existing JSON: recovered, not thrown, record lands.
+  const kv3 = makeKv({ "priv:333": "{not json" });
+  check("2 corrupt priv JSON: recovered + added",
+    (await recordPrivateBook(kv3, 333, rec)) === true
+    && JSON.parse(kv3.map.get("priv:333")).length === 1);
+  // Throwing KV: false, never throws.
+  const badKv = {
+    get: async () => null,
+    put: async () => { throw new Error("KV down"); },
+    delete: async () => {},
+  };
+  check("2 throwing KV: false, no throw",
+    (await recordPrivateBook(badKv, 444, rec)) === false);
+  check("2 missing kv/tgId/record: false",
+    (await recordPrivateBook(null, 111, rec)) === false
+    && (await recordPrivateBook(kv, 0, rec)) === false
+    && (await recordPrivateBook(kv, 111, null)) === false);
+}
+
+// --- 3. download links ----------------------------------------------------
+const envProxy = { RLIBOOK_KV: makeKv(), PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNING_KEY: PROXY_KEY };
+{
+  // Drive: direct uc link, unchanged behaviour.
+  const d = await privateDownloadUrl(envProxy, "fp", {
+    title: "نزهة الزمان", drive_id: "DRIVEFILEID1234567890", format: "pdf",
+  });
+  check("3 drive: uc link",
+    d !== null && d.href === "https://drive.google.com/uc?id=DRIVEFILEID1234567890&export=download"
+    && d.type === "application/pdf", d ? d.href : "null");
+  // Flagged Drive: no link (fail closed).
+  const envFlagDrive = {
+    RLIBOOK_KV: makeKv({ "flag:drive:DRIVEFILEID1234567890": "1" }),
+    PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNING_KEY: PROXY_KEY,
+  };
+  check("3 flagged drive: no link",
+    (await privateDownloadUrl(envFlagDrive, "fp", {
+      title: "x", drive_id: "DRIVEFILEID1234567890", format: "pdf",
+    })) === null);
+
+  // Telegram: signed proxy URL, v1 token shape.
+  const t = await privateDownloadUrl(envProxy, "fp", {
+    title: "Dune 2021", tg_handle: "KindleBooks", tg_post: "12345", format: "epub",
+  });
+  check("3 tg: signed proxy URL",
+    t !== null
+    && t.href.startsWith(PROXY_BASE + "/dl?h=kindlebooks&p=12345&f=epub&t=v1.")
+    && t.type === "application/epub+zip", t ? t.href : "null");
+  check("3 tg: token has three v1 segments",
+    t !== null && /^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(
+      new URL(t.href).searchParams.get("t") || ""),
+  );
+  // Flagged / hidden: no link.
+  const envFlag = {
+    RLIBOOK_KV: makeKv({ "flag:kindlebooks:12345": "1" }),
+    PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNING_KEY: PROXY_KEY,
+  };
+  check("3 flagged tg: no link",
+    (await privateDownloadUrl(envFlag, "fp", {
+      title: "x", tg_handle: "KindleBooks", tg_post: "12345", format: "epub",
+    })) === null);
+  const envHide = {
+    RLIBOOK_KV: makeKv({ "hidden:kindlebooks:12345": "1" }),
+    PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNING_KEY: PROXY_KEY,
+  };
+  check("3 hidden tg: no link",
+    (await privateDownloadUrl(envHide, "fp", {
+      title: "x", tg_handle: "KindleBooks", tg_post: "12345", format: "epub",
+    })) === null);
+  // Proxy unconfigured: no link (metadata still shows in the feed).
+  check("3 proxy unconfigured: no link",
+    (await privateDownloadUrl({ RLIBOOK_KV: makeKv() }, "fp", {
+      title: "x", tg_handle: "KindleBooks", tg_post: "12345", format: "epub",
+    })) === null);
+  // Bad handle / bad post: no link, no crash.
+  check("3 bad handle: no link",
+    (await privateDownloadUrl(envProxy, "fp", {
+      title: "x", tg_handle: "not a handle!", tg_post: "12345", format: "epub",
+    })) === null);
+  check("3 bad post: no link",
+    (await privateDownloadUrl(envProxy, "fp", {
+      title: "x", tg_handle: "KindleBooks", tg_post: "abc", format: "epub",
+    })) === null);
+
+  // OPDS: Hindawi / DOAB direct URLs.
+  const h = await privateDownloadUrl(envProxy, "fp", {
+    title: "كتاب هنداوي", lib: "hindawi", id: "13028368", format: "epub",
+  });
+  check("3 hindawi: direct URL",
+    h !== null && h.href === "https://www.hindawi.org/books/13028368.epub");
+  const o = await privateDownloadUrl(envProxy, "fp", {
+    title: "DOAB Book", lib: "doab", id: "https://library.oapen.org/x.epub", format: "epub",
+  });
+  check("3 doab: direct URL",
+    o !== null && o.href === "https://library.oapen.org/x.epub");
+  // No identity at all: no link.
+  check("3 no identity: no link",
+    (await privateDownloadUrl(envProxy, "fp", { title: "Old upload" })) === null);
+  check("3 null book: no link",
+    (await privateDownloadUrl(envProxy, "fp", null)) === null);
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

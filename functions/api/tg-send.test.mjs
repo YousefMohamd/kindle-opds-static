@@ -10,7 +10,7 @@
 //   1. happy path: POSTed to the bot, 200 success page; the bot call
 //      carries fp + handle + postId + format + title + size
 //   2. no fp -> informational page (200), no bot call
-//   3. flagged book -> 400, no bot call
+//   3. flagged book sends like any other (flag policy 2026-12-01)
 //   4. hidden book -> 400, no bot call
 //   5. bad format (exe) -> 400, no bot call
 //   6. OPDS lib -> 400, no bot call
@@ -163,8 +163,8 @@ console.log("tg-send endpoint tests:");
 {
   const kv = makeKv({ "flag:khazendar:12345": "1" });
   const { fetchImpl, calls } = makeFetch();
-  const { status } = await callEndpoint(makeEnv(kv), tgSendUrl(), fetchImpl);
-  check("3. flagged book -> 400, no bot call", status === 400 && calls.bot.length === 0, `status=${status}`);
+  const { status, text } = await callEndpoint(makeEnv(kv), tgSendUrl(), fetchImpl);
+  check("3. flagged book -> 200 success page, bot called", status === 200 && text.includes("تم الإرسال إلى تيليجرام") && calls.bot.length === 1, `status=${status} bot=${calls.bot.length}`);
 }
 
 {

@@ -8,19 +8,20 @@
 //      that token, with ttl 3600, and the token verifies for the
 //      book (via verifyReaderToken) but not for another book;
 //   2. a Telegram book mints the same shape;
-//   3. a flagged Telegram book -> 403, no token;
+//   3. a flagged Telegram book mints like any other (flag policy
+//      2026-12-01); a hidden book -> 403, no token.
 //   4. a bad book identity -> 400; no signing key -> 503;
 //      POST -> 405.
 //   5. personal books + renewal (2026-11-16): fp+t proves own
-//      (flag gate skipped, hide still wins); rtok renews a token
-//      for the same book — an own token renews as own, a library
-//      token goes through the flag/hide gates again.
-//   6. Drive flag denylist (WAVE 7 follow-up A2): a KV
-//      `flag:drive:<fileId>` key refuses the reader mint for
-//      lib=drive AND khazendar / sahwa / electronic (same file,
-//      same key); unflagged drive-kind books mint normally; a
-//      library rtok renewal after flagging is refused; Hindawi /
-//      DOAB are never flagged.
+//      (hide still wins); rtok renews a token for the same book —
+//      an own token renews as own, a library token goes through
+//      the hide gate again.
+//   6. Drive flag is badge-only (WAVE 7 follow-up A2): a KV
+//      `flag:drive:<fileId>` key no longer refuses the reader
+//      mint for lib=drive OR khazendar / sahwa / electronic
+//      (same file, same key); flagged drive-kind books mint
+//      normally; a library rtok renewal after flagging still
+//      renews; Hindawi / DOAB are never flagged.
 //   7. Drive visibility gate (WAVE 7 follow-up A4): a private
 //      Drive book gets a reader token only for its submitter
 //      (pending: + the owner) — 403 "private_library", no token;
@@ -138,11 +139,10 @@ console.log("3. Refusals:");
   const kv = makeKv({ "flag:kotobkhana:7559": "1" });
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY };
   const flagged = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" }, env);
-  check("3a flagged Telegram book -> 403, no token",
-    flagged.status === 403 && flagged.body && flagged.body.error === "flagged",
+  check("3a flagged Telegram book -> 200, token + /read url",
+    flagged.status === 200 && flagged.body && flagged.body.ok === true && !!flagged.body.token,
     "status " + flagged.status);
-  // Owner-hide (Workstream 2b): no reader token either; flag first
-  // when both keys are present.
+  // Owner-hide (Workstream 2b): no reader token either.
   const kvHidden = makeKv({ "hidden:kotobkhana:7559": "owner" });
   const envHidden = { RLIBOOK_KV: kvHidden, PROXY_SIGNING_KEY: KEY };
   const hidden = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" }, envHidden);
@@ -152,8 +152,8 @@ console.log("3. Refusals:");
   const kvBoth = makeKv({ "flag:kotobkhana:7559": "1", "hidden:kotobkhana:7559": "owner" });
   const envBoth = { RLIBOOK_KV: kvBoth, PROXY_SIGNING_KEY: KEY };
   const both = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" }, envBoth);
-  check("3g flagged + hidden -> 403 flagged (flag gate first)",
-    both.status === 403 && both.body && both.body.error === "flagged",
+  check("3g flagged + hidden -> 403 hidden (hidden is the only gate)",
+    both.status === 403 && both.body && both.body.error === "hidden",
     "status " + both.status);
   const bad = await call({ lib: "nope", id: "1234567890", f: "epub" }, ENV);
   check("3b bad lib -> 400", bad.status === 400 && bad.body && bad.body.error === "bad_lib",
@@ -167,23 +167,24 @@ console.log("3. Refusals:");
   check("3d POST -> 405", post.status === 405, "status " + post.status);
   const noKv = await call({ lib: "hindawi", id: "13028368", f: "epub" },
     { PROXY_SIGNING_KEY: KEY });
-  check("3e no KV binding -> still mints (flag check passes open)",
+  check("3e no KV binding -> still mints (hide check passes open)",
     noKv.status === 200 && noKv.body && noKv.body.ok === true,
     "status " + noKv.status);
 }
 
-// ================= 4. Drive flag denylist (WAVE 7 follow-up A2) ===
-// The reader mint shared the download mint's hole: a flagged Drive
-// book got a reader token while the website showed it with no
-// reader link. Same `flag:drive:<fileId>` key, same 403, covering
-// all drive-kind libs (the flag is on the file, not the library).
-console.log("4. Drive flag denylist:");
+// ================= 4. Drive flag is badge-only =====================
+// Flag policy 2026-12-01: a flagged Drive file gets a reader token
+// like any other — the `flag:drive:<fileId>` key covers all
+// drive-kind libs (the flag is on the file, not the library) but
+// it is a badge, not a gate.
+console.log("4. Drive flag is badge-only:");
 {
   const kv = makeKv({ "flag:drive:DRIVEFLAGFILE01": "1" });
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY };
   const flagged = await call({ lib: "drive", id: "DRIVEFLAGFILE01", f: "epub" }, env);
-  check("4a flagged Drive file -> 403 flagged, no token",
-    flagged.status === 403 && flagged.body && flagged.body.error === "flagged" && !flagged.body.token,
+  check("4a flagged Drive file -> 200, token + /read url",
+    flagged.status === 200 && flagged.body && flagged.body.ok === true && !!flagged.body.token
+    && typeof flagged.body.url === "string" && flagged.body.url.startsWith("/read?lib=drive&id=DRIVEFLAGFILE01"),
     "status " + flagged.status + " " + JSON.stringify(flagged.body));
   const ok = await call({ lib: "drive", id: "DRIVEOKFILE0009", f: "epub" }, env);
   check("4b unflagged Drive file -> 200, token + /read url",
@@ -192,8 +193,8 @@ console.log("4. Drive flag denylist:");
     "status " + ok.status);
   for (const lib of ["khazendar", "sahwa", "electronic"]) {
     const rr = await call({ lib, id: "DRIVEFLAGFILE01", f: "epub" }, env);
-    check(`4c flagged file via lib=${lib} -> 403 flagged (same key, same file)`,
-      rr.status === 403 && rr.body && rr.body.error === "flagged", "status " + rr.status);
+    check(`4c flagged file via lib=${lib} -> 200 (same key, same file, badge only)`,
+      rr.status === 200 && rr.body && rr.body.ok === true, "status " + rr.status);
   }
   // Hindawi / DOAB are never flagged: a flag:drive key whose id
   // happens to equal a Hindawi numeric id must not refuse it.
@@ -205,7 +206,8 @@ console.log("4. Drive flag denylist:");
 }
 {
   // Renewal after flagging: mint a library reader token for a
-  // Drive book, then flag the file — the same rtok must not renew.
+  // Drive book, then flag the file — the same rtok still renews
+  // (flag policy 2026-12-01: the flag is a badge, not a gate).
   const kv = makeKv();
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY };
   const first = await call({ lib: "drive", id: "DRIVEOKFILE0011", f: "epub" }, env);
@@ -214,8 +216,8 @@ console.log("4. Drive flag denylist:");
   kv.map.set("flag:drive:DRIVEOKFILE0011", "1");
   const afterFlag = await call({ lib: "drive", id: "DRIVEOKFILE0011", f: "epub",
     rtok: first.body.token }, env);
-  check("4e library rtok renewal after flagging -> 403 flagged",
-    afterFlag.status === 403 && afterFlag.body && afterFlag.body.error === "flagged",
+  check("4e library rtok renewal after flagging -> 200",
+    afterFlag.status === 200 && afterFlag.body && afterFlag.body.ok === true,
     "status " + afterFlag.status);
 }
 
@@ -236,9 +238,11 @@ console.log("5. Personal books + renewal:");
     own.body && own.body.token && (await readerTokenOwn(KEY, own.body.token)) === true);
   const wrong = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub",
     fp: "abc123", t: "Not Mine" }, env);
-  check("5c fp + wrong title on a flagged book -> 403 flagged",
-    wrong.status === 403 && wrong.body && wrong.body.error === "flagged",
+  check("5c fp + wrong title on a flagged book -> 200 library mint (claim alone is not proof of own)",
+    wrong.status === 200 && wrong.body && wrong.body.ok === true,
     "status " + wrong.status);
+  check("5c2 the library mint is NOT own",
+    wrong.body && (await readerTokenOwn(KEY, wrong.body.token)) === false);
 }
 {
   const kv = makeKv({
@@ -276,17 +280,19 @@ console.log("5. Personal books + renewal:");
       { kind: "tg", handle: "kotobkhana", postId: 7559, fmt: "epub" })) === true);
   check("5d3 renewed library token is NOT own",
     renewed.body && (await readerTokenOwn(KEY, renewed.body.token)) === false);
-  // Now flag the book: the same library rtok must not renew.
+  // Now flag the book: the same library rtok still renews
+  // (flag policy 2026-12-01).
   kv.map.set("flag:kotobkhana:7559", "1");
   const afterFlag = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub",
     rtok: oldTok }, env);
-  check("5f library rtok renewal after flagging -> 403 flagged",
-    afterFlag.status === 403 && afterFlag.body && afterFlag.body.error === "flagged",
+  check("5f library rtok renewal after flagging -> 200",
+    afterFlag.status === 200 && afterFlag.body && afterFlag.body.ok === true,
     "status " + afterFlag.status);
 }
 {
   // Own renewal: mint an own token on a flagged book, then renew
-  // it with rtok — the flag re-check is skipped for own tokens.
+  // it with rtok — there is no flag re-check at all (flag policy
+  // 2026-12-01).
   const kv = makeKv({
     "flag:kotobkhana:7559": "1",
     "fp:abc123": JSON.stringify({ tg_id: 777 }),
@@ -299,18 +305,20 @@ console.log("5. Personal books + renewal:");
     first.status === 200 && first.body && first.body.token, "status " + first.status);
   const renewed = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub",
     rtok: first.body.token }, env);
-  check("5e own rtok renewal on a flagged book -> 200 (no flag re-check)",
+  check("5e own rtok renewal on a flagged book -> 200",
     renewed.status === 200 && renewed.body && renewed.body.ok === true,
     "status " + renewed.status);
   check("5e2 renewed token is still own",
     renewed.body && (await readerTokenOwn(KEY, renewed.body.token)) === true);
-  // An rtok minted for ANOTHER book does not renew this one — the
-  // gates apply to the requested book as normal.
+  // An rtok minted for ANOTHER book does not renew this one as
+  // own — it mints as a plain library token instead (the flag
+  // never refuses — flag policy 2026-12-01).
   const other = await call({ lib: "tg", h: "otherlib", p: "1", f: "epub" }, env);
   const cross = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub",
     rtok: other.body.token }, env);
-  check("5g rtok from another book does not bypass the flag gate -> 403",
-    cross.status === 403 && cross.body && cross.body.error === "flagged",
+  check("5g rtok from another book -> 200 library mint, NOT own",
+    cross.status === 200 && cross.body && cross.body.ok === true
+    && (await readerTokenOwn(KEY, cross.body.token)) === false,
     "status " + cross.status);
 }
 

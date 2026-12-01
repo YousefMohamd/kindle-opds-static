@@ -12,25 +12,53 @@ What it does (user decision, 2026-11-22 — built, not just proposed):
   metadata is NEVER deleted from `books` — the endpoint shows it as
   «غير متاح» instead of serving a dead link. USER WORDING DECISION
   (2026-11-23): when the whole library is gone, the endpoint says
-  «تم حذف المكتبة دي من المالك» + «غير متاح».
+  «تم حذف المكتبة دي من المالك» + «غير متاح». The library-level flip
+  itself needs TWO consecutive confirmed failures (2026-12-01):
+  the first failure only stamps `unavailable_since`, the second
+  flips visibility to 'unavailable'; a folder that answers again
+  resets the streak, and a library that stays unavailable for 2
+  days flips to 'removed' (hide only, metadata kept).
 - Writes a JSON report + the SQL file, and prints the owner
   notification text (the workflow posts it to the run summary; the
   owner DM wiring is a later step).
 - The SQL file also carries library-level visibility flips, and the
   workflow imports it into D1: a dead folder -> its registry row
-  becomes 'unavailable' (books hidden everywhere, metadata kept);
-  a folder that is back after being 'unavailable' recovers to
-  'private' (fail closed — a public library needs a fresh owner
-  approve). A 'removed' library is never touched here.
+  becomes 'unavailable' after TWO consecutive confirmed failures
+  (first failure stamps unavailable_since, second flips), and a
+  library still 'unavailable' with unavailable_since older than
+  2 days becomes 'removed' (hide only). A folder that is back after
+  being 'unavailable' is NOT restored here — the submitter re-adds
+  it with /addchannel (user decision 2026-12-01). A 'removed'
+  library is never touched here.
 
 Schema (new tables, applied once with the SQL this script emits):
   CREATE TABLE IF NOT EXISTS drive_libraries (
     folder_id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '',
     added_by TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'active');
+    status TEXT NOT NULL DEFAULT 'active',
+    unavailable_since TEXT);
   CREATE TABLE IF NOT EXISTS drive_health (
     url TEXT PRIMARY KEY, available INTEGER NOT NULL,
     checked_at TEXT NOT NULL);
+
+Warning rules (user decision 2026-12-01):
+- TWO consecutive confirmed failures flip a library to
+  'unavailable': the first failure only stamps unavailable_since;
+  the flip fires on a later run whose marker predates it. One
+  failure never flips. The streak resets (marker cleared) the
+  moment the folder answers again.
+- NO automatic restore: a folder that comes back after flipping
+  stays 'unavailable' until its submitter re-adds it with
+  /addchannel (the sweep's to_restore flips it back to 'private').
+- HIDE after 2 days: a library still 'unavailable' with
+  unavailable_since older than 2 days flips to 'removed' (hide
+  only — metadata kept; the submitter re-adds it later).
+- D1-backed surfaces (search, /api/drive-libraries, /mylibraries,
+  the OPDS private section) hide the library the moment the flip
+  SQL lands. The STATIC surfaces (drive/index.xml, libraries.html)
+  regenerate only on the next publish-surfaces run, which is
+  marker-triggered — when a flip happens this script prints a
+  SURFACES-STALE notice in the run summary for the coordinator.
 
 Endpoint contract (for the website/bot, not implemented here): when
 serving a book with kind='drive', look up drive_health by url;
@@ -49,7 +77,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -61,7 +89,8 @@ SCHEMA_SQL = """\
 CREATE TABLE IF NOT EXISTS drive_libraries (
   folder_id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '',
   added_by TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'active');
+  status TEXT NOT NULL DEFAULT 'active',
+  unavailable_since TEXT);
 CREATE TABLE IF NOT EXISTS drive_health (
   url TEXT PRIMARY KEY, available INTEGER NOT NULL,
   checked_at TEXT NOT NULL);
@@ -131,7 +160,7 @@ def main() -> int:
     sql_lines = [SCHEMA_SQL.strip()]
     report: dict = {"checked_at": checked_at, "libraries": []}
     any_down = False
-    flipped: list = []  # folder_ids flipped to 'unavailable' this run
+    flipped: list = []  # folder_ids with a confirmed failure recorded this run
 
     for lib in registry.get("libraries", []):
         folder_id = lib["folder_id"]
@@ -147,40 +176,59 @@ def main() -> int:
         if not res["folder_ok"]:
             any_down = True
             lib_report["folder_error"] = res.get("folder_error", "")
-            # Library-level hide: flip the registry row to
-            # 'unavailable' so search/OPDS/libraries/mint all hide
-            # its books (the drive_health rows below hide individual
-            # files; the visibility flip hides the library). Guarded:
-            # a 'removed' library never comes back through here, and
-            # a missing row is a 0-row no-op. Metadata never deleted.
-            if vis in ("public", "private", "pending_public"):
-                sql_lines.append(
-                    f"UPDATE drive_libraries SET visibility='unavailable', "
-                    f"reviewed_at={sql_escape(checked_at)} "
-                    f"WHERE folder_id={sql_escape(folder_id)} "
-                    f"AND visibility IN ('public', 'private', 'pending_public');")
-                lib_report["visibility"] = "unavailable"
-                flipped.append(folder_id)
+            # Library-level hide — TWO consecutive confirmed failures
+            # (user decision 2026-12-01). First failure: stamp the
+            # marker only (no-op when already stamped). Second (or
+            # later) consecutive failure: the marker predates this
+            # run, so the flip fires. Both statements are D1-guarded
+            # on the live visibilities, so a stale registry JSON can
+            # only produce 0-row no-ops — a 'removed' row never
+            # flips, and one failure can never flip a library. A
+            # folder that failed at submit time already carries a
+            # marker (drive_sweep.unavailable_sql_for), so its next
+            # health failure is already the second confirmation.
+            sql_lines.append(
+                f"UPDATE drive_libraries SET unavailable_since={sql_escape(checked_at)} "
+                f"WHERE folder_id={sql_escape(folder_id)} "
+                f"AND visibility IN ('public', 'private', 'pending_public') "
+                f"AND unavailable_since IS NULL;")
+            sql_lines.append(
+                f"UPDATE drive_libraries SET visibility='unavailable', "
+                f"reviewed_at={sql_escape(checked_at)} "
+                f"WHERE folder_id={sql_escape(folder_id)} "
+                f"AND visibility IN ('public', 'private', 'pending_public') "
+                f"AND unavailable_since IS NOT NULL "
+                f"AND unavailable_since < {sql_escape(checked_at)};")
+            lib_report["visibility"] = (
+                "failure recorded — flips to 'unavailable' on the 2nd consecutive failure")
+            flipped.append(folder_id)
             # Whole library down: every indexed file is unavailable.
             for e in indexed:
                 sql_lines.append(
                     f"INSERT OR REPLACE INTO drive_health(url, available, checked_at) "
                     f"VALUES ({sql_escape(e['url'])}, 0, {sql_escape(checked_at)});")
         else:
-            # Recovery: the folder is back and was 'unavailable' —
-            # restore it as PRIVATE (fail closed: a library that was
-            # public needs a fresh owner approve; the monitor
-            # approve path still works from private). A 'removed'
-            # library is never touched here.
+            # The folder answers. NO automatic restore (user decision
+            # 2026-12-01): a library that flipped to 'unavailable'
+            # stays unavailable until its submitter re-adds it with
+            # /addchannel (the sweep's to_restore flips it back to
+            # 'private'). A live folder only resets the failure
+            # streak — clear unavailable_since so the next failure
+            # starts a fresh two-run count, and stop the 2-day hide
+            # clock (a folder that is back is not "still
+            # unavailable"). A 'removed' library is never touched
+            # here; its marker (if any) is cleared by the restore
+            # itself (drive_sweep.restore_sql_for).
+            sql_lines.append(
+                f"UPDATE drive_libraries SET unavailable_since=NULL "
+                f"WHERE folder_id={sql_escape(folder_id)} "
+                f"AND unavailable_since IS NOT NULL;")
             if vis == "unavailable":
-                sql_lines.append(
-                    f"UPDATE drive_libraries SET visibility='private', "
-                    f"reviewed_at={sql_escape(checked_at)} "
-                    f"WHERE folder_id={sql_escape(folder_id)} "
-                    f"AND visibility='unavailable';")
-                lib_report["visibility"] = "private (recovered)"
-                print(f"[RECOVERED] {lib.get('title') or folder_id}: "
-                      f"folder is back — restored as private, owner re-approves for public")
+                lib_report["visibility"] = (
+                    "unavailable (folder back — submitter re-adds via /addchannel)")
+                print(f"[BACK] {lib.get('title') or folder_id}: "
+                      f"folder is back but the library stays unavailable — "
+                      f"no automatic restore; the submitter re-adds it")
             for e in res["missing"]:
                 any_down = True
                 sql_lines.append(
@@ -196,6 +244,22 @@ def main() -> int:
               f"indexed={len(indexed)} live={res['live_count']} "
               f"missing={len(res['missing'])}")
 
+    # Hide after 2 days (user decision 2026-12-01): a library that
+    # is STILL 'unavailable' with unavailable_since older than 2
+    # days flips to 'removed' — hide only, metadata kept, and the
+    # submitter re-adds it later with /addchannel. One UPDATE for
+    # the whole run; a folder that came back already cleared its
+    # marker above, so it can never be hidden by this statement.
+    hide_cutoff = (datetime.now(timezone.utc) - timedelta(days=2)) \
+        .isoformat().replace("+00:00", "Z")
+    sql_lines.append(
+        f"UPDATE drive_libraries SET visibility='removed', "
+        f"reviewed_at={sql_escape(checked_at)} "
+        f"WHERE visibility='unavailable' "
+        f"AND unavailable_since IS NOT NULL "
+        f"AND unavailable_since <= {sql_escape(hide_cutoff)};")
+    report["hide_cutoff"] = hide_cutoff
+
     sql_file = out_dir / "drive-health.sql"
     sql_file.write_text("\n".join(sql_lines) + "\n", encoding="utf-8")
     report_file = out_dir / "drive-health-report.json"
@@ -203,11 +267,16 @@ def main() -> int:
                            encoding="utf-8")
     print(f"Wrote {sql_file} + {report_file}")
     if any_down:
-        flipped_txt = (f" مكتبات اتقلبت unavailable: {len(flipped)}."
+        flipped_txt = (f" مكتبات اتسجل فشل مؤكد: {len(flipped)} — القلب لـ unavailable "
+                       f"بيحصل عند الفشل المؤكد التاني المتتالي."
                        if flipped else "")
         print("OWNER NOTIFY: بعض كتب Drive بقت غير متاحة (لينك ميت/مشاركة اتلغت) — "
               f"التفاصيل في drive-health-report.json.{flipped_txt} "
               "الميتاداتا محفوظة، مفيش حاجة اتحذفت.")
+        print("SURFACES-STALE: a library may have flipped to 'unavailable' — "
+              "D1-backed surfaces hide it the moment this SQL lands, but the "
+              "STATIC surfaces (drive/index.xml, libraries.html) regenerate "
+              "only on the next publish-surfaces run (marker-triggered).")
         return 1
     print("All Drive libraries healthy.")
     return 0

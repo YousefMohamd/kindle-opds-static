@@ -38,6 +38,7 @@ function check(name, cond, extra = "") {
 const F_PUB = "1EFegWouzH4CXHzX2N-NfD18mJbtDLQAP";
 const F_PRIV = "PRIVFOLDER1234567890";
 const F_PEND = "PENDFOLDER1234567890";
+const F_UNAV = "UNAVFOLDER123456789";
 const MON_PASSWORD = "monitor-test-password";
 const MON_HASH = createHash("sha256").update(MON_PASSWORD).digest("hex");
 
@@ -56,13 +57,15 @@ function buildDb() {
       status TEXT NOT NULL DEFAULT 'active',
       submitter_tg_id INTEGER,
       visibility TEXT NOT NULL DEFAULT 'public',
-      requested_at TEXT, reviewed_at TEXT);
+      requested_at TEXT, reviewed_at TEXT, unavailable_since TEXT);
     CREATE TABLE drive_health (
       file_id TEXT PRIMARY KEY, available INTEGER NOT NULL DEFAULT 1);
-    INSERT INTO drive_libraries(folder_id, title, submitter_tg_id, visibility) VALUES
-      ('${F_PUB}', 'Oriental Music', NULL, 'public'),
-      ('${F_PRIV}', 'مكتبة خاصة', 111, 'private'),
-      ('${F_PEND}', 'مكتبة بانتظار', 111, 'pending_public');
+    INSERT INTO drive_libraries(folder_id, title, submitter_tg_id, visibility, unavailable_since) VALUES
+      ('${F_PUB}', 'Oriental Music', NULL, 'public', NULL),
+      ('${F_PRIV}', 'مكتبة خاصة', 111, 'private', NULL),
+      ('${F_PEND}', 'مكتبة بانتظار', 111, 'pending_public', NULL),
+      ('${F_UNAV}', 'مكتبة غير متاحة', 111, 'unavailable',
+        datetime('now', '-12 hours'));
     INSERT INTO books(id,title,author,source,kind,ext,size,date,url,filename) VALUES
       (1, 'نزهة الزمان', '', 'drive:${F_PUB}', 'drive', 'PDF', '', '2025-07-03', 'https://drive.google.com/file/d/F1/view', 'a.pdf'),
       (2, 'كتاب ميت', '', 'drive:${F_PUB}', 'drive', 'PDF', '', '2025-07-03', 'https://drive.google.com/file/d/F9/view', 'd.pdf'),
@@ -185,6 +188,9 @@ const authHeaders = (token) => ({ Cookie: "rlb_mon=" + token });
   check("4f pending before public", text.indexOf("مكتبة بانتظار") < text.indexOf("Oriental Music"));
   check("4g sample title shown", text.includes("نزهة الزمان"));
   check("4h unavailable count shown", text.includes("غير متاح") || text.includes("1 غير متاح"));
+  check("4h2 unavailable library shows since + 2-day countdown",
+    text.includes("مكتبة غير متاحة") && text.includes("غير متاحة منذ:")
+    && text.includes("تُخفى بعد: 2 يوم"), text.slice(text.indexOf("مكتبة غير متاحة"), text.indexOf("مكتبة غير متاحة") + 400));
   const { status: s2, text: t2 } = await call(e, "/libraries/monitor", "GET", null, authHeaders("deadbeef"));
   check("4i wrong cookie -> login form", s2 === 200 && !t2.includes("مكتبة بانتظار"), `status=${s2}`);
 }

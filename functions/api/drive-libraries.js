@@ -9,6 +9,14 @@
 //     -> same, plus the caller's OWN private / pending_public
 //        libraries (mine: true). A pending_public library is also
 //        listed for the owner (mine: false, visibility shown).
+//        An UNAVAILABLE library is listed ONLY to its own
+//        submitter (mine: true, with unavailable_since) — never to
+//        anyone else, never in the public list: the submitter must
+//        see their dead library (with a "currently unavailable"
+//        badge, a re-check and a remove action) instead of watching
+//        it vanish silently. A removed library is listed to nobody
+//        (the submitter re-adds it with /addchannel to see it
+//        again).
 //
 //   Cookie fallback (WAVE 7, A3, 2026-11-26): with no ?fp= in the
 //   URL, the rlb_fp cookie set by /api/identify is read server-side
@@ -105,7 +113,7 @@ export async function onRequest(context) {
   try {
     const res = await db
       .prepare(
-        "SELECT folder_id, title, added_by, added_at, status, submitter_tg_id, visibility"
+        "SELECT folder_id, title, added_by, added_at, status, submitter_tg_id, visibility, unavailable_since"
         + " FROM drive_libraries ORDER BY title",
       )
       .bind().all();
@@ -124,16 +132,25 @@ export async function onRequest(context) {
     const mine = !!(viewerTgId && submitter && viewerTgId === submitter);
     // Visibility gate (same rule as tg-search.js): public for
     // everyone; private/pending only for the submitter; pending also
-    // for the owner (who reviews it). Anything else is invisible —
-    // removed / unavailable / unknown NEVER list, not even to their
-    // own submitter: `mine` must not bypass the dead states (a
-    // removed library otherwise kept appearing in its submitter's
-    // own list while its books were hidden from search).
-    if (visibility !== "public" && visibility !== "private"
+    // for the owner (who reviews it). 'unavailable' is visible ONLY
+    // to its own submitter (mine) — the owner sees it on the
+    // monitor page instead. 'removed' / unknown NEVER list, not
+    // even to their own submitter: `mine` must not bypass the dead
+    // states (a removed library otherwise kept appearing in its
+    // submitter's own list while its books were hidden from search).
+    // 'unavailable' is the one exception: hiding it from the
+    // submitter was the silent disappearance (user decision
+    // 2026-12-01) — the submitter sees it WITH the badge, and the
+    // books stay hidden everywhere (tg-search.js hides unavailable
+    // books for everyone, including the submitter).
+    if (visibility === "unavailable") {
+      if (!mine) continue;
+    } else if (visibility !== "public" && visibility !== "private"
         && visibility !== "pending_public") {
       continue;
     }
-    if (visibility !== "public" && !mine && !(visibility === "pending_public" && isOwner)) {
+    if (visibility !== "public" && visibility !== "unavailable"
+        && !mine && !(visibility === "pending_public" && isOwner)) {
       continue;
     }
     const source = "drive:" + folderId;
@@ -159,6 +176,14 @@ export async function onRequest(context) {
       count,
       samples,
       mine,
+      // Only meaningful for an unavailable library (its own
+      // submitter): when the failure was first confirmed — the
+      // bot and the "my libraries" page count the 2 days to hiding
+      // from it. Null/absent otherwise (and on D1 rows created
+      // before the column existed).
+      unavailable_since: visibility === "unavailable"
+        ? (r.unavailable_since || null)
+        : null,
     });
   }
   return json({ ok: true, libraries, registry: true });

@@ -140,7 +140,7 @@ async function call(env, url, opts = {}) {
     && r.text.includes('data-action="reject"')
     && r.text.includes('data-rid="' + RID1 + '"'));
   check("2 flagged section: book + unflag/hide buttons",
-    r.text.includes("كتب معلَّمة 🚩 (1)")
+    r.text.includes("كتب معلَّمة (► / 🚩) (1)")
     && r.text.includes("flagchan/50")
     && r.text.includes('data-action="unflag"')
     && r.text.includes('data-action="hide"'));
@@ -151,6 +151,8 @@ async function call(env, url, opts = {}) {
   check("2 decisions log section present",
     r.text.includes("سجل القرارات")
     && r.text.includes("تعليم 🚩"));
+  check("2 flagged card: plain 🚩 badge — ledger source is a report (final scheme 2026-12-01)",
+    r.text.includes("🚩 كتاب مُبلَّغ عنه") && !r.text.includes("🚩R"));
   check("2 owner ?fp= visit sets the rlb_fp cookie",
     (r.setCookie || "").startsWith("rlb_fp=" + OWNER_FP));
   check("2 owner page is no-store",

@@ -146,7 +146,11 @@ export async function onRequest(context) {
   if (visibility === "removed") {
     return json({ ok: true, applied: true, already: true });
   }
-  if (visibility !== "public" && visibility !== "private" && visibility !== "pending_public") {
+  // 'unavailable' is removable too (user decision 2026-12-01):
+  // the submitter's "remove" button on a dead library must work
+  // from the fast path, not only via the sweep backstop.
+  if (visibility !== "public" && visibility !== "private"
+      && visibility !== "pending_public" && visibility !== "unavailable") {
     return json({ ok: true, applied: false, reason: "unexpected_visibility" });
   }
   const now = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -159,7 +163,7 @@ export async function onRequest(context) {
     const res = await db
       .prepare(
         "UPDATE drive_libraries SET visibility = 'removed', reviewed_at = ?" +
-          " WHERE folder_id = ? AND visibility IN ('public', 'private', 'pending_public')",
+          " WHERE folder_id = ? AND visibility IN ('public', 'private', 'pending_public', 'unavailable')",
       )
       .bind(now, folderId)
       .run();

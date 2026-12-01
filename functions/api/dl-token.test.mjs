@@ -14,8 +14,9 @@
 //   2. OPDS books (lib+id) are accepted; bad lib / bad id / bad
 //      format -> 400 with the right error;
 //   3. the legacy Telegram form (h+p, no lib) is unchanged;
-//   4. flag-denylist refusal: a KV `flag:` key present -> 403, and
-//      the refusal burns no mint quota;
+//   4. flag is badge-only (flag policy 2026-12-01): a KV `flag:`
+//      key present -> the book still mints normally (200, token +
+//      short link) and consumes quota like any other mint;
 //   5. mint caps: 6th mint from one IP in a day -> 429 (5/day for
 //      everyone — anonymous, per-IP and fingerprinted alike);
 //      a refused mint does not consume quota;
@@ -28,9 +29,9 @@
 //   8. Single-use short links (resolveAndConsumeShortLink):
 //   9. Personal books (2026-11-16): makeReaderToken own flag +
 //      readerTokenOwn; isPersonalBook (fp -> tg_id -> priv title
-//      match); mintTokenForBook own skips the flag gate + the mint
-//      caps but keeps the hidden check; /api/dl-token end-to-end
-//      with fp+t proving own.
+//      match); mintTokenForBook own skips the mint caps but keeps
+//      the hidden check; /api/dl-token end-to-end with fp+t
+//      proving own.
 //  10. Service-key exemption (E_LIMIT Option A, 2026-11-26): a
 //      request with the right `Authorization: Bearer
 //      <DL_TOKEN_SERVICE_KEY>` skips the per-IP counter (a second
@@ -38,14 +39,13 @@
 //      spent its 5) while the per-fingerprint cap still binds
 //      (6th mint for one fp -> 429 mint_cap_user); a wrong key or
 //      an unset secret falls through to the normal IP-counted
-//      path; flag/hidden gates still refuse service mints.
-//  11. Drive flag denylist (WAVE 7 follow-up A2): a KV
-//      `flag:drive:<fileId>` key refuses the mint for lib=drive
-//      AND for khazendar / sahwa / electronic (same file, same
-//      key — the flag is on the Drive file, not the library);
-//      unflagged drive-kind books mint normally; the refusal
-//      burns no quota; Hindawi / DOAB are never flagged; the
-//      service key does not bypass the drive flag gate.
+//      path; the hidden gate still refuses service mints.
+//  11. Drive flag is badge-only (flag policy 2026-12-01): a KV
+//      `flag:drive:<fileId>` key no longer refuses the mint for
+//      lib=drive OR for khazendar / sahwa / electronic (same file,
+//      same key — the flag is on the Drive file, not the library);
+//      flagged drive-kind books mint normally and consume quota;
+//      Hindawi / DOAB are never flagged.
 //  12. Drive visibility gate (WAVE 7 follow-up A4): a private
 //      Drive book mints only for its submitter (pending: + the
 //      owner) — 403 "private_library", no token, no quota burned;
@@ -297,26 +297,27 @@ console.log("3. Legacy Telegram form (h+p, no lib):");
     badPost.status === 400 && badPost.body.error === "bad_post_id", JSON.stringify(badPost.body));
 }
 
-// ================= 4. flag denylist ==================================
-console.log("4. Flag denylist:");
+// ================= 4. flag is badge-only ===========================
+// Flag policy 2026-12-01: a flagged book mints like any other book
+// (200, token + short link) and consumes quota like any other mint.
+console.log("4. Flag is badge-only:");
 {
   const kv = makeKv({ "flag:kotobkhana:7559": "1" });
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const r = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" }, env, "10.0.2.1");
-  check("4a flagged Telegram book -> 403 flagged",
-    r.status === 403 && r.body.error === "flagged", "status " + r.status);
-  check("4a flagged mint wrote no short link",
-    ![...kv.map.keys()].some((k) => k.startsWith("k:")), [...kv.map.keys()].join(","));
-  // The refusal burned no quota: the same IP mints a different,
-  // unflagged book straight after, and the anonymous budget is
-  // still whole (5 mints, not 4).
+  check("4a flagged Telegram book -> 200, token + short link",
+    r.status === 200 && r.body.ok === true && !!r.body.token
+    && typeof r.body.short === "string" && r.body.short.startsWith("/k/"),
+    "status " + r.status + " " + JSON.stringify(r.body));
+  // The flagged mint consumed one quota: the same IP gets 4 more
+  // anonymous mints, not 5 (cap 5/day).
   let okCount = 0;
   for (let i = 0; i < 5; i++) {
     const rr = await call({ lib: "tg", h: "kotobkhana", p: String(9000 + i), f: "epub" }, env, "10.0.2.1");
     if (rr.status === 200) okCount++;
   }
-  check("4b refused mint burned no quota (5 anonymous mints still succeed)",
-    okCount === 5, "ok=" + okCount);
+  check("4b flagged mint consumed quota like a normal mint (4 of 5 left)",
+    okCount === 4, "ok=" + okCount);
   const opds = await call({ lib: "hindawi", id: "13028368", f: "epub" }, env, "10.0.2.2");
   check("4c OPDS books are never flagged (PD/CC libraries)",
     opds.status === 200 && opds.body.ok === true, "status " + opds.status);
@@ -324,8 +325,7 @@ console.log("4. Flag denylist:");
 
 // ================= 4b. owner-hide denylist (Workstream 2b) =============
 // An owner /hide sets `hidden:` — never a user report (an approved
-// report sets `flag:` instead). The gate sits after the flag gate
-// and before any counter, like the flag gate.
+// report sets `flag:` instead). The gate sits before any counter.
 console.log("4b. Owner-hide denylist:");
 {
   const kv = makeKv({ "hidden:kotobkhana:7559": "owner" });
@@ -343,12 +343,13 @@ console.log("4b. Owner-hide denylist:");
   }
   check("4e refused hidden mint burned no quota (5 anonymous mints still succeed)",
     okCount === 5, "ok=" + okCount);
-  // Flag gate runs first: a book with both keys gets "flagged".
+  // A book with both keys gets "hidden": the flag never refuses
+  // a mint (flag policy 2026-12-01), the hidden gate does.
   const kvBoth = makeKv({ "flag:kotobkhana:7559": "1", "hidden:kotobkhana:7559": "owner" });
   const envBoth = { RLIBOOK_KV: kvBoth, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const rb = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" }, envBoth, "10.0.2.6");
-  check("4f flagged + hidden -> 403 flagged (flag gate first)",
-    rb.status === 403 && rb.body.error === "flagged", "status " + rb.status);
+  check("4f flagged + hidden -> 403 hidden (hidden is the only gate)",
+    rb.status === 403 && rb.body.error === "hidden", "status " + rb.status);
   // isHiddenBook unit checks (exported): present -> true, absent ->
   // false, no KV -> false, KV outage -> true (fail closed).
   check("4g isHiddenBook: key present -> true",
@@ -367,42 +368,41 @@ console.log("4b. Owner-hide denylist:");
     opds.status === 200 && opds.body.ok === true, "status " + opds.status);
 }
 
-// ================= 4c. Drive flag denylist (WAVE 7 follow-up A2) ===
-// The wave-7 one-liner unlocked lib=drive for minting but the flag
-// gate was Telegram-only: a flagged Drive book minted freely via a
-// direct /api/dl-token call. The gate is the same `flag:drive:<id>`
-// key send-to-kindle.js checks, and it covers ALL drive-kind libs
-// (drive, khazendar, sahwa, electronic) — the flag is on the Drive
-// file, not the library that listed it.
-console.log("4c. Drive flag denylist:");
+// ================= 4c. Drive flag is badge-only ====================
+// Flag policy 2026-12-01: a flagged Drive file mints like any
+// other — the `flag:drive:<id>` key (same key send-to-kindle.js
+// used to check) covers ALL drive-kind libs (drive, khazendar,
+// sahwa, electronic) — the flag is on the Drive file, not the
+// library that listed it — but it is a badge, not a gate.
+console.log("4c. Drive flag is badge-only:");
 {
   const kv = makeKv({ "flag:drive:DRIVEFLAGFILE01": "1" });
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const r = await call({ lib: "drive", id: "DRIVEFLAGFILE01", f: "epub" }, env, "10.0.2.8");
-  check("4c-a flagged Drive file -> 403 flagged, no token",
-    r.status === 403 && r.body.error === "flagged" && !r.body.token,
+  check("4c-a flagged Drive file -> 200, token + short link",
+    r.status === 200 && r.body.ok === true && !!r.body.token
+    && typeof r.body.short === "string" && r.body.short.startsWith("/k/"),
     "status " + r.status + " " + JSON.stringify(r.body));
-  check("4c-a flagged Drive mint wrote no short link",
-    ![...kv.map.keys()].some((k) => k.startsWith("k:")), [...kv.map.keys()].join(","));
-  // The refusal burned no quota: 5 anonymous mints still succeed.
+  // The flagged mint consumed one quota: 4 anonymous mints left.
   let okCount = 0;
   for (let i = 0; i < 5; i++) {
     const rr = await call({ lib: "drive", id: "DRIVEOKFILE000" + i, f: "epub" }, env, "10.0.2.8");
     if (rr.status === 200) okCount++;
   }
-  check("4c-b refused Drive mint burned no quota (5 anonymous mints still succeed)",
-    okCount === 5, "ok=" + okCount);
+  check("4c-b flagged Drive mint consumed quota like a normal mint (4 of 5 left)",
+    okCount === 4, "ok=" + okCount);
   // Unflagged Drive file mints normally.
   const ok = await call({ lib: "drive", id: "DRIVEOKFILE0009", f: "epub" }, env, "10.0.2.9");
   check("4c-c unflagged Drive file -> 200, token + short link",
     ok.status === 200 && ok.body.ok === true && !!ok.body.token
     && typeof ok.body.short === "string" && ok.body.short.startsWith("/k/"),
     "status " + ok.status);
-  // Same file, other drive-kind libs: the same key refuses them.
+  // Same file, other drive-kind libs: the same key, the same
+  // badge — every lib mints it normally.
   for (const lib of ["khazendar", "sahwa", "electronic"]) {
     const rr = await call({ lib, id: "DRIVEFLAGFILE01", f: "epub" }, env, "10.0.2.10");
-    check(`4c-d flagged file via lib=${lib} -> 403 flagged (same key, same file)`,
-      rr.status === 403 && rr.body.error === "flagged", "status " + rr.status);
+    check(`4c-d flagged file via lib=${lib} -> 200 (same key, same file, badge only)`,
+      rr.status === 200 && rr.body.ok === true, "status " + rr.status);
   }
   const okKhaz = await call({ lib: "khazendar", id: "DRIVEOKFILE0010", f: "epub" }, env, "10.0.2.10");
   check("4c-e unflagged khazendar file -> 200",
@@ -424,21 +424,24 @@ console.log("4c. Drive flag denylist:");
     (await isFlaggedDriveBook({}, "DRIVEFLAGFILE01")) === false);
   check("4c-g isFlaggedDriveBook: KV outage -> true (fail closed)",
     (await isFlaggedDriveBook({ RLIBOOK_KV: { get: async () => { throw new Error("down"); } } }, "DRIVEFLAGFILE01")) === true);
-  // Service-key mints are refused by the drive flag gate too.
+  // A flagged Drive file + service key mints normally (the
+  // service key skips only the per-IP counter; there is no flag
+  // gate any more).
   const envSvc = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY, DL_TOKEN_SERVICE_KEY: SVC_KEY };
   const svc = await call({ lib: "drive", id: "DRIVEFLAGFILE01", f: "epub", fp: "fp_svc_drive_1" }, envSvc, "10.0.2.12", svcAuth);
-  check("4c-h flagged Drive file + service key -> 403 flagged (gate untouched)",
-    svc.status === 403 && svc.body.error === "flagged", "status " + svc.status);
+  check("4c-h flagged Drive file + service key -> 200",
+    svc.status === 200 && svc.body.ok === true, "status " + svc.status);
   // Own-book rule, same as Telegram: a server-verified own file
-  // skips the flag gate (title-match caveat, documented in
-  // dl-token.js). Direct mintTokenForBook call: own=true mints.
+  // skips the mint caps (there is no flag gate to skip any more —
+  // flag policy 2026-12-01). Direct mintTokenForBook call:
+  // own=true mints.
   const driveBook = { kind: "opds", lib: "drive", id: "DRIVEFLAGFILE01", fmt: "epub" };
   const ownMint = await mintTokenForBook(env, driveBook, { ip: "10.0.2.13", fp: "abc123", own: true });
-  check("4c-i mintTokenForBook own + flagged Drive file -> ok (flag gate skipped, same as Telegram)",
+  check("4c-i mintTokenForBook own + flagged Drive file -> ok (no flag gate for anyone now)",
     ownMint.ok === true && !!ownMint.token, JSON.stringify(ownMint));
   const libMint = await mintTokenForBook(env, driveBook, { ip: "10.0.2.14", fp: "abc123" });
-  check("4c-i library mint of the same flagged Drive file -> 403 flagged",
-    libMint.ok === false && libMint.error === "flagged", JSON.stringify(libMint));
+  check("4c-i library mint of the same flagged Drive file -> 200",
+    libMint.ok === true && !!libMint.token, JSON.stringify(libMint));
 }
 
 // ================= 5. mint caps ======================================
@@ -649,14 +652,14 @@ console.log("9. Personal books (own flag + isPersonalBook):");
   });
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const ownMint = await mintTokenForBook(env, book, { ip: "10.9.0.1", fp: "abc123", own: true });
-  check("9k mintTokenForBook own + flagged book -> ok (flag gate skipped)",
+  check("9k mintTokenForBook own + flagged book -> ok (no flag gate for anyone now)",
     ownMint.ok === true && !!ownMint.token, JSON.stringify(ownMint));
   const counted = [...kv.map.keys()].some((k) => k.startsWith("dlt:"));
   check("9l own mint burns no quota (no dlt:* counter)",
     counted === false, [...kv.map.keys()].join(","));
   const libMint = await mintTokenForBook(env, book, { ip: "10.9.0.2", fp: "abc123" });
-  check("9m library mint of the same flagged book -> 403 flagged",
-    libMint.ok === false && libMint.error === "flagged", JSON.stringify(libMint));
+  check("9m library mint of the same flagged book -> 200 (badge only)",
+    libMint.ok === true && !!libMint.token, JSON.stringify(libMint));
 }
 {
   const book = { kind: "tg", handle: "kotobkhana", postId: 7559, fmt: "epub" };
@@ -672,8 +675,9 @@ console.log("9. Personal books (own flag + isPersonalBook):");
 }
 {
   // End-to-end through onRequest: fp+t proves the book is the
-  // caller's own upload, so a flagged book mints; a title that
-  // does not match the private feed does not.
+  // caller's own upload (cap exemption); a title that does not
+  // match the private feed mints as a normal library book instead
+  // (the flag never refuses — flag policy 2026-12-01).
   const kv = makeKv({
     "flag:kotobkhana:7559": "1",
     "fp:abc123": JSON.stringify({ tg_id: 777 }),
@@ -686,15 +690,15 @@ console.log("9. Personal books (own flag + isPersonalBook):");
     own.status === 200 && own.body && own.body.ok === true, "status " + own.status);
   const wrong = await call({ h: "kotobkhana", p: "7559", f: "epub", fp: "abc123", t: "Not Mine" },
     env, "10.9.1.2");
-  check("9o GET with fp + wrong title -> 403 flagged (claim alone is not proof)",
-    wrong.status === 403 && wrong.body && wrong.body.error === "flagged",
+  check("9o GET with fp + wrong title -> 200 library mint (claim alone is not proof of own)",
+    wrong.status === 200 && wrong.body && wrong.body.ok === true,
     "status " + wrong.status);
 }
 
 // ================= 10. Service-key exemption (E_LIMIT Option A) ======
 // A request with the right Bearer key skips the per-IP counter;
 // the per-fingerprint cap still binds; wrong key / unset secret
-// fall through to the normal path; flag + hidden gates still refuse.
+// fall through to the normal path; the hidden gate still refuses.
 console.log("10. Service-key exemption (E_LIMIT Option A):");
 {
   // timingSafeEqual units.
@@ -797,18 +801,20 @@ console.log("10. Service-key exemption (E_LIMIT Option A):");
     JSON.stringify(statuses));
 }
 {
-  // Flag + hidden gates still refuse service-key mints, and the
-  // refusal burns no quota (no svc count, no fp count).
+  // A flagged book + service key mints normally (no flag gate);
+  // the hidden gate still refuses service-key mints, and the
+  // refusal burns no quota (no new dlt:* counter from it).
   const kv = makeKv({ "flag:kotobkhana:7559": "1", "hidden:kotobkhana:7558": "owner" });
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY, DL_TOKEN_SERVICE_KEY: SVC_KEY };
   const flagged = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub", fp: "fp_svc_flag_1" }, env, "10.0.5.5", svcAuth);
-  check("10h flagged book + service key -> 403 flagged (gate untouched)",
-    flagged.status === 403 && flagged.body.error === "flagged", "status " + flagged.status);
+  check("10h flagged book + service key -> 200",
+    flagged.status === 200 && flagged.body.ok === true, "status " + flagged.status);
+  const dltBefore = [...kv.map.keys()].filter((k) => k.startsWith("dlt:")).sort().join(",");
   const hidden = await call({ lib: "tg", h: "kotobkhana", p: "7558", f: "epub", fp: "fp_svc_flag_1" }, env, "10.0.5.5", svcAuth);
   check("10h hidden book + service key -> 403 hidden (gate untouched)",
     hidden.status === 403 && hidden.body.error === "hidden", "status " + hidden.status);
-  check("10h refused service mints burned no quota (no dlt:* counter at all)",
-    ![...kv.map.keys()].some((k) => k.startsWith("dlt:")),
+  check("10h refused hidden service mint burned no quota (no new dlt:* counter)",
+    [...kv.map.keys()].filter((k) => k.startsWith("dlt:")).sort().join(",") === dltBefore,
     [...kv.map.keys()].join(","));
 }
 

@@ -20,9 +20,11 @@
 //   B. Combined mode (mocked tg-search ok): Telegram cards appear
 //      alongside OPDS cards, OPDS first, with the SAME send button
 //      (lib=tg, via the proxy fetch) and the source as TEXT under the
-//      book info (no t.me link anywhere). Flagged books get a 🚩
-//      flag, NO send button and NO reading, pointing at the bot.
-//      Invalid endpoint records are dropped, "N من total" heading.
+//      book info (no t.me link anywhere). Flagged books get a
+//      badge — ► system flag, plain 🚩 user-reported (final scheme
+//      2026-12-01 ~20:19) — and the SAME buttons as any other book
+//      (flag policy 2026-12-01). Invalid endpoint records are dropped,
+//      "N من total" heading.
 //   C. Degradation: every tg-search failure mode still returns
 //      HTTP 200 with the OPDS-only page (never a 500, never a
 //      broken page); an ok:true empty reply is distinguished from
@@ -78,12 +80,13 @@ const TG_OK_RESULTS = [
     kind: "channel",
     formats: ["PDF"],
     flagged: true,
-    get: null,
-    send: null,
+    // Flag policy 2026-12-01: a flagged book carries the same
+    // gated links as any other book (the "View in bot" deep link
+    // is retired — bot: null).
+    get: "/kindle/get?lib=tg&h=darkromancenovels&p=123&f=pdf&t=%D9%83%D8%AA%D8%A7%D8%A8%20%D9%85%D9%8F%D8%B9%D9%84%D9%8E%D9%91%D9%85%20%D8%AA%D8%AC%D8%B1%D9%8A%D8%A8%D9%8A",
+    send: "/api/send-to-kindle?lib=tg&h=darkromancenovels&p=123&f=pdf&t=%D9%83%D8%AA%D8%A7%D8%A8%20%D9%85%D9%8F%D8%B9%D9%84%D9%8E%D9%91%D9%85%20%D8%AA%D8%AC%D8%B1%D9%8A%D8%A8%D9%8A",
     read: null,
-    // "View in bot" deep link (Workstream 2b) — the bot shows 🚩 +
-    // the source link under the 3/day cap, never a download.
-    bot: "https://t.me/RliBook_bot?start=dl_darkromancenovels_123_any",
+    bot: null,
   },
   // Invalid records the page must drop, not render:
   { title: "Bad Link Book", author: "", source: "x", kind: "channel",
@@ -131,11 +134,29 @@ const TG_PDF_RESULTS = [
   },
 ];
 
+// User-reported flagged book (final badge scheme 2026-12-01 ~20:19:
+// plain 🚩, no letter).
+const TG_REPORTED_RESULTS = [
+  {
+    title: "كتاب مُبلَّغ عنه تجريبي",
+    author: "مؤلف تجريبي",
+    source: "kotobkhana",
+    kind: "channel",
+    formats: ["EPUB"],
+    flagged: true,
+    reported: true,
+    get: "/kindle/get?lib=tg&h=kotobkhana&p=9002&f=epub&t=x",
+    send: "/api/send-to-kindle?lib=tg&h=kotobkhana&p=9002&f=epub&t=x",
+    read: null,
+  },
+];
+
 // Drive-library results (WAVE 4, WS8): the /api/tg-search reply shape
 // for kind="drive" rows — library name from the registry, gated links
-// pre-built (send + read for EPUB, send only for PDF, nothing when
-// flagged), get always null (no /kindle/get page for Drive books),
-// bot null for a flagged Drive book (the bot has no dl_drive_ link).
+// pre-built (send + read for EPUB, send only for PDF — flagged books
+// carry the same links, flag policy 2026-12-01), get always null
+// (no /kindle/get page for Drive books), bot null (the bot has no
+// dl_drive_ link).
 const TG_DRIVE_RESULTS = [
   {
     title: "نزهة الزمان في تلحين محمد أفندي عثمان",
@@ -172,8 +193,8 @@ const TG_DRIVE_RESULTS = [
     formats: ["EPUB"],
     flagged: true,
     get: null,
-    send: null,
-    read: null,
+    send: "/api/send-to-kindle?lib=drive&id=DRIVEFILEFLAG123456&f=epub&t=%D9%83%D8%AA%D8%A7%D8%A8%20%D8%AF%D8%B1%D8%A7%D9%8A%D9%81%20%D9%85%D8%B9%D9%84%D9%85",
+    read: "/site/reader/?lib=drive&id=DRIVEFILEFLAG123456&f=epub&title=%D9%83%D8%AA%D8%A7%D8%A8%20%D8%AF%D8%B1%D8%A7%D9%8A%D9%81%20%D9%85%D8%B9%D9%84%D9%85",
     bot: null,
   },
 ];
@@ -222,6 +243,7 @@ globalThis.fetch = async (u) => {
     if (tgMode === "emptyFull") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 0, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: [] });
     if (tgMode === "okFull") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 42, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_OK_RESULTS });
     if (tgMode === "okPdf") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 1, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_PDF_RESULTS });
+    if (tgMode === "okReported") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 1, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_REPORTED_RESULTS });
     if (tgMode === "okDrive") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 3, limit: 10, offset: 0, coverage: { indexed: 422821, target: 422821, partial: false }, results: TG_DRIVE_RESULTS });
     if (tgMode === "okMeta") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 5, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_META_RESULTS });
     if (tgMode === "xss") {
@@ -231,10 +253,10 @@ globalThis.fetch = async (u) => {
       ] });
     }
     if (tgMode === "badbot") {
-      // Workstream 2b: a flagged record with a tampered bot link is
-      // dropped wholesale; a valid deep link passes through; a
-      // missing bot field is legitimate (bot: null, card falls back
-      // to the bot home link).
+      // Workstream 2b: a record with a tampered bot link is dropped
+      // wholesale; a valid deep link passes through; a missing bot
+      // field is legitimate (bot: null — the endpoint no longer
+      // sends a bot link at all, flag policy 2026-12-01).
       return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 3, limit: 10, offset: 0, results: [
         { title: "Good Bot Link", author: "a", source: "s", kind: "channel",
           formats: ["EPUB"], flagged: true, get: null, send: null, read: null,
@@ -405,9 +427,9 @@ tgMode = "ok";
     r.body.indexOf("أرسل لميل قارئي") !== -1
     && r.body.indexOf("أرسل لميل قارئي") < r.body.indexOf("أرسله لي في تيليجرام")
     && r.body.indexOf("أرسله لي في تيليجرام") < r.body.indexOf("اقرأ أونلاين"));
-  check("B6 tg-send button: the flagged card has none (🚩 + View in bot only)",
-    !r.body.includes("/api/tg-send?lib=tg&amp;h=darkromancenovels")
-    && !r.body.includes("/api/tg-send?lib=tg&h=darkromancenovels"));
+  check("B6 tg-send button: the flagged card has one too (flag policy 2026-12-01)",
+    r.body.includes("/api/tg-send?lib=tg&amp;h=darkromancenovels")
+    || r.body.includes("/api/tg-send?lib=tg&h=darkromancenovels"));
   const rNoFp = await getBook("Everyone in This Bank Is a Thief");
   check("B6 tg-send button: absent without a fingerprint (anonymous visitor)",
     !rNoFp.body.includes("/api/tg-send?"));
@@ -474,20 +496,30 @@ tgMode = "ok";
 }
 {
   const r = await getBook("Everyone in This Bank Is a Thief");
-  check("B3 flagged card: 🚩 flag shown, no 'تجاري' word (P1/P2 wording)",
-    r.body.includes("🚩") && !r.body.includes("تجاري"));
+  check("B3 flagged card: ► system flag shown on the format line, no 'تجاري' word (P1/P2 wording)",
+    r.body.includes("PDF · ►") && !r.body.includes("تجاري"));
   check("B3 flagged card: NO t.me link for the flagged book",
     !r.body.includes("https://t.me/darkromancenovels/123"));
-  check("B3 flagged card: points at the bot instead — ONE 'View in bot' button",
-    r.body.includes("View in bot")
-    && r.body.includes("https://t.me/RliBook_bot?start=dl_darkromancenovels_123_any"));
-  check("B3 flagged card: reason comes BEFORE the bot button",
-    r.body.indexOf("🚩 هذا الكتاب عليه علامة") !== -1
-    && r.body.indexOf("🚩 هذا الكتاب عليه علامة") < r.body.indexOf("View in bot"));
-  check("B3 flagged card: NO send button for the flagged book",
-    !r.body.includes("h=darkromancenovels"));
-  check("B3 flagged card: NO Read online button for the flagged book",
+  check("B3 flagged card: NO 'View in bot' button — normal email button instead (bot send_ deep link)",
+    !r.body.includes("View in bot")
+    && r.body.includes("https://t.me/RliBook_bot?start=send_darkromancenovels_123"));
+  check("B3 flagged card: Report button present (anchored on the flagged title)",
+    r.body.indexOf("كتاب مُعلَّم تجريبي") !== -1
+    && r.body.slice(r.body.indexOf("كتاب مُعلَّم تجريبي")).includes("الإبلاغ عن الكتاب"));
+  check("B3 flagged card: send button present for the flagged book",
+    r.body.includes("h=darkromancenovels"));
+  check("B3 featured card: ✪ shown for the 8.4/10 (12345 ratings) book",
+    r.body.includes("✪ كتاب مميز"));
+  check("B3 flagged card: no Read online button for the flagged PDF (EPUB only)",
     !r.body.includes("/site/reader/?lib=tg&amp;h=darkromancenovels"));
+}
+{
+  tgMode = "okReported";
+  const r = await getBook("كتاب مُبلَّغ عنه تجريبي");
+  check("B3b reported card: plain 🚩 (no letter) on the format line",
+    r.body.includes("EPUB · 🚩") && !r.body.includes("🚩R") && !r.body.includes("►"));
+  check("B3b reported card: same buttons as any other book",
+    r.body.includes("أرسل لميل قارئي"));
 }
 {
   const r = await getBook("Everyone in This Bank Is a Thief");
@@ -562,8 +594,8 @@ console.log("D. fetchTelegramResults unit:");
     && t.coverage.target === 323325 && t.coverage.partial === true,
     JSON.stringify(t.coverage));
   check("D2 flagged flag survives", t.results[1] && t.results[1].flagged === true);
-  check("D2 bot deep link survives passthrough",
-    t.results[1] && t.results[1].bot === "https://t.me/RliBook_bot?start=dl_darkromancenovels_123_any");
+  check("D2 flagged record carries bot: null (no deep link any more)",
+    t.results[1] && t.results[1].bot === null);
   check("D2 non-flagged result carries bot: null",
     t.results[0] && t.results[0].bot === null);
   check("D2 embedded cover survives passthrough",
@@ -583,11 +615,12 @@ console.log("D. fetchTelegramResults unit:");
   check("D2b valid bot link survives",
     t.results.some((r) => r.title === "Good Bot Link"
       && r.bot === "https://t.me/RliBook_bot?start=dl_testchannel_123_any"));
-  check("D2b missing bot field -> bot null (card falls back to bot home)",
+  check("D2b missing bot field -> bot null",
     t.results.some((r) => r.title === "No Bot Field" && r.bot === null));
   const r = await getBook("Good Bot Link");
-  check("D2b flagged card without a bot field still renders a View in bot button",
-    r.body.includes("View in bot") && r.body.includes("https://t.me/RliBook_bot"));
+  check("D2b card without a bot field: no 'View in bot', Report present, bot home via the cannot-send note",
+    !r.body.includes("View in bot") && r.body.includes("https://t.me/RliBook_bot")
+    && r.body.includes("الإبلاغ عن الكتاب"));
 }
 
 // ============ D3. Fingerprint threading (WAVE 7) ==================
@@ -1001,7 +1034,9 @@ tgMode = "throw";
           get: "/kindle/get?lib=tg&h=s&p=1&f=epub&t=Good%20Book",
           send: null, read: null },
         { title: "Flagged Book", author: "", source: "s", kind: "channel",
-          formats: ["EPUB"], flagged: true, get: null, send: null, read: null },
+          formats: ["EPUB"], flagged: true,
+          get: "/kindle/get?lib=tg&h=s&p=2&f=epub&t=Flagged%20Book",
+          send: null, read: null },
         { title: "Mobi Book", author: "", source: "s", kind: "channel",
           formats: ["MOBI"], flagged: false, get: null, send: null, read: null },
       ] });
@@ -1013,22 +1048,22 @@ tgMode = "throw";
   check("J4 get link passes through (lib=tg + handle + post + format + title)",
     good && good.get === "/kindle/get?lib=tg&h=s&p=1&f=epub&t=Good%20Book",
     good && good.get);
-  check("J4 flagged -> Get null",
-    t.results.find((r) => r.title === "Flagged Book").get === null);
+  check("J4 flagged -> Get passes through like any other (flag policy 2026-12-01)",
+    t.results.find((r) => r.title === "Flagged Book").get === "/kindle/get?lib=tg&h=s&p=2&f=epub&t=Flagged%20Book");
   check("J4 MOBI format -> Get null (delivery page cannot complete it)",
     t.results.find((r) => r.title === "Mobi Book").get === null);
   globalThis.fetch = saved;
 }
 {
-  // A flagged Telegram card gets NEITHER a Get button NOR an email
-  // link (the B3 checks cover the send button by handle absence;
-  // pin the Get button explicitly too).
+  // A flagged Telegram card gets a Get button AND an email link
+  // like any other book (flag policy 2026-12-01 — the B3 checks
+  // cover the send button; pin the Get button explicitly too).
   tgMode = "ok";
   const r = await getBook("Everyone in This Bank Is a Thief");
-  check("J5 flagged card: NO Get button for the flagged book",
-    !r.body.includes("/kindle/get?lib=tg&amp;h=darkromancenovels"));
-  check("J5 flagged card: NO email link for the flagged book",
-    !r.body.includes("/api/send-to-kindle?lib=tg&amp;h=darkromancenovels"));
+  check("J5 flagged card: Get button present for the flagged book",
+    r.body.includes("/kindle/get?lib=tg&amp;h=darkromancenovels"));
+  check("J5 flagged card: email button present for the flagged book (bot send_ deep link)",
+    r.body.includes("https://t.me/RliBook_bot?start=send_darkromancenovels_123"));
 }
 
 // ============ K. REGRESSION (1102): index pre-filter =============
@@ -1165,16 +1200,15 @@ console.log("M. E-reader download button gate (WS1b):");
   const ANDROID_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36";
 
   const kobo = await getBook("Everyone in This Bank Is a Thief", "", KOBO_UA);
-  check("M1 Kobo UA: Kobo button on the Telegram card, in the Download section ABOVE the row (banner quotes the label too, hence >= 2)",
+  check("M1 Kobo UA: Kobo button on the Telegram card, in the Download section ABOVE the row (banner quotes the label too, and the flagged card has a button now — hence >= 3)",
     kobo.status === 200
     && kobo.body.includes("نزّل الكتاب على جهاز Kobo")
-    && (kobo.body.match(/نزّل الكتاب على جهاز Kobo/g) || []).length >= 2
-    // lastIndexOf: the banner quotes the same label, so the button
-    // is the LAST occurrence; it sits in the Download section
-    // BEFORE the .actions row (2026-11-21 order) — before email
-    // AND before Read online.
-    && kobo.body.lastIndexOf("نزّل الكتاب على جهاز Kobo") < kobo.body.indexOf("أرسل لميل قارئي")
-    && kobo.body.lastIndexOf("نزّل الكتاب على جهاز Kobo") < kobo.body.indexOf("اقرأ أونلاين"),
+    && (kobo.body.match(/نزّل الكتاب على جهاز Kobo/g) || []).length >= 3
+    // The FIRST button sits in the Download section BEFORE the
+    // .actions row (2026-11-21 order) — before email AND before
+    // Read online.
+    && kobo.body.indexOf("نزّل الكتاب على جهاز Kobo") < kobo.body.indexOf("أرسل لميل قارئي")
+    && kobo.body.indexOf("نزّل الكتاب على جهاز Kobo") < kobo.body.indexOf("اقرأ أونلاين"),
     "status " + kobo.status);
   check("M1 Kobo UA: Telegram download note + footer download note present, no sendtokindle",
     kobo.body.includes("يجلب الملف من تيليجرام")
@@ -1225,10 +1259,10 @@ console.log("M. E-reader download button gate (WS1b):");
     !spoofed.body.includes("class=\"tg-only\""), "status " + spoofed.status);
   check("M1b Kobo UA: no tg-only button either (visible button only)",
     !kobo.body.includes("class=\"tg-only\""));
-  check("M7 Kobo UA: flagged Telegram card still gets NO download button (flag denylist beats the UA gate)",
+  check("M7 Kobo UA: flagged Telegram card gets a download button like any other (flag policy 2026-12-01)",
     kobo.body.includes("كتاب مُعلَّم تجريبي")
-    && !kobo.body.includes("/kindle/get?lib=tg&amp;h=darkromancenovels")
-    && !kobo.body.includes("/kindle/get?lib=tg&h=darkromancenovels"));
+    && (kobo.body.includes("/kindle/get?lib=tg&amp;h=darkromancenovels")
+    || kobo.body.includes("/kindle/get?lib=tg&h=darkromancenovels")));
   check("M8 ereaderDownloadLabel unit: kobo/pocketbook/generic/kindle/desktop",
     ereaderDownloadLabel("kobo") === "نزّل الكتاب على جهاز Kobo"
     && ereaderDownloadLabel("pocketbook") === "نزّل الكتاب على جهاز PocketBook"
@@ -1414,13 +1448,15 @@ console.log("P. Convert button under the email button (2026-11-18 rework):");
     && r.body.indexOf("أرسل لميل قارئي") < r.body.indexOf("حوّل إلى EPUB"));
   check("P4 PDF card: Convert is a plain GET link (no web_app, Kindle-safe)",
     r.body.includes('class="btn" href="/api/convert-book?lib=tg'));
-  // The default TG page (EPUB card + flagged PDF card): NO Convert
-  // button anywhere — EPUB is not convertible, flagged is never offered.
+  // The default TG page (EPUB card + flagged PDF card): the EPUB
+  // card has no Convert button (not convertible), but the flagged
+  // PDF card DOES (flag policy 2026-12-01 — same as any PDF).
   tgMode = "ok";
   const r2 = await getBook("Everyone in This Bank Is a Thief");
-  check("P5 EPUB + flagged cards: no Convert button anywhere",
-    r2.status === 200 && !r2.body.includes("/api/convert-book")
-    && !r2.body.includes("حوّل إلى EPUB"));
+  check("P5 flagged PDF card: Convert button present, carrying the flagged identity",
+    r2.status === 200 && r2.body.includes("/api/convert-book")
+    && r2.body.includes("حوّل إلى EPUB")
+    && r2.body.includes("h=darkromancenovels") && r2.body.includes("f=pdf"));
 }
 
 console.log("Q. Horizontal action row (2026-11-18):");
@@ -1463,17 +1499,18 @@ console.log("Q. Horizontal action row (2026-11-18):");
     ow.includes("تنزيل الكتاب:") && ow.includes("احصل على الكتاب على جهازك")
     && ow.includes("/kindle/get?lib=tg") && ow.includes("بدون إيميل")
     && owEnd < rowStart);
-  // Flagged card: the single "View in bot" button is in a row too,
-  // and still the ONLY button on the card. (Anchor on the flag note.)
+  // Flagged card: the normal buttons in ONE .actions row — email
+  // first, Convert next (PDF), no "View in bot" any more (flag
+  // policy 2026-12-01). (Anchor on the flagged title.)
   tgMode = "ok";
   const r2 = await getBook("Everyone in This Bank Is a Thief");
-  const flagNote = r2.body.indexOf("🚩 هذا الكتاب عليه علامة");
-  const fStart = r2.body.indexOf('<div class="actions">', flagNote);
+  const flagTitle = r2.body.indexOf("كتاب مُعلَّم تجريبي");
+  const fStart = r2.body.indexOf('<div class="actions">', flagTitle);
   const fEnd = r2.body.indexOf("</div>", fStart);
   const fRow = fStart !== -1 && fEnd !== -1 ? r2.body.slice(fStart, fEnd) : "";
-  check("Q7 flagged card: 'View in bot' in its own .actions row, no other button",
-    fRow.includes("View in bot") && !fRow.includes("أرسل لميل قارئي")
-    && !fRow.includes("اقرأ أونلاين"));
+  check("Q7 flagged card: email + Convert in its own .actions row, no 'View in bot'",
+    fRow.includes("أرسل لميل قارئي") && fRow.includes("حوّل إلى EPUB")
+    && !fRow.includes("View in bot"));
   // OPDS card (Kobo UA, so a download button renders): email +
   // reader in ONE row, email first; the download button sits in a
   // visible Download section directly ABOVE the row (2026-11-21
@@ -1539,13 +1576,13 @@ console.log("R. Report button LAST (2026-11-21) — wired to the existing bot re
     && r3.body.lastIndexOf("نزّل الكتاب على جهاز Kobo") < r3.body.indexOf("أرسل لميل قارئي")
     && r3.body.indexOf("أرسل لميل قارئي") < r3.body.indexOf("اقرأ أونلاين")
     && r3.body.indexOf("اقرأ أونلاين") < r3.body.indexOf("الإبلاغ عن الكتاب"));
-  // Flagged card: NO Report button — already flagged, its only
-  // button stays "View in bot" (slice from the flag note onward).
+  // Flagged card: Report button present like any other card
+  // (flag policy 2026-12-01 — slice from the flagged title onward).
   tgMode = "ok";
   const r2 = await getBook("Everyone in This Bank Is a Thief");
-  const flagNote = r2.body.indexOf("🚩 هذا الكتاب عليه علامة");
-  check("R7 flagged card: no Report button (🚩 + View in bot only)",
-    flagNote !== -1 && !r2.body.slice(flagNote).includes("الإبلاغ عن الكتاب"));
+  const flagTitle = r2.body.indexOf("كتاب مُعلَّم تجريبي");
+  check("R7 flagged card: Report button present",
+    flagTitle !== -1 && r2.body.slice(flagTitle).includes("الإبلاغ عن الكتاب"));
   check("R8 whole page: no 'تجاري' word in any report row",
     !r.body.includes("تجاري") && !r3.body.includes("تجاري"));
 }
@@ -1627,13 +1664,13 @@ const DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
     && r.body.includes("احصل على الكتاب على جهازك")
     && r.body.includes("/kindle/get?lib=tg")
     && r.body.indexOf("احصل على الكتاب على جهازك") < r.body.indexOf("أرسل لميل قارئي"), "status " + r.status);
-  check("T2 TG card + Telegram UA: exactly one /kindle/get link, ZERO tg-only (flagged card gets none)",
-    tgOnlyGetLinks(r.body).all === 1 && tgOnlyGetLinks(r.body).tgOnly === 0);
+  check("T2 TG card + Telegram UA: two /kindle/get links, ZERO tg-only (flagged card gets one too)",
+    tgOnlyGetLinks(r.body).all === 2 && tgOnlyGetLinks(r.body).tgOnly === 0);
   check("T2 TG card + Telegram UA: telegram download note shown (file fetched from Telegram, 10 min / 5 per day)",
     r.body.includes("يجلب الملف من تيليجرام"));
-  check("T2 TG card + Telegram UA: email + tg-send + Read online still present, flagged card still View-in-bot only",
+  check("T2 TG card + Telegram UA: email + tg-send + Read online still present, NO 'View in bot' anywhere",
     r.body.includes("أرسل لميل قارئي") && r.body.includes("أرسله لي في تيليجرام")
-    && r.body.includes("اقرأ أونلاين") && r.body.includes("View in bot"));
+    && r.body.includes("اقرأ أونلاين") && !r.body.includes("View in bot"));
 }
 {
   tgMode = "ok";
@@ -1675,11 +1712,9 @@ tgMode = "okDrive";
   check("J4 drive PDF: send button present, NO Read online button (EPUB only)",
     r.body.includes("id=1I7rOn96NuAgIUQBdCjmGcZnM3BCwH6uX")
     && !r.body.includes("/site/reader/?lib=drive&amp;id=1I7rOn96NuAgIUQBdCjmGcZnM3BCwH6uX"));
-  check("J5 flagged drive book: no send, no reader, flag note + bot home link (no dl_ deep link)",
-    r.body.includes("هذا الكتاب عليه علامة")
-    && !r.body.includes("id=DRIVEFILEFLAG123456")
-    && r.body.includes("https://t.me/RliBook_bot")
-    && !r.body.includes("start=dl_drive_"),
+  check("J5 flagged drive book: send + reader present like any other drive EPUB",
+    r.body.includes("id=DRIVEFILEFLAG123456")
+    && r.body.includes("/site/reader/?lib=drive&amp;id=DRIVEFILEFLAG123456"),
     "status " + r.status);
   check("J6 drive cards count as 3 results",
     r.body.includes("وجدنا 3 نتيجة لـ"));

@@ -229,3 +229,33 @@ numbers above. The stale first log was discarded, not kept.
   run, resume after a 429, verdict cache, deterministic enumeration.
 - `telegram/flag-list.jsonl` — the flag output (see above).
 - `docs/flag-scan.md` — this file.
+
+## Badge scheme — final (user decision 2026-12-01 ~20:19)
+
+Supersedes any older wording in this doc about what a flag looks like
+or blocks (flag policy 2026-12-01: a flag is a badge only — flagged
+books stay fully available everywhere; nothing is blocked).
+
+- ► (U+25BA) = system / moderation flag (flag scan, owner, or any
+  non-report source). Replaces the old 🚩F rendering everywhere.
+- 🚩 (plain flag, NO letter) = user-reported flag — the flag came from
+  an approved user report (ledger source `report:<rid>`; `reported`
+  in the `flags:all` blob). 🚩R is dropped.
+- ✪ (U+272A) = featured / recommended book. Criteria (defined by Muse
+  per the user's delegation): external rating >= 8.0/10 with >= 10
+  ratings (Google Books first, Open Library fallback, via
+  `/api/ratings`); when a reader-review store lands, ALSO reader
+  average >= 4.0/5 with >= 3 reader reviews. Either leg qualifies.
+  The badge is recomputed from live rating data at each render and is
+  lost as soon as the rating drops below the threshold — no manual
+  featured list. ✪ never overrides a flag: a flagged book that meets
+  the rating rule carries both badges.
+
+Where each badge renders: bot search results (`formatBookLines`),
+website book page (`functions/book.js`, Telegram cards only — OPDS
+cards get no enrichment, so no ✪), homepage search (`index.html`),
+newest-books page (`functions/new.js`), admin reports
+(`functions/admin/reports.js`, per-card badge from the ledger).
+Static search carries no flag/rating data in its index shards, so no
+badge renders there; the OPDS feeds exclude flagged books entirely,
+so no flag badge renders there either.
