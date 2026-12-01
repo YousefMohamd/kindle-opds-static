@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-01",
-  "generated_at": "2026-12-01T06:54:21.366897+00:00",
+  "generated_at": "2026-12-01T07:03:59.613115+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 36,
+      "entries": 37,
       "detail": ""
     },
     {
@@ -577,6 +577,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "Daily Tribune",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-12-01",
+      "url": "https://t.me/Arabic_News_Papers/135551",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135551,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "Gulf Daily News",
       "country": "XX",
       "country_name": "غير محدد",
@@ -786,7 +799,7 @@
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 12
+      "count": 13
     }
   ],
   "empty": false,
@@ -797,6 +810,7 @@
     "الوطن",
     "الكأس",
     "البلاد",
+    "Daily Tribune",
     "Gulf Daily News",
     "عرب تايمز",
     "كويت تايمز",
