@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-11-30T12:57:10.561308+00:00 — **Status:** ok — **Mode:** backfill — **Duration:** 3m 15s
+**Date:** 2026-12-01T00:43:36.591921+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 1s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
-**Note:** Backfill: one block of 3000 posts per channel below the oldest indexed post; a channel is complete when a block reaches post 1 or returns fewer than 3000 posts.
+**Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 51 of 51 walkable** — **1164712 posts, 609316 book files** (414351 distinct books)
+- **Channels with data: 51 of 51 walkable** — **1165095 posts, 609692 book files** (414639 distinct books)
 - **Channels with 0 book files: 8** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,198 +17,63 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| [KindleBooksRepository](https://t.me/KindleBooksRepository) | 0 | 0 | backfill — complete |
-| [alnoorlib](https://t.me/alnoorlib) | 0 | 0 | backfill — complete |
-| [daownbook](https://t.me/daownbook) | 0 | 0 | backfill — complete |
-| [hazem_massaod_kindle_books](https://t.me/hazem_massaod_kindle_books) | 0 | 0 | backfill — complete |
-| [kindlbook](https://t.me/kindlbook) | 0 | 0 | backfill — complete |
-| [Kindle2](https://t.me/Kindle2) | 0 | 0 | backfill — complete |
-| [darkromancenovels](https://t.me/darkromancenovels) | 4 | 0 | backfill — complete |
-| [thedevilshours](https://t.me/thedevilshours) | 4 | 0 | backfill — complete |
-| [TheEbookStop](https://t.me/TheEbookStop) | 0 | 0 | backfill — complete |
-| [ekraly](https://t.me/ekraly) | 1 | 0 | backfill — complete |
-| [L_alnader8](https://t.me/L_alnader8) | 1 | 0 | backfill — complete |
-| [osratouna1](https://t.me/osratouna1) | 6 | 0 | backfill — complete |
-| [rwaiaty4](https://t.me/rwaiaty4) | 0 | 0 | backfill — complete |
-| [AAT2024F](https://t.me/AAT2024F) | 0 | 0 | backfill — complete |
-| [mamachegucoloringforkids](https://t.me/mamachegucoloringforkids) | 0 | 0 | backfill — complete |
-| [eatae](https://t.me/eatae) | 0 | 0 | backfill — complete |
-| [altfwok](https://t.me/altfwok) | 19 | 0 | backfill — complete |
-| [ancientegyptianmagazines](https://t.me/ancientegyptianmagazines) | 0 | 0 | backfill — complete |
-| [alm_elmaref](https://t.me/alm_elmaref) | 0 | 0 | backfill — complete |
-| [arabicbooks](https://t.me/arabicbooks) | 0 | 0 | backfill — complete |
-| [book_juice](https://t.me/book_juice) | 0 | 0 | backfill — complete |
-| [book_lovers_s](https://t.me/book_lovers_s) | 0 | 0 | backfill — complete |
-| [books_p](https://t.me/books_p) | 4 | 0 | backfill — complete |
-| [HAYA_NAQRA](https://t.me/HAYA_NAQRA) | 1 | 0 | backfill — complete |
-| [maktabahzahra](https://t.me/maktabahzahra) | 0 | 0 | backfill — complete |
-| [n_bhs2](https://t.me/n_bhs2) | 0 | 0 | backfill — complete |
-| [nourbook](https://t.me/nourbook) | 0 | 0 | backfill — complete |
-| [roayati](https://t.me/roayati) | 2 | 0 | backfill — complete |
-| [sharkelmoreeg](https://t.me/sharkelmoreeg) | 0 | 0 | backfill — complete |
-| [Sumarians](https://t.me/Sumarians) | 0 | 0 | backfill — complete |
-| [twinkling4](https://t.me/twinkling4) | 6 | 2 | backfill — complete |
-| [your_books](https://t.me/your_books) | 0 | 0 | backfill — complete |
-| [ahmedsalem81](https://t.me/ahmedsalem81) | 1 | 0 | backfill — complete |
-| [ktbibnalqaim](https://t.me/ktbibnalqaim) | 0 | 0 | backfill — complete |
-| [qurany_is_life](https://t.me/qurany_is_life) | 0 | 0 | backfill — complete |
-| [jad32](https://t.me/jad32) | 0 | 0 | backfill — complete |
-| [Merciful111Fate](https://t.me/Merciful111Fate) | 0 | 0 | backfill — complete |
-| [boook1023](https://t.me/boook1023) | 0 | 0 | backfill — complete |
-| [Goldenshamelaepub](https://t.me/Goldenshamelaepub) | 1 | 0 | backfill — complete |
-| [kindlearabicbook](https://t.me/kindlearabicbook) | 0 | 0 | backfill — complete |
-| [Ouloalelm](https://t.me/Ouloalelm) | 0 | 0 | backfill — complete |
-| [Course_reserve](https://t.me/Course_reserve) | 0 | 0 | backfill — complete |
-| [zamerican0english](https://t.me/zamerican0english) | 0 | 0 | backfill — complete |
-
-## Backfill status
-
-Each backfill run walks one block (3000 posts by default) below the oldest indexed post of every not-yet-complete channel, newest first. A channel is complete when a block reaches post 1 or returns fewer than the block size (the preview is exhausted). Once every channel is complete, backfill runs only check for new posts — the same as `--new-only` — and the workflow can be switched to it.
-
-- [KindleBooksRepository](https://t.me/KindleBooksRepository) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [alnoorlib](https://t.me/alnoorlib) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [daownbook](https://t.me/daownbook) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [hazem_massaod_kindle_books](https://t.me/hazem_massaod_kindle_books) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [kindlbook](https://t.me/kindlbook) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [Kindle2](https://t.me/Kindle2) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [darkromancenovels](https://t.me/darkromancenovels) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [thedevilshours](https://t.me/thedevilshours) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [TheEbookStop](https://t.me/TheEbookStop) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [ekraly](https://t.me/ekraly) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [L_alnader8](https://t.me/L_alnader8) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [osratouna1](https://t.me/osratouna1) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [rwaiaty4](https://t.me/rwaiaty4) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [AAT2024F](https://t.me/AAT2024F) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [mamachegucoloringforkids](https://t.me/mamachegucoloringforkids) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [eatae](https://t.me/eatae) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [altfwok](https://t.me/altfwok) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [ancientegyptianmagazines](https://t.me/ancientegyptianmagazines) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [alm_elmaref](https://t.me/alm_elmaref) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [arabicbooks](https://t.me/arabicbooks) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [book_juice](https://t.me/book_juice) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [book_lovers_s](https://t.me/book_lovers_s) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [books_p](https://t.me/books_p) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [HAYA_NAQRA](https://t.me/HAYA_NAQRA) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [maktabahzahra](https://t.me/maktabahzahra) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [n_bhs2](https://t.me/n_bhs2) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [nourbook](https://t.me/nourbook) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [roayati](https://t.me/roayati) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [sharkelmoreeg](https://t.me/sharkelmoreeg) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [Sumarians](https://t.me/Sumarians) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [twinkling4](https://t.me/twinkling4) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [your_books](https://t.me/your_books) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [ahmedsalem81](https://t.me/ahmedsalem81) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [ktbibnalqaim](https://t.me/ktbibnalqaim) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [qurany_is_life](https://t.me/qurany_is_life) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [jad32](https://t.me/jad32) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [Merciful111Fate](https://t.me/Merciful111Fate) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [boook1023](https://t.me/boook1023) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [Goldenshamelaepub](https://t.me/Goldenshamelaepub) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [kindlearabicbook](https://t.me/kindlearabicbook) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [Ouloalelm](https://t.me/Ouloalelm) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [Course_reserve](https://t.me/Course_reserve) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-- [zamerican0english](https://t.me/zamerican0english) — block: 0 posts, oldest reached 1, complete
-  Backfill block: 0 posts; oldest reached 1. Complete — reached the first post or the preview is exhausted.
-
-Complete this run: 43 of 43 channels touched.
+| book100100 (group) | 0 | 0 | export |
 
 ## Indexed channels (51)
 
 | Channel | Posts | Book files | Scope |
 |---|---|---|---|
-| [AAT2024F](https://t.me/AAT2024F) | 11 | 0 | backfill |
-| [ahmedsalem81](https://t.me/ahmedsalem81) | 3434 | 245 | backfill |
-| [alm_elmaref](https://t.me/alm_elmaref) | 5489 | 3052 | backfill |
-| [alnoorlib](https://t.me/alnoorlib) | 211 | 47 | backfill |
-| [altfwok](https://t.me/altfwok) | 17374 | 1002 | backfill |
-| [ancientegyptianmagazines](https://t.me/ancientegyptianmagazines) | 1469 | 14 | backfill |
-| [arabicbooks](https://t.me/arabicbooks) | 4775 | 694 | backfill |
+| [AAT2024F](https://t.me/AAT2024F) | 11 | 0 | — |
+| [ahmedsalem81](https://t.me/ahmedsalem81) | 3434 | 245 | — |
+| [alm_elmaref](https://t.me/alm_elmaref) | 5489 | 3052 | — |
+| [alnoorlib](https://t.me/alnoorlib) | 211 | 47 | — |
+| [altfwok](https://t.me/altfwok) | 17374 | 1002 | — |
+| [ancientegyptianmagazines](https://t.me/ancientegyptianmagazines) | 1469 | 14 | — |
+| [arabicbooks](https://t.me/arabicbooks) | 4775 | 694 | — |
 | [arabicEread](https://t.me/arabicEread) | 3 | 0 | — |
-| [book_juice](https://t.me/book_juice) | 4818 | 226 | backfill |
-| [book_lovers_s](https://t.me/book_lovers_s) | 10826 | 9217 | backfill |
+| [book_juice](https://t.me/book_juice) | 4818 | 226 | — |
+| [book_lovers_s](https://t.me/book_lovers_s) | 10826 | 9217 | — |
 | [Bookkn](https://t.me/Bookkn) | 5 | 0 | — |
-| [books_p](https://t.me/books_p) | 8254 | 1201 | backfill |
+| [books_p](https://t.me/books_p) | 8254 | 1201 | — |
 | [booksguy](https://t.me/booksguy) | 2 | 0 | — |
-| [boook1023](https://t.me/boook1023) | 19345 | 4 | backfill |
-| [Course_reserve](https://t.me/Course_reserve) | 178 | 68 | backfill |
-| [daownbook](https://t.me/daownbook) | 3679 | 1794 | backfill |
-| [darkromancenovels](https://t.me/darkromancenovels) | 5219 | 1101 | backfill |
-| [eatae](https://t.me/eatae) | 3948 | 386 | backfill |
+| [boook1023](https://t.me/boook1023) | 19345 | 4 | — |
+| [Course_reserve](https://t.me/Course_reserve) | 178 | 68 | — |
+| [daownbook](https://t.me/daownbook) | 3679 | 1794 | — |
+| [darkromancenovels](https://t.me/darkromancenovels) | 5219 | 1103 | — |
+| [eatae](https://t.me/eatae) | 3948 | 386 | — |
 | [eBookRoom](https://t.me/eBookRoom) | 1670 | 0 | — |
 | [Ebookspdfdownload](https://t.me/Ebookspdfdownload) | 2 | 0 | — |
-| [ekraly](https://t.me/ekraly) | 55046 | 20033 | backfill |
-| [Goldenshamelaepub](https://t.me/Goldenshamelaepub) | 30635 | 29093 | backfill |
-| [HAYA_NAQRA](https://t.me/HAYA_NAQRA) | 4593 | 317 | backfill |
-| [hazem_massaod_kindle_books](https://t.me/hazem_massaod_kindle_books) | 1185 | 1608 | backfill |
-| [jad32](https://t.me/jad32) | 192 | 109 | backfill |
-| [kindlbook](https://t.me/kindlbook) | 2983 | 1473 | backfill |
-| [Kindle2](https://t.me/Kindle2) | 534 | 19 | backfill |
-| [kindlearabicbook](https://t.me/kindlearabicbook) | 1059 | 526 | backfill |
-| [KindleBooksRepository](https://t.me/KindleBooksRepository) | 6220 | 3293 | backfill |
-| [ktbibnalqaim](https://t.me/ktbibnalqaim) | 1717 | 89 | backfill |
-| [L_alnader8](https://t.me/L_alnader8) | 24204 | 3491 | backfill |
-| [maktabahzahra](https://t.me/maktabahzahra) | 8894 | 46 | backfill |
+| [ekraly](https://t.me/ekraly) | 55046 | 20033 | — |
+| [Goldenshamelaepub](https://t.me/Goldenshamelaepub) | 30635 | 29093 | — |
+| [HAYA_NAQRA](https://t.me/HAYA_NAQRA) | 4593 | 317 | — |
+| [hazem_massaod_kindle_books](https://t.me/hazem_massaod_kindle_books) | 1185 | 1608 | — |
+| [jad32](https://t.me/jad32) | 192 | 109 | — |
+| [kindlbook](https://t.me/kindlbook) | 2983 | 1473 | — |
+| [Kindle2](https://t.me/Kindle2) | 534 | 19 | — |
+| [kindlearabicbook](https://t.me/kindlearabicbook) | 1059 | 526 | — |
+| [KindleBooksRepository](https://t.me/KindleBooksRepository) | 6220 | 3293 | — |
+| [ktbibnalqaim](https://t.me/ktbibnalqaim) | 1717 | 89 | — |
+| [L_alnader8](https://t.me/L_alnader8) | 24204 | 3491 | — |
+| [maktabahzahra](https://t.me/maktabahzahra) | 8894 | 46 | — |
 | [Maktademia](https://t.me/Maktademia) | 1 | 0 | — |
-| [mamachegucoloringforkids](https://t.me/mamachegucoloringforkids) | 1721 | 1 | backfill |
-| [Merciful111Fate](https://t.me/Merciful111Fate) | 22 | 0 | backfill |
+| [mamachegucoloringforkids](https://t.me/mamachegucoloringforkids) | 1721 | 1 | — |
+| [Merciful111Fate](https://t.me/Merciful111Fate) | 22 | 0 | — |
 | [Motamayezon7](https://t.me/Motamayezon7) | 65 | 0 | — |
-| [n_bhs2](https://t.me/n_bhs2) | 2 | 0 | backfill |
-| [nourbook](https://t.me/nourbook) | 362 | 0 | backfill |
-| [osratouna1](https://t.me/osratouna1) | 5136 | 125 | backfill |
-| [Ouloalelm](https://t.me/Ouloalelm) | 286 | 85 | backfill |
+| [n_bhs2](https://t.me/n_bhs2) | 2 | 0 | — |
+| [nourbook](https://t.me/nourbook) | 362 | 0 | — |
+| [osratouna1](https://t.me/osratouna1) | 5136 | 125 | — |
+| [Ouloalelm](https://t.me/Ouloalelm) | 286 | 85 | — |
 | [premium_ebooks](https://t.me/premium_ebooks) | 1172 | 0 | — |
-| [qurany_is_life](https://t.me/qurany_is_life) | 99 | 13 | backfill |
-| [roayati](https://t.me/roayati) | 592 | 0 | backfill |
-| [rwaiaty4](https://t.me/rwaiaty4) | 31353 | 12154 | backfill |
-| [sharkelmoreeg](https://t.me/sharkelmoreeg) | 2 | 0 | backfill |
-| [Sumarians](https://t.me/Sumarians) | 52 | 0 | backfill |
-| [thedevilshours](https://t.me/thedevilshours) | 2056 | 169 | backfill |
-| [TheEbookStop](https://t.me/TheEbookStop) | 4812 | 1568 | backfill |
-| [twinkling4](https://t.me/twinkling4) | 932 | 289 | backfill |
-| [your_books](https://t.me/your_books) | 126 | 0 | backfill |
-| [zamerican0english](https://t.me/zamerican0english) | 1039 | 344 | backfill |
+| [qurany_is_life](https://t.me/qurany_is_life) | 99 | 13 | — |
+| [roayati](https://t.me/roayati) | 592 | 0 | — |
+| [rwaiaty4](https://t.me/rwaiaty4) | 31353 | 12154 | — |
+| [sharkelmoreeg](https://t.me/sharkelmoreeg) | 2 | 0 | — |
+| [Sumarians](https://t.me/Sumarians) | 52 | 0 | — |
+| [thedevilshours](https://t.me/thedevilshours) | 2056 | 169 | — |
+| [TheEbookStop](https://t.me/TheEbookStop) | 4812 | 1568 | — |
+| [twinkling4](https://t.me/twinkling4) | 932 | 289 | — |
+| [your_books](https://t.me/your_books) | 126 | 0 | — |
+| [zamerican0english](https://t.me/zamerican0english) | 1039 | 344 | — |
 
 ## Channels with 0 book files — drop candidates (8)
 
@@ -267,7 +132,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - aa2tyuq — 5942 posts, 5561 book files (ok)
 - abjjad_free — 2589 posts, 1294 book files (ok)
 - abntaymia3 — 2939 posts, 598 book files (ok)
-- abo_abdu — 9075 posts, 4042 book files (ok)
+- abo_abdu — 9075 posts, 4043 book files (ok)
 - adventurers5 — 220 posts, 144 book files (ok)
 - Ahlahadota — 1386 posts, 9 book files (ok)
 - ahn1972 — 9000 posts, 4718 book files (ok)
@@ -282,13 +147,13 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - Arabic_PDF — 560 posts, 260 book files (ok)
 - Arabickindle1 — 9000 posts, 7991 book files (ok)
 - ArabicMagazine — 475 posts, 22 book files (ok)
-- arabJournalism — 9587 posts, 9016 book files (ok)
+- arabJournalism — 9587 posts, 9097 book files (ok)
 - art_of_book — 1125 posts, 454 book files (ok)
 - ArwaCoffeeBook — 5554 posts, 389 book files (ok)
-- asseralkotob — 1169 posts, 779 book files (ok)
+- asseralkotob — 1190 posts, 780 book files (ok)
 - audiobooks_kid — 126 posts, 0 book files (ok)
 - BabyEnglishBooks — 3438 posts, 3062 book files (ok)
-- baz_book — 9065 posts, 4923 book files (ok)
+- baz_book — 9065 posts, 4925 book files (ok)
 - book100100 — 17 posts, 8 book files (ok)
 - book350 — 4409 posts, 2374 book files (ok)
 - book4kid — 801 posts, 528 book files (ok)
@@ -301,12 +166,12 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - bookforbooks — 1136 posts, 148 book files (ok)
 - BoOkJuiCe — 3627 posts, 1627 book files (ok)
 - bookjunkieb — 4397 posts, 3024 book files (ok)
-- bookpdfepub — 3690 posts, 1069 book files (ok)
+- bookpdfepub — 3690 posts, 1158 book files (ok)
 - books2023 — 9699 posts, 10003 book files (ok)
 - booksforarabs — 5404 posts, 3277 book files (ok)
-- bookspsychology101 — 2619 posts, 1589 book files (ok)
+- bookspsychology101 — 2619 posts, 1592 book files (ok)
 - bookstoragebox — 3000 posts, 654 book files (ok)
-- BROKAREEMANDME — 9148 posts, 3570 book files (ok)
+- BROKAREEMANDME — 9148 posts, 3581 book files (ok)
 - cambridge_library — 261 posts, 78 book files (ok)
 - Comics_gate — 8677 posts, 8116 book files (ok)
 - comics_link — 11302 posts, 5613 book files (error)
@@ -321,7 +186,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - dvjhtj — 2787 posts, 0 book files (ok)
 - e_books_eng — 219 posts, 107 book files (ok)
 - easymath121 — 11952 posts, 292 book files (ok)
-- EBook_Library — 12064 posts, 9416 book files (ok)
+- EBook_Library — 12064 posts, 9417 book files (ok)
 - ebookstoread — 8178 posts, 3497 book files (ok)
 - ekraly3 — 9134 posts, 3693 book files (ok)
 - englishbooks99 — 1231 posts, 916 book files (ok)
@@ -332,17 +197,17 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - fun_to_read — 9056 posts, 8574 book files (ok)
 - G5_Y5 — 9002 posts, 8713 book files (ok)
 - GoldenshamelaGroup — 9056 posts, 246 book files (ok)
-- HadiAriyanLibrary — 4462 posts, 1797 book files (ok)
+- HadiAriyanLibrary — 4462 posts, 1800 book files (ok)
 - HindawiFoundationBooks — 534 posts, 266 book files (ok)
 - HoSo0oN — 474 posts, 335 book files (ok)
 - isalmickindl — 362 posts, 279 book files (ok)
 - IslamicLibrary1 — 9004 posts, 5833 book files (ok)
 - islamicMoral — 4318 posts, 989 book files (ok)
 - jame3_masahif — 219 posts, 105 book files (ok)
-- jami-al-kutub-al-musawwara — 3000 posts, 1619 book files (ok)
+- jami-al-kutub-al-musawwara — 3000 posts, 1621 book files (ok)
 - jazz223k — 9041 posts, 5708 book files (ok)
-- julietbookstoregroup — 9107 posts, 3202 book files (ok)
-- julietyoya — 9057 posts, 4038 book files (ok)
+- julietbookstoregroup — 9107 posts, 3205 book files (ok)
+- julietyoya — 9057 posts, 4041 book files (ok)
 - K3tabi — 8 posts, 0 book files (ok)
 - K3tabiCo — 725 posts, 471 book files (ok)
 - katabataa — 9000 posts, 3496 book files (ok)
@@ -356,7 +221,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - kj7_oi — 3949 posts, 1798 book files (ok)
 - KOTOB_ISLAMIC — 9069 posts, 4984 book files (ok)
 - KotobEslamiah — 9079 posts, 3847 book files (ok)
-- kotobkhana — 20 posts, 161 book files (ok)
+- kotobkhana — 20 posts, 191 book files (ok)
 - KotobkhanaPDF — 169 posts, 82 book files (ok)
 - kotokhatab — 9012 posts, 6427 book files (ok)
 - kottobgededa1977 — 2499 posts, 1949 book files (ok)
@@ -367,12 +232,12 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - l_alnader2 — 9036 posts, 6261 book files (ok)
 - langcours — 6008 posts, 2283 book files (ok)
 - lastStopbooks — 6381 posts, 6337 book files (ok)
-- Legacy_1945 — 5288 posts, 3369 book files (ok)
+- Legacy_1945 — 5288 posts, 3371 book files (ok)
 - lenaqra — 5115 posts, 2493 book files (ok)
 - lenaqra3 — 8319 posts, 2858 book files (ok)
 - llllTTTWW — 9008 posts, 2062 book files (ok)
 - lovekotob — 9000 posts, 8294 book files (ok)
-- M3RFAHALKOTOB — 9112 posts, 5642 book files (ok)
+- M3RFAHALKOTOB — 9112 posts, 5740 book files (ok)
 - magazineguy — 80 posts, 77 book files (ok)
 - Mahmoud_Salem_5 — 184 posts, 183 book files (ok)
 - MaktabaBook — 7322 posts, 3918 book files (ok)
@@ -383,8 +248,8 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - mergebooks — 4944 posts, 1696 book files (ok)
 - Mohanime — 525 posts, 0 book files (ok)
 - Motamayz00n — 193 posts, 128 book files (ok)
-- muscatnonfiction — 8502 posts, 4226 book files (ok)
-- mybook22 — 9098 posts, 9523 book files (ok)
+- muscatnonfiction — 8502 posts, 4227 book files (ok)
+- mybook22 — 9098 posts, 9538 book files (ok)
 - MyEnglishChannel — 5046 posts, 774 book files (ok)
 - NewBooksAndEditions — 6220 posts, 3215 book files (ok)
 - ni3mehalzoubi — 2219 posts, 1221 book files (ok)
@@ -410,7 +275,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - READ4OR — 306 posts, 153 book files (ok)
 - Rff404 — 74 posts, 131 book files (ok)
 - Sa7eralkutub — 4137 posts, 752 book files (ok)
-- safi_book — 9065 posts, 4565 book files (ok)
+- safi_book — 9065 posts, 4569 book files (ok)
 - samaheltaweelkidsstories — 268 posts, 208 book files (ok)
 - SARIQriwayat — 63 posts, 36 book files (ok)
 - sciencecamp1 — 3427 posts, 1350 book files (ok)
@@ -424,12 +289,12 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - stories_kids — 149 posts, 31 book files (ok)
 - storybooksforkids — 634 posts, 395 book files (ok)
 - storybookspdf — 378 posts, 157 book files (ok)
-- tahmilkutubwarosaililmiyah — 4861 posts, 4464 book files (ok)
+- tahmilkutubwarosaililmiyah — 4861 posts, 4466 book files (ok)
 - tea_sugar — 9048 posts, 5005 book files (ok)
-- the_romance_hub — 2188 posts, 2033 book files (ok)
+- the_romance_hub — 2188 posts, 2036 book files (ok)
 - Tleeq — 195 posts, 13 book files (ok)
 - To_The_Book — 9005 posts, 5410 book files (ok)
-- trunkietrunk — 9119 posts, 8996 book files (ok)
+- trunkietrunk — 9119 posts, 9015 book files (ok)
 - wadistreambooks — 419 posts, 225 book files (ok)
 - wessam_pdf — 9000 posts, 8616 book files (ok)
 - xepub — 209 posts, 89 book files (ok)
