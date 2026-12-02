@@ -68,7 +68,7 @@
 //   no-store, like the 302, so a personal feed is never cached
 //   under a shared URL.
 
-import { resolveAndConsumeShortLink } from "../api/dl-token.js";
+import { resolveAndConsumeShortLink, resolveShortLink } from "../api/dl-token.js";
 import { onRequest as opdsOnRequest } from "../opds/[[fp]].js";
 
 function notFoundPage() {
@@ -223,6 +223,22 @@ export async function onRequest(context) {
   }
   if (!/^[A-Za-z0-9]{16}$/.test(code)) {
     return notFoundPage();
+  }
+  // Compression (Item 1, 2026-12-01): an entry carrying a chosen
+  // DPI (stored by issueShortLink for a PDF/EPUB book) 302s to the
+  // compressed route WITHOUT being consumed here — that route
+  // consumes the code when it serves the bytes (or 302s to the
+  // original on any /compress failure), so single-use still holds
+  // at the serving point. A plain entry resolves + consumes
+  // exactly as before.
+  const peek = await resolveShortLink(env, code);
+  if (peek && typeof peek.dpi === "number"
+    && (peek.dpi === 150 || peek.dpi === 100 || peek.dpi === 72)
+    && (peek.fmt === "pdf" || peek.fmt === "epub")) {
+    return new Response(null, {
+      status: 302,
+      headers: { location: "/api/dl-compressed?c=" + code, "cache-control": "no-store" },
+    });
   }
   const entry = await resolveAndConsumeShortLink(env, code);
   if (!entry) {

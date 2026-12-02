@@ -534,6 +534,29 @@ export async function fetchTelegramResults(origin, q, limit = TG_LIMIT, fp = "")
 // fetchTelegramResults — so no t.me post URL is ever parsed here.)
 export const TG_SENDABLE_FORMATS = new Set(["epub", "pdf", "doc", "docx", "txt"]);
 
+// Formats Amazon's Send-to-Kindle email rejects outright AND
+// KOReader cannot open (KOReader fix B, 2026-12-01 — same set as
+// the bot's AMAZON_ONLY_FORMATS in src/format-pick.ts and the
+// personal-book REFUSED_EXTS; AZW maps to AZW3 via fmtCode below,
+// so it is listed here in its raw form too). A book whose
+// available formats are ALL in this set gets the Amazon-format
+// badge on its card (see isAmazonOnlyFormats) — it can never be
+// emailed to a Kindle, and KOReader cannot open it even if it
+// arrived. The badge text mirrors the send-to-kindle.js refusal
+// wording ("صيغة هذا الكتاب … لا تقبلها خدمة الإرسال بالبريد").
+export const AMAZON_ONLY_FORMATS = new Set(["mobi", "azw", "azw3", "kfx"]);
+export const AMAZON_FORMAT_BADGE = "صيغة أمازون فقط — لا تُرسَل بالإيميل";
+
+/** True when a book's available formats are Amazon-only: at least
+ *  one format, and EVERY format is Amazon-only. A book that also
+ *  has EPUB/PDF (or any sendable format) is sendable, so no badge.
+ *  Formats arrive uppercase (Telegram results) or lowercase
+ *  (fmtCode) — compared lowercased. Exported for tests. */
+export function isAmazonOnlyFormats(formats) {
+  if (!Array.isArray(formats) || formats.length === 0) return false;
+  return formats.every((f) => AMAZON_ONLY_FORMATS.has(String(f).trim().toLowerCase()));
+}
+
 // Rating + description for one book, via the same-origin
 // /api/ratings endpoint (functions/api/ratings.js: Google Books first,
 // Open Library as fallback). NEVER throws and NEVER returns a rating
@@ -903,7 +926,12 @@ export async function onRequest(context) {
       : null;
     body += "<div class=\"card\"><h2>" + esc(b.t) + "</h2>\n";
     if (b.a) body += "<p>المؤلف: " + esc(b.a) + "</p>\n";
-    body += "<p>" + esc(lib.label) + " · " + esc(fmt(b)) + "</p>\n";
+    // KOReader fix B (2026-12-01): an Amazon-only book (MOBI/AZW3/
+    // KFX — no sendable format at all) carries the Amazon-format
+    // badge on the format line, next to the format itself.
+    body += "<p>" + esc(lib.label) + " · " + esc(fmt(b))
+      + (AMAZON_ONLY_FORMATS.has(fmtCode(b)) ? " · " + esc(AMAZON_FORMAT_BADGE) : "")
+      + "</p>\n";
     // Button order (2026-11-21): Download FIRST (the download
     // section, rendered before the row), then email (primary,
     // direct /api/send-to-kindle — OPDS books have no handle/post
@@ -1074,7 +1102,11 @@ export async function onRequest(context) {
         // user-reported, ► = system/moderation flag. `reported`
         // rides on the tg-search result (flags:all blob); an older
         // cached reply without it reads as a system flag.
-        + (r.flagged ? (r.reported ? " · 🚩" : " · ►") : "");
+        + (r.flagged ? (r.reported ? " · 🚩" : " · ►") : "")
+        // KOReader fix B (2026-12-01): Amazon-format badge — only
+        // when the book's available formats are Amazon-only (a
+        // book that also has EPUB/PDF is sendable, so no badge).
+        + (isAmazonOnlyFormats(r.formats) ? " · " + esc(AMAZON_FORMAT_BADGE) : "");
       if (tgFmtLine) body += "<p>" + tgFmtLine + "</p>\n";
       // Metadata (Workstream 3): file size + page count UNDER the format
       // line — only when known (size comes from the index via tg-search;

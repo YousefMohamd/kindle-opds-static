@@ -43,7 +43,7 @@ const CODE = "Ab3dEf9hJk2mNn4p";
 async function call(code, env, method = "GET") {
   const req = new Request("https://example.com/k/" + code, { method });
   const res = await onRequest({ request: req, env, params: { code } });
-  return { status: res.status, location: res.headers.get("location"), body: await res.text() };
+  return { status: res.status, location: res.headers.get("location"), body: await res.text(), cache: res.headers.get("cache-control") };
 }
 
 // ================= 1. extractShortCode ==============================
@@ -116,6 +116,52 @@ console.log("4. Method + cache:");
   check("4b redirect is no-store",
     res2.status === 302 && res2.headers.get("cache-control") === "no-store",
     `status=${res2.status} cache=${res2.headers.get("cache-control")}`);
+}
+
+// ================= 5. Compression DPI entries (Item 1) ==============
+console.log("5. Compression DPI entries:");
+{
+  const kv = makeKv();
+  const env = { RLIBOOK_KV: kv };
+  const NOW = Math.floor(Date.now() / 1000);
+  // A dpi entry 302s to the compressed route WITHOUT being
+  // consumed (that route consumes on serve).
+  kv.map.set("k:DpiCode123456789",
+    JSON.stringify({ v: 1, url: TARGET, exp: NOW + 600, dpi: 150, fmt: "epub", fn: "book.epub" }));
+  const first = await call("DpiCode123456789", env);
+  check("5a dpi entry -> 302 to /api/dl-compressed?c=<code>",
+    first.status === 302 && first.location === "/api/dl-compressed?c=DpiCode123456789",
+    `status=${first.status} location=${first.location}`);
+  check("5b dpi entry NOT consumed by the /k/ redirect (still in KV)",
+    kv.map.has("k:DpiCode123456789"));
+  check("5c dpi redirect is no-store",
+    first.cache === "no-store", "cache=" + first.cache);
+  // A second tap still redirects (single-use holds at the serving
+  // point, not here).
+  const second = await call("DpiCode123456789", env);
+  check("5d second tap still 302s to the compressed route",
+    second.status === 302 && second.location === "/api/dl-compressed?c=DpiCode123456789",
+    `status=${second.status}`);
+  // A dpi entry for a non-compressible format resolves normally.
+  kv.map.set("k:MobiDpi123456789",
+    JSON.stringify({ v: 1, url: TARGET, exp: NOW + 600, dpi: 150, fmt: "mobi" }));
+  const mobi = await call("MobiDpi123456789", env);
+  check("5e dpi + MOBI fmt -> plain 302 to the target (consumed)",
+    mobi.status === 302 && mobi.location === TARGET && !kv.map.has("k:MobiDpi123456789"),
+    `status=${mobi.status} location=${mobi.location}`);
+  // An invalid dpi value resolves normally too.
+  kv.map.set("k:BadDpi1234567890",
+    JSON.stringify({ v: 1, url: TARGET, exp: NOW + 600, dpi: 999, fmt: "epub" }));
+  const bad = await call("BadDpi1234567890", env);
+  check("5f dpi=999 -> plain 302 to the target (consumed)",
+    bad.status === 302 && bad.location === TARGET && !kv.map.has("k:BadDpi1234567890"),
+    `status=${bad.status}`);
+  // A plain entry is untouched by the dpi branch (regression pin).
+  await storeShortLink(env, CODE, TARGET, NOW + 600);
+  const plain = await call(CODE, env);
+  check("5g plain entry -> 302 to the target (consumed, as before)",
+    plain.status === 302 && plain.location === TARGET && !kv.map.has("k:" + CODE),
+    `status=${plain.status}`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

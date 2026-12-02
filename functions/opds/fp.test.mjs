@@ -321,5 +321,80 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
     && !privNoProxy.body.includes("/dl?h="));
 }
 
+// 7. Compression (Item 1, 2026-12-01) — a private Telegram book
+// with the converter configured gets FOUR acquisition links
+// (original + one per DPI), each with a distinct title; the
+// original stays the direct signed proxy URL, the variants ride
+// the blob route /api/dl-compressed?b=<v1 token>&dpi=… . A small
+// book keeps one link; a Drive book keeps one uc link.
+{
+  const TG_BOOK_BIG = {
+    title: "Big Dune", author: "Frank Herbert", source: "Telegram",
+    added_at: "2026-12-01T00:00:00Z",
+    kind: "tg", ext: "epub", format: "epub", size: "2.5 MB",
+    key: "tg:KindleBooks:12345:epub",
+    tg_handle: "KindleBooks", tg_post: "12345",
+    url: "https://t.me/KindleBooks/12345",
+  };
+  const TG_BOOK_SMALL = {
+    ...TG_BOOK_BIG,
+    title: "Small Dune", size: "800 KB", key: "tg:KindleBooks:12346:epub",
+    tg_post: "12346", url: "https://t.me/KindleBooks/12346",
+  };
+  const kvBoth = {
+    get: async (k) => {
+      if (k === "fp:" + VALID_FP) return JSON.stringify({ tg_id: 7283934644 });
+      if (k === "priv:7283934644") return JSON.stringify([TG_BOOK_BIG, TG_BOOK_SMALL]);
+      return null;
+    },
+  };
+  const envConv = {
+    RLIBOOK_KV: kvBoth,
+    PROXY_BASE_URL: "https://proxy.example.test",
+    PROXY_SIGNING_KEY: "test_signing_key_0123456789abcdef",
+    CONVERTER_URL: "https://converter.example.test",
+    CONVERTER_SECRET: "test-converter-secret",
+  };
+  const acqLinks = (body) => [...body.matchAll(
+    /rel="http:\/\/opds-spec.org\/acquisition" href="([^"]+)" type="[^"]+"(?: title="([^"]+)")?/g,
+  )].map((m) => ({ href: m[1], title: m[2] || null }));
+  const priv = await call(envConv, [VALID_FP, "private"]);
+  const links = acqLinks(priv.body);
+  check("7 compression: /private 200, 5 links (big book x4 + small book x1)",
+    priv.status === 200 && links.length === 5, `status=${priv.status} links=${links.length}`);
+  check("7 big book: original is the direct signed proxy URL (titled in the multi case)",
+    links.some((l) => l.href.includes("https://proxy.example.test/dl?h=kindlebooks&amp;p=12345")
+      && l.title === "الملف الأصلي (بدون ضغط)"),
+    links.map((l) => l.href).join(" | "));
+  check("7 big book: three blob variants with dpi=150/100/72 + titles",
+    ["150", "100", "72"].every((d) =>
+      links.some((l) => l.href.includes("/api/dl-compressed?b=v1.")
+        && l.href.includes("&amp;dpi=" + d))),
+    links.map((l) => l.href).join(" | "));
+  check("7 big book: variant titles are 150 recommended / 100 / 72",
+    links.some((l) => l.title === "150 DPI ✅ موصى به")
+    && links.some((l) => l.title === "100 DPI")
+    && links.some((l) => l.title === "72 DPI"));
+  check("7 small book (800 KB): one link, no title",
+    links.filter((l) => l.href.includes("12346")).length === 1
+    && links.find((l) => l.href.includes("12346")).title === null,
+    links.map((l) => l.href).join(" | "));
+  check("7 no raw t.me link in the feed, even with blob links present",
+    !priv.body.includes("t.me/KindleBooks"));
+
+  // Drive book + converter: still exactly one uc link (no variants).
+  // (The feed also lists the two KV Telegram books here, so count
+  // the drive link itself — not the whole feed.)
+  const d1 = makeD1();
+  const privDrive = await call({ ...envConv, TG_D1: d1.db }, [VALID_FP, "private"]);
+  const driveLinks = acqLinks(privDrive.body);
+  const driveLink = driveLinks.find((l) => l.href.includes("drive.google.com/uc?id=" + DRIVE_FILE));
+  check("7 drive book + converter: still one uc link, no DPI variant, no title",
+    privDrive.status === 200
+    && driveLinks.filter((l) => l.href.includes("drive.google.com/uc?id=" + DRIVE_FILE)).length === 1
+    && driveLink && !driveLink.href.includes("dpi=") && driveLink.title === null,
+    `links=${driveLinks.length}`);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

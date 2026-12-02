@@ -118,7 +118,7 @@ console.log("2. Page 1:");
   check("2h no source text", !r.body.includes("source"));
   check("2i alternate link is handle-free /book?q=",
     r.body.includes('href="/book?q=Book%201119"'));
-  check("2j no acquisition link (no direct download route is handle-free)",
+  check("2j no acquisition link for an UNVERIFIED fingerprint (KOReader fix A mints verified-only)",
     !r.body.includes("http://opds-spec.org/acquisition"));
   check("2k itemsPerPage 50", r.body.includes("<opds:itemsPerPage>50</opds:itemsPerPage>"));
   check("2l no totalResults (unknowable without COUNT)",
@@ -226,6 +226,145 @@ console.log("9. Public data:");
     "/opds/" + FP + "/telegram", [FP, "telegram"]);
   check("9a unverified fp still gets the feed", r.status === 200 && entries(r.body) === 5,
     "status=" + r.status + " entries=" + entries(r.body));
+}
+
+// ================= 10. KOReader fix A: acquisition links ============
+console.log("10. KOReader fix A — /api/opds-dl acquisition links:");
+{
+  // A KV that verifies the fingerprint (fp:<FP> -> { tg_id }).
+  const verifiedKv = {
+    async get(key) {
+      if (key === "fp:" + FP) return JSON.stringify({ tg_id: 111, created_at: "2026-12-01T00:00:00Z" });
+      return null;
+    },
+  };
+  const rows = makeRows(5);
+  const db = makeDb(rows);
+  const env = { TG_D1: db, RLIBOOK_KV: verifiedKv, PROXY_SIGNING_KEY: "test-signing-key" };
+  const r = await call(env, "/opds/" + FP + "/telegram", [FP, "telegram"]);
+  check("10a verified feed 200", r.status === 200, "status=" + r.status);
+  check("10b every entry carries an acquisition link",
+    (r.body.match(/http:\/\/opds-spec.org\/acquisition/g) || []).length === 5);
+  const hrefs = [...r.body.matchAll(/rel="http:\/\/opds-spec.org\/acquisition" href="([^"]+)"/g)].map((m) => m[1]);
+  check("10c links are /api/opds-dl?id=<D1 id>&f=<fmt>&t=<token>",
+    hrefs.length === 5 && hrefs.every((h) => /^\/api\/opds-dl\?id=\d+&amp;f=(epub|pdf)&amp;t=v1\./.test(h)),
+    hrefs[0] || "");
+  check("10d newest entry links its own D1 id (1004 is an epub row)",
+    hrefs[0].includes("id=1004") && hrefs[0].includes("f=epub"), hrefs[0] || "");
+  check("10e no channel handle in any href (no-channel-names rule)",
+    !hrefs.some((h) => h.includes("SomeChannel")));
+  check("10f no t.me URL anywhere, even with links present", !r.body.includes("t.me"));
+  // The token payload itself must not hide a handle either.
+  const tok = decodeURIComponent(hrefs[0].split("&amp;t=")[1]);
+  const payloadJson = Buffer.from(
+    tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"), "base64",
+  ).toString("utf8");
+  check("10g token payload is id+format+purpose only (no handle)",
+    payloadJson.includes('"id":1004') && !payloadJson.includes("SomeChannel") && !payloadJson.includes('"h"'),
+    payloadJson);
+  check("10h alternate /book?q= link still present alongside the acquisition link",
+    r.body.includes('href="/book?q=Book%201004"'));
+  // Verified but no signing key -> no links (old behaviour).
+  const noKey = await call(
+    { TG_D1: makeDb(makeRows(5)), RLIBOOK_KV: verifiedKv },
+    "/opds/" + FP + "/telegram", [FP, "telegram"]);
+  check("10i verified but no signing key -> no acquisition links",
+    !noKey.body.includes("http://opds-spec.org/acquisition"));
+}
+
+// ================= 11. Compression DPI links (Item 1) =============
+console.log("11. Compression DPI links (Item 1):");
+{
+  // A KV that verifies the fingerprint (fp:<FP> -> { tg_id }).
+  const verifiedKv = {
+    async get(key) {
+      if (key === "fp:" + FP) return JSON.stringify({ tg_id: 111, created_at: "2026-12-01T00:00:00Z" });
+      return null;
+    },
+  };
+  const CONV_URL = "https://converter.test";
+  const convEnv = (db) => ({
+    TG_D1: db, RLIBOOK_KV: verifiedKv,
+    PROXY_SIGNING_KEY: "test-signing-key",
+    CONVERTER_URL: CONV_URL, CONVERTER_SECRET: "s3cret",
+  });
+  const acqLinks = (body) => [...body.matchAll(
+    /rel="http:\/\/opds-spec.org\/acquisition" href="([^"]+)" type="[^"]+"(?: title="([^"]+)")?/g,
+  )].map((m) => ({ href: m[1], title: m[2] || null }));
+  function customRows(list) {
+    return list.map((r, i) => ({
+      id: 2000 + i,
+      title: "Book " + (2000 + i),
+      author: "Author",
+      ext: r.ext || "epub",
+      size: r.size,
+      date: "2026-11-30",
+      url: "https://t.me/SomeChannel9/" + (60000 + i),
+    }));
+  }
+
+  // 11a. Verified + converter + 1.5 MB rows -> FOUR links per entry
+  // (original + one per DPI), each with a distinct title.
+  const r = await call(convEnv(makeDb(makeRows(5))),
+    "/opds/" + FP + "/telegram", [FP, "telegram"]);
+  const links = acqLinks(r.body);
+  check("11a verified + converter + 1.5 MB -> 20 acquisition links (5 entries x 4)",
+    r.status === 200 && links.length === 20, `status=${r.status} links=${links.length}`);
+  const titles = links.map((l) => l.title);
+  check("11a every link has a distinct title within its entry",
+    links.every((l) => l.title)
+    && titles.filter((t) => t === "الملف الأصلي (بدون ضغط)").length === 5
+    && titles.filter((t) => t === "150 DPI ✅ موصى به").length === 5
+    && titles.filter((t) => t === "100 DPI").length === 5
+    && titles.filter((t) => t === "72 DPI").length === 5,
+    titles.join(" | "));
+  check("11a original links carry no dpi param; variants carry &dpi=150/100/72",
+    links.filter((l) => !l.href.includes("dpi=")).length === 5
+    && links.filter((l) => l.href.includes("&amp;dpi=150")).length === 5
+    && links.filter((l) => l.href.includes("&amp;dpi=100")).length === 5
+    && links.filter((l) => l.href.includes("&amp;dpi=72")).length === 5,
+    links[0] && links[0].href);
+  check("11a all links ride /api/opds-dl (fix A route), no handle, no t.me",
+    links.every((l) => l.href.startsWith("/api/opds-dl?id="))
+    && !r.body.includes("SomeChannel") && !r.body.includes("t.me"));
+
+  // 11b. Verified, NO converter -> one link per entry, no titles.
+  const noConv = await call(
+    { TG_D1: makeDb(makeRows(5)), RLIBOOK_KV: verifiedKv, PROXY_SIGNING_KEY: "test-signing-key" },
+    "/opds/" + FP + "/telegram", [FP, "telegram"]);
+  const linksB = acqLinks(noConv.body);
+  check("11b no converter -> 5 links (one per entry), no titles",
+    noConv.status === 200 && linksB.length === 5 && linksB.every((l) => l.title === null),
+    `links=${linksB.length}`);
+
+  // 11c. Small files (800 KB) + converter -> one link per entry.
+  const small = await call(convEnv(makeDb(customRows([
+    { size: "800 KB" }, { size: "800 KB" }, { size: "800 KB" },
+  ]))), "/opds/" + FP + "/telegram", [FP, "telegram"]);
+  check("11c 800 KB rows + converter -> 3 links (one per entry)",
+    acqLinks(small.body).length === 3, `links=${acqLinks(small.body).length}`);
+
+  // 11d. Unknown size + converter -> four links per entry (ask rule).
+  const unknown = await call(convEnv(makeDb(customRows([
+    { size: undefined }, { size: "" },
+  ]))), "/opds/" + FP + "/telegram", [FP, "telegram"]);
+  check("11d unknown-size rows + converter -> 8 links (2 entries x 4)",
+    acqLinks(unknown.body).length === 8, `links=${acqLinks(unknown.body).length}`);
+
+  // 11e. MOBI rows + converter -> one link per entry (not compressible).
+  const mobi = await call(convEnv(makeDb(customRows([
+    { ext: "mobi", size: "5.0 MB" }, { ext: "mobi", size: "5.0 MB" },
+  ]))), "/opds/" + FP + "/telegram", [FP, "telegram"]);
+  check("11e MOBI rows + converter -> 2 links (one per entry)",
+    acqLinks(mobi.body).length === 2, `links=${acqLinks(mobi.body).length}`);
+
+  // 11f. Unverified fingerprint + converter -> no links (fix A gate).
+  const unv = await call(
+    { TG_D1: makeDb(makeRows(5)), RLIBOOK_KV: makeKv(), PROXY_SIGNING_KEY: "test-signing-key", CONVERTER_URL: CONV_URL, CONVERTER_SECRET: "s3cret" },
+    "/opds/" + FP + "/telegram", [FP, "telegram"]);
+  check("11f unverified fp + converter -> no acquisition links",
+    unv.status === 200 && acqLinks(unv.body).length === 0,
+    `links=${acqLinks(unv.body).length}`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

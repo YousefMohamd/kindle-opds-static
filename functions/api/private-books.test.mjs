@@ -20,7 +20,14 @@ import {
   privateBookHasDownloadIdentity,
   privateBookKey,
   privateDownloadUrl,
+  privateDownloadUrls,
   recordPrivateBook,
+  parseSizeBytes,
+  shouldAskCompression,
+  converterConfigured,
+  compressionLinkTitle,
+  compressedBlobUrl,
+  COMPRESSION_MIN_BYTES,
 } from "./private-books.js";
 
 let pass = 0;
@@ -231,6 +238,112 @@ const envProxy = { RLIBOOK_KV: makeKv(), PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNI
     (await privateDownloadUrl(envProxy, "fp", { title: "Old upload" })) === null);
   check("3 null book: no link",
     (await privateDownloadUrl(envProxy, "fp", null)) === null);
+}
+
+// --- 4. Compression (Item 1, 2026-12-01) -------------------------------
+{
+  check("4 parseSizeBytes: '2.7 MB' -> bytes",
+    parseSizeBytes("2.7 MB") === Math.floor(2.7 * 1024 * 1024));
+  check("4 parseSizeBytes: '888.9 KB' -> bytes",
+    parseSizeBytes("888.9 KB") === Math.floor(888.9 * 1024));
+  check("4 parseSizeBytes: '512 B' -> 512, comma decimal works",
+    parseSizeBytes("512 B") === 512 && parseSizeBytes("1,5 MB") === Math.floor(1.5 * 1024 * 1024));
+  check("4 parseSizeBytes: byte count passes through, junk -> null",
+    parseSizeBytes(2048) === 2048 && parseSizeBytes("junk") === null
+    && parseSizeBytes("") === null && parseSizeBytes(null) === null
+    && parseSizeBytes(-5) === null);
+  check("4 COMPRESSION_MIN_BYTES is 1 MB",
+    COMPRESSION_MIN_BYTES === 1024 * 1024);
+  check("4 shouldAskCompression: pdf 2 MB + configured -> true",
+    shouldAskCompression("pdf", 2 * 1024 * 1024, true) === true);
+  check("4 shouldAskCompression: unknown size + configured -> true (ask)",
+    shouldAskCompression("epub", null, true) === true);
+  check("4 shouldAskCompression: exactly 1 MB -> false (not over)",
+    shouldAskCompression("pdf", 1024 * 1024, true) === false);
+  check("4 shouldAskCompression: small / mobi / txt / unconfigured -> false",
+    shouldAskCompression("pdf", 512 * 1024, true) === false
+    && shouldAskCompression("mobi", 5 * 1024 * 1024, true) === false
+    && shouldAskCompression("txt", null, true) === false
+    && shouldAskCompression("pdf", 5 * 1024 * 1024, false) === false);
+  check("4 converterConfigured: both set -> true, either missing -> false",
+    converterConfigured({ CONVERTER_URL: "https://c.test", CONVERTER_SECRET: "s" }) === true
+    && converterConfigured({ CONVERTER_URL: "https://c.test" }) === false
+    && converterConfigured({ CONVERTER_SECRET: "s" }) === false
+    && converterConfigured({}) === false);
+  check("4 compressionLinkTitle: orig / 150 / 100 / 72 / unknown",
+    compressionLinkTitle("orig") === "الملف الأصلي (بدون ضغط)"
+    && compressionLinkTitle(150) === "150 DPI ✅ موصى به"
+    && compressionLinkTitle(100) === "100 DPI"
+    && compressionLinkTitle(72) === "72 DPI"
+    && compressionLinkTitle(999) === "");
+}
+
+// --- 4b. compressedBlobUrl + privateDownloadUrls -----------------------
+{
+  const envConv = {
+    RLIBOOK_KV: makeKv(),
+    PROXY_BASE_URL: PROXY_BASE,
+    PROXY_SIGNING_KEY: PROXY_KEY,
+    CONVERTER_URL: "https://converter.test",
+    CONVERTER_SECRET: "s3cret",
+  };
+  const ORIGIN = "https://rlibook.tech";
+  const blob = await compressedBlobUrl(envConv, ORIGIN, "KindleBooks", 12345, "epub", 150);
+  check("4b blob URL: absolute, /api/dl-compressed?b=<v1 token>&dpi=150",
+    typeof blob === "string"
+    && blob.startsWith(ORIGIN + "/api/dl-compressed?b=v1.")
+    && blob.includes("&dpi=150"),
+    blob);
+  check("4b blob URL carries no handle in plain text",
+    blob !== null && !blob.includes("KindleBooks") && !blob.includes("kindlebooks"));
+  const blobOrig = await compressedBlobUrl(envConv, ORIGIN, "KindleBooks", 12345, "epub", "orig");
+  check("4b blob dpi=orig works",
+    typeof blobOrig === "string" && blobOrig.includes("&dpi=orig"), blobOrig);
+  check("4b blob: proxy unconfigured / bad handle / no origin / bad dpi -> null",
+    (await compressedBlobUrl({ RLIBOOK_KV: makeKv() }, ORIGIN, "KindleBooks", 12345, "epub", 150)) === null
+    && (await compressedBlobUrl(envConv, ORIGIN, "not a handle!", 12345, "epub", 150)) === null
+    && (await compressedBlobUrl(envConv, "", "KindleBooks", 12345, "epub", 150)) === null
+    && (await compressedBlobUrl(envConv, ORIGIN, "KindleBooks", 12345, "epub", 999)) === null);
+
+  const tgBook = {
+    title: "Dune 2021", tg_handle: "KindleBooks", tg_post: "12345",
+    format: "epub", size: "2.5 MB",
+  };
+  const links = await privateDownloadUrls(envConv, "fp", tgBook, ORIGIN);
+  check("4b tg book 2.5 MB + converter -> 4 links (orig + 150 + 100 + 72)",
+    links.length === 4, `links=${links.length}`);
+  check("4b original is the direct signed proxy URL",
+    links[0].href.startsWith(PROXY_BASE + "/dl?h=kindlebooks&p=12345&f=epub&t=v1."),
+    links[0].href);
+  check("4b titles are distinct: orig / 150 recommended / 100 / 72",
+    links.map((l) => l.title).join("|")
+    === "الملف الأصلي (بدون ضغط)|150 DPI ✅ موصى به|100 DPI|72 DPI",
+    links.map((l) => l.title).join("|"));
+  check("4b variants ride the blob route with dpi=",
+    links.slice(1).every((l) => l.href.includes("/api/dl-compressed?b=v1.")
+      && /&dpi=(150|100|72)$/.test(l.href)),
+    links.map((l) => l.href).join(" | "));
+  const small = await privateDownloadUrls(envConv, "fp", { ...tgBook, size: "800 KB" }, ORIGIN);
+  check("4b tg book 800 KB -> 1 link, no title",
+    small.length === 1 && small[0].title === undefined, `links=${small.length}`);
+  const unknown = await privateDownloadUrls(envConv, "fp", { ...tgBook, size: undefined }, ORIGIN);
+  check("4b tg book unknown size -> 4 links (ask rule)",
+    unknown.length === 4, `links=${unknown.length}`);
+  const drive = await privateDownloadUrls(envConv, "fp",
+    { title: "Drive", drive_id: "DRIVEFILEID1234567890", format: "pdf" }, ORIGIN);
+  check("4b drive book + converter -> 1 uc link, no variants",
+    drive.length === 1 && drive[0].href.includes("drive.google.com/uc?id=DRIVEFILEID1234567890"),
+    drive.map((l) => l.href).join(" | "));
+  const flaggedEnv = {
+    ...envConv,
+    RLIBOOK_KV: makeKv({ "flag:kindlebooks:12345": "1" }),
+  };
+  check("4b flagged tg book -> [] (no links at all)",
+    (await privateDownloadUrls(flaggedEnv, "fp", tgBook, ORIGIN)).length === 0);
+  check("4b proxy unconfigured -> []",
+    (await privateDownloadUrls({ RLIBOOK_KV: makeKv(), CONVERTER_URL: "https://c.test", CONVERTER_SECRET: "s" }, "fp", tgBook, ORIGIN)).length === 0);
+  check("4b null book -> []",
+    (await privateDownloadUrls(envConv, "fp", null, ORIGIN)).length === 0);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

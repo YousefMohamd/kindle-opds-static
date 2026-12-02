@@ -32,7 +32,7 @@
 //   D. Kindle-friendly: a small combined page stays under 8 KB.
 
 import { readFileSync } from "node:fs";
-import { onRequest, fetchTelegramResults, fetchEnrichment, formatFileSize, validatePages, formatBookMeta, ereaderDownloadLabel, isTelegramUA, otherWaysNote, downloadSection, reportSection, botSendLink, BOT_LINK, REPORT_CRITERIA } from "./book.js";
+import { onRequest, fetchTelegramResults, fetchEnrichment, formatFileSize, validatePages, formatBookMeta, ereaderDownloadLabel, isTelegramUA, otherWaysNote, downloadSection, reportSection, botSendLink, BOT_LINK, REPORT_CRITERIA, isAmazonOnlyFormats, AMAZON_FORMAT_BADGE } from "./book.js";
 
 let pass = 0;
 let fail = 0;
@@ -131,6 +131,35 @@ const TG_PDF_RESULTS = [
     get: "/kindle/get?lib=tg&h=kotobkhana&p=9001&f=pdf&t=%D9%83%D8%AA%D8%A7%D8%A8%20PDF%20%D8%AA%D8%AC%D8%B1%D9%8A%D8%A8%D9%8A",
     send: "/api/send-to-kindle?lib=tg&h=kotobkhana&p=9001&f=pdf&t=%D9%83%D8%AA%D8%A7%D8%A8%20PDF%20%D8%AA%D8%AC%D8%B1%D9%8A%D8%A8%D9%8A",
     read: null,
+  },
+];
+
+// Amazon-only books (KOReader fix B, 2026-12-01): a MOBI-only row
+// gets NO gated links (tg-search SENDABLE_FORMATS refuses it) and
+// must carry the Amazon-format badge; a mixed MOBI+EPUB row keeps
+// its links and gets NO badge (the EPUB version is sendable).
+const TG_MOBI_RESULTS = [
+  {
+    title: "كتاب موبي تجريبي",
+    author: "مؤلف تجريبي",
+    source: "kotobkhana",
+    kind: "channel",
+    formats: ["MOBI"],
+    flagged: false,
+    get: null,
+    send: null,
+    read: null,
+  },
+  {
+    title: "كتاب موبي وإيبوب تجريبي",
+    author: "مؤلف تجريبي",
+    source: "kotobkhana",
+    kind: "channel",
+    formats: ["MOBI", "EPUB"],
+    flagged: false,
+    get: "/kindle/get?lib=tg&h=kotobkhana&p=9003&f=epub&t=x",
+    send: "/api/send-to-kindle?lib=tg&h=kotobkhana&p=9003&f=epub&t=x",
+    read: "/site/reader/?lib=tg&h=kotobkhana&p=9003&f=epub&title=x",
   },
 ];
 
@@ -243,6 +272,7 @@ globalThis.fetch = async (u) => {
     if (tgMode === "emptyFull") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 0, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: [] });
     if (tgMode === "okFull") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 42, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_OK_RESULTS });
     if (tgMode === "okPdf") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 1, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_PDF_RESULTS });
+    if (tgMode === "okMobi") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 2, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_MOBI_RESULTS });
     if (tgMode === "okReported") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 1, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_REPORTED_RESULTS });
     if (tgMode === "okDrive") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 3, limit: 10, offset: 0, coverage: { indexed: 422821, target: 422821, partial: false }, results: TG_DRIVE_RESULTS });
     if (tgMode === "okMeta") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 5, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_META_RESULTS });
@@ -1744,6 +1774,30 @@ tgMode = "okDrive";
     !bodyFp.includes("/api/tg-send?"));
   check("J9b Drive rows: NO Convert button even with a fingerprint",
     !bodyFp.includes("حوّل إلى EPUB"));
+}
+
+console.log("K. Amazon-format badge (KOReader fix B, 2026-12-01):");
+{
+  check("K1 isAmazonOnlyFormats: MOBI/KFX/AZW3 only -> true, mixed/sendable/empty -> false",
+    isAmazonOnlyFormats(["MOBI"]) === true
+    && isAmazonOnlyFormats(["KFX"]) === true
+    && isAmazonOnlyFormats(["mobi", "azw3"]) === true
+    && isAmazonOnlyFormats(["MOBI", "EPUB"]) === false
+    && isAmazonOnlyFormats(["EPUB"]) === false
+    && isAmazonOnlyFormats(["pdf"]) === false
+    && isAmazonOnlyFormats([]) === false);
+  tgMode = "okMobi";
+  const r = await getBook("كتاب موبي تجريبي");
+  check("K2 200", r.status === 200, "status " + r.status);
+  const badgeCount = r.body.split(AMAZON_FORMAT_BADGE).length - 1;
+  check("K3 badge on the MOBI-only card only (exactly once — the mixed row has none)",
+    badgeCount === 1, "badgeCount=" + badgeCount);
+  check("K4 MOBI-only card title present", r.body.includes("كتاب موبي تجريبي"));
+  const sendCount = r.body.split(">أرسل لميل قارئي</a>").length - 1;
+  check("K5 exactly one send button (the mixed MOBI+EPUB row — the MOBI-only row has none)",
+    sendCount === 1, "sendCount=" + sendCount);
+  check("K6 MOBI-only card keeps the cannot-send note",
+    r.body.includes("لا يمكن إرسال هذا الكتاب من الموقع"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

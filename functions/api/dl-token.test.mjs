@@ -84,6 +84,8 @@ import {
   driveFileUrl,
   driveBookLibrary,
   driveLibraryAllows,
+  issueShortLink,
+  verifyDownloadToken,
 } from "./dl-token.js";
 
 let pass = 0;
@@ -997,6 +999,65 @@ console.log("12. Drive visibility gate (mint side):");
   check("12o mintTokenForBook direct: private + other -> 403 private_library",
     direct.ok === false && direct.status === 403 && direct.error === "private_library",
     JSON.stringify(direct));
+}
+
+// ================= 13. Compression: short-link DPI + download-token verify
+console.log("13. Compression (Item 1): short-link dpi + verifyDownloadToken:");
+{
+  const NOW = Math.floor(Date.now() / 1000);
+  const kv = makeKv();
+  const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
+  const book = { kind: "tg", handle: "kotobkhana", postId: 7559, fmt: "epub" };
+  const mint = await mintTokenForBook(env, book, { ip: "10.13.0.1", fp: "" });
+  check("13a mint ok", mint.ok === true, JSON.stringify(mint));
+  const short = await issueShortLink(env, book, mint, { dpi: 150, filename: "My_Book_RliBook_tg.epub" });
+  check("13b dpi short link issued (/k/<16>)",
+    typeof short === "string" && /^\/k\/[A-Za-z0-9]{16}$/.test(short), short);
+  const code = short.slice(3);
+  const entry = await resolveShortLink(env, code);
+  check("13c entry stores dpi + fmt + filename",
+    entry !== null && entry.dpi === 150 && entry.fmt === "epub"
+    && entry.fn === "My_Book_RliBook_tg.epub" && entry.url === mint.url,
+    JSON.stringify(entry));
+  // "orig" stores nothing — today's behaviour exactly.
+  const mint2 = await mintTokenForBook(env, book, { ip: "10.13.0.2", fp: "" });
+  const short2 = await issueShortLink(env, book, mint2, {});
+  const entry2 = await resolveShortLink(env, short2.slice(3));
+  check("13d no dpi -> entry has no dpi field",
+    entry2 !== null && entry2.dpi === undefined && entry2.fmt === "epub",
+    JSON.stringify(entry2));
+  // A dpi for a non-compressible format is dropped, not stored.
+  const mobiBook = { kind: "tg", handle: "kotobkhana", postId: 7559, fmt: "mobi" };
+  const mint3 = await mintTokenForBook(env, mobiBook, { ip: "10.13.0.3", fp: "" });
+  const short3 = await issueShortLink(env, mobiBook, mint3, { dpi: 150 });
+  const entry3 = await resolveShortLink(env, short3.slice(3));
+  check("13e dpi for MOBI is dropped (not stored)",
+    entry3 !== null && entry3.dpi === undefined, JSON.stringify(entry3));
+  // An invalid dpi value is dropped, not stored.
+  const mint4 = await mintTokenForBook(env, book, { ip: "10.13.0.4", fp: "" });
+  const short4 = await issueShortLink(env, book, mint4, { dpi: 999 });
+  const entry4 = await resolveShortLink(env, short4.slice(3));
+  check("13f invalid dpi (999) is dropped",
+    entry4 !== null && entry4.dpi === undefined, JSON.stringify(entry4));
+
+  // verifyDownloadToken: the blob-path verifier.
+  const tok = await makeToken(KEY, "kotobkhana", 7559, "epub", 600, NOW);
+  const id = await verifyDownloadToken(KEY, tok, NOW);
+  check("13g download token verifies to its identity",
+    id !== null && id.handle === "kotobkhana" && id.postId === 7559 && id.fmt === "epub",
+    JSON.stringify(id));
+  check("13h a token for another post verifies to THAT post (the identity comes from the token)",
+    (await verifyDownloadToken(KEY, await makeToken(KEY, "kotobkhana", 1, "epub", 600, NOW), NOW)).postId === 1);
+  const readerTok = await makeReaderToken(KEY, "kotobkhana", 7559, "epub", 3600, NOW);
+  check("13i a READER token never verifies as a download token",
+    (await verifyDownloadToken(KEY, readerTok, NOW)) === null);
+  const expired = await makeToken(KEY, "kotobkhana", 7559, "epub", 60, NOW - 120);
+  check("13j expired token -> null",
+    (await verifyDownloadToken(KEY, expired, NOW)) === null);
+  check("13k tampered / garbage / no key -> null, never a throw",
+    (await verifyDownloadToken(KEY, tok.slice(0, -2) + "xx", NOW)) === null
+    && (await verifyDownloadToken(KEY, "garbage", NOW)) === null
+    && (await verifyDownloadToken("", tok, NOW)) === null);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

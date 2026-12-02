@@ -641,5 +641,116 @@ console.log("15. Source-hiding:");
     && !rFlag.body.includes("RliBook_bot"));
 }
 
+// ================= 16. Compression DPI question (Item 1) ===========
+console.log("16. Compression DPI question (Item 1, 2026-12-01):");
+{
+  const CONV_URL = "https://converter.example.test";
+  const convEnv = () => ({
+    RLIBOOK_KV: makeKv(),
+    PROXY_SIGNING_KEY: KEY,
+    PROXY_BASE_URL: PROXY,
+    CONVERTER_URL: CONV_URL,
+    CONVERTER_SECRET: "test-converter-secret",
+  });
+  const mintedKeys = (kv) => [...kv.map.keys()].filter((k) => k.startsWith("k:") || k.startsWith("dlt:"));
+
+  // 16a. PDF + converter, no dpi yet -> the DPI choice page, and
+  // NO mint at all (no short link, no quota burned).
+  const envA = convEnv();
+  const choice = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "pdf", t: "Choice Book" }, envA, "10.9.0.1");
+  check("16a PDF + converter, no dpi -> 200 DPI choice page (4 choices)",
+    choice.status === 200 && choice.body.includes("بأي حجم تنزّل الكتاب؟")
+    && choice.body.includes("dpi=150") && choice.body.includes("dpi=100")
+    && choice.body.includes("dpi=72") && choice.body.includes("dpi=orig"),
+    "status " + choice.status);
+  check("16a choice page: the 150 choice is labelled recommended",
+    choice.body.includes("150 DPI — موصى به"));
+  check("16a choice page: no steps, no short link, no mint burned",
+    !choice.body.includes("الخطوة 1") && shortCodeIn(choice.body) === null
+    && mintedKeys(envA.RLIBOOK_KV).length === 0,
+    mintedKeys(envA.RLIBOOK_KV).join(","));
+  check("16a choice links keep the book identity (lib + h + p + f=pdf)",
+    choice.body.includes("lib=tg") && choice.body.includes("h=kotobkhana")
+    && choice.body.includes("p=7559") && choice.body.includes("f=pdf"));
+
+  // 16b. dpi=150 -> normal page; the short link carries dpi=150.
+  const envB = convEnv();
+  const picked = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "pdf", t: "Picked Book", dpi: "150" }, envB, "10.9.0.2");
+  check("16b dpi=150 -> 200 normal delivery page with steps + short link",
+    picked.status === 200 && picked.body.includes("الخطوة 1") && shortCodeIn(picked.body) !== null,
+    "status " + picked.status);
+  const entryB = await resolveShortLink(envB, shortCodeIn(picked.body));
+  check("16b the short-link entry stores dpi=150 + fmt=pdf + filename",
+    entryB !== null && entryB.dpi === 150 && entryB.fmt === "pdf"
+    && typeof entryB.fn === "string" && entryB.fn.endsWith(".pdf"),
+    JSON.stringify(entryB));
+
+  // 16c. dpi=orig -> today's behaviour exactly (no dpi stored).
+  const envC = convEnv();
+  const orig = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "pdf", t: "Orig Book", dpi: "orig" }, envC, "10.9.0.3");
+  const entryC = await resolveShortLink(envC, shortCodeIn(orig.body));
+  check("16c dpi=orig -> 200, short-link entry has no dpi",
+    orig.status === 200 && entryC !== null && entryC.dpi === undefined,
+    JSON.stringify(entryC));
+
+  // 16d. Converter NOT configured -> no choice page, direct mint.
+  const envD = { RLIBOOK_KV: makeKv(), PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
+  const noConv = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "pdf", t: "NoConv Book" }, envD, "10.9.0.4");
+  check("16d no converter -> 200 delivery page, no choice question",
+    noConv.status === 200 && noConv.body.includes("الخطوة 1")
+    && !noConv.body.includes("بأي حجم تنزّل الكتاب؟")
+    && shortCodeIn(noConv.body) !== null, "status " + noConv.status);
+  const entryD = await resolveShortLink(envD, shortCodeIn(noConv.body));
+  check("16d no converter -> short-link entry has no dpi",
+    entryD !== null && entryD.dpi === undefined, JSON.stringify(entryD));
+
+  // 16e. MOBI + converter -> no question (not compressible).
+  const envE = convEnv();
+  const mobi = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "mobi", t: "Mobi Book" }, envE, "10.9.0.5");
+  check("16e MOBI + converter -> 200, no choice page (USB note instead)",
+    mobi.status === 200 && mobi.body.includes("USB") && !mobi.body.includes("بأي حجم تنزّل الكتاب؟"),
+    "status " + mobi.status);
+
+  // 16f. EPUB + converter -> choice page too (EPUB is compressible).
+  const envF = convEnv();
+  const epubChoice = await call({ lib: "hindawi", id: "13028368", f: "epub", t: "Epub Book" }, envF, "10.9.0.6");
+  check("16f EPUB + converter -> 200 DPI choice page",
+    epubChoice.status === 200 && epubChoice.body.includes("بأي حجم تنزّل الكتاب؟"),
+    "status " + epubChoice.status);
+
+  // 16g. TXT + converter -> no question (TXT is not compressible).
+  const envG = convEnv();
+  const txt = await call({ lib: "hindawi", id: "13028368", f: "txt", t: "Txt Book" }, envG, "10.9.0.7");
+  check("16g TXT + converter -> 200 delivery page, no choice page",
+    txt.status === 200 && txt.body.includes("الخطوة 1") && !txt.body.includes("بأي حجم تنزّل الكتاب؟"),
+    "status " + txt.status);
+
+  // 16h. Invalid dpi -> treated as absent (choice page again).
+  const envH = convEnv();
+  const badDpi = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "pdf", t: "Bad Dpi", dpi: "999" }, envH, "10.9.0.8");
+  check("16h dpi=999 (invalid) -> 200 choice page, no mint burned",
+    badDpi.status === 200 && badDpi.body.includes("بأي حجم تنزّل الكتاب؟")
+    && mintedKeys(envH.RLIBOOK_KV).length === 0, "status " + badDpi.status);
+
+  // 16i. No KV + TG PDF + dpi=150 -> the signed-blob compressed
+  // link (no short code, but compression still works).
+  const envI = { PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY, CONVERTER_URL: CONV_URL, CONVERTER_SECRET: "test-converter-secret" };
+  const noKv = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "pdf", t: "NoKV Book", dpi: "150" }, envI, "10.9.0.9");
+  check("16i no KV + dpi=150 -> 200, /api/dl-compressed?b=<v1 token>&dpi=150 link",
+    noKv.status === 200 && shortCodeIn(noKv.body) === null
+    && noKv.body.includes("/api/dl-compressed?b=v1.") && noKv.body.includes("dpi=150"),
+    "status " + noKv.status);
+  check("16i no-KV blob link: visible text stays neutral (no handle shown)",
+    noKv.body.includes(">رابط التنزيل</a>") && !visibleText(noKv.body).includes("kotobkhana"));
+
+  // 16j. No KV + OPDS PDF + dpi=150 -> the target URL itself
+  // (an OPDS book has no proxy token to carry a dpi without KV).
+  const envJ = { PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY, CONVERTER_URL: CONV_URL, CONVERTER_SECRET: "test-converter-secret" };
+  const noKvOpds = await call({ lib: "hindawi", id: "13028368", f: "pdf", t: "NoKV OPDS", dpi: "150" }, envJ, "10.9.0.10");
+  check("16j no KV + OPDS + dpi=150 -> 200, target URL shown, no compressed link",
+    noKvOpds.status === 200 && noKvOpds.body.includes("https://www.hindawi.org/books/13028368.epub")
+    && !noKvOpds.body.includes("/api/dl-compressed"), "status " + noKvOpds.status);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

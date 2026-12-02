@@ -165,6 +165,150 @@ function clampTtl(env) {
   return Math.max(60, Math.min(3600, Math.floor(ttl)));
 }
 
+// --- Flexible compression, OPDS side (2026-12-01, Item 1) ---------
+// The DPI question for direct download + KOReader OPDS. THE RULE IS
+// IDENTICAL to the bot's shouldAskCompression (src/convert.ts) and
+// the email path's inline condition (functions/api/send-to-kindle.js
+// — ask AFTER the bytes are fetched there, because only then is the
+// size known): ask ONLY for PDF/EPUB, ONLY when the file is over
+// 1 MB or its size is unknown, ONLY when the converter is
+// configured (CONVERTER_URL + CONVERTER_SECRET as Pages env vars).
+// A failed /compress always falls back to the original bytes —
+// compression never breaks delivery. The three implementations MUST
+// stay identical; this local twin exists because importing
+// send-to-kindle.js here would be a cycle (it imports this file).
+export const COMPRESSION_MIN_BYTES = 1024 * 1024; // 1 MB
+export const COMPRESSIBLE_FORMATS = new Set(["pdf", "epub"]);
+export const COMPRESS_DPI_CHOICES = [150, 100, 72];
+
+/** True when the converter is configured in env (same shape as the
+ *  bot's converterConfig). Exported for tests. */
+export function converterConfigured(env) {
+  return !!(
+    env && (env.CONVERTER_URL || "").trim() &&
+    (env.CONVERTER_SECRET || "").trim()
+  );
+}
+
+const SIZE_TEXT_RE = /^(\d+(?:[.,]\d+)?)\s*(B|KB|MB|GB)$/i;
+const SIZE_MULT = { B: 1, KB: 1024, MB: 1024 * 1024, GB: 1024 * 1024 * 1024 };
+
+/** A recorded size -> bytes, or null when unknown/invalid. Accepts
+ *  a byte count (number, as buildPrivateBookRecord stores it) or
+ *  the indexer's size text ("2.7 MB", "888.9 KB" — the same shape
+ *  tg-search.js validateSize accepts). Never invents: null means
+ *  "unknown", and the ask rule treats unknown as "ask". Exported
+ *  for tests. */
+export function parseSizeBytes(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+  }
+  if (typeof value === "string") {
+    const m = SIZE_TEXT_RE.exec(value.trim());
+    if (!m) return null;
+    const n = Number(m[1].replace(",", "."));
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.floor(n * SIZE_MULT[m[2].toUpperCase()]);
+  }
+  return null;
+}
+
+/** True when the caller should offer a DPI choice before delivering
+ *  this book: a compressible format, a converter that is actually
+ *  configured, and a file big enough for the saving to matter —
+ *  over 1 MB, or an unknown size (null: ask rather than silently
+ *  send a possibly-large file uncompressed). A known size at or
+ *  under 1 MB is sent as-is, no question. Pure, for tests. */
+export function shouldAskCompression(fmt, sizeBytes, configured) {
+  if (!configured) return false;
+  if (!COMPRESSIBLE_FORMATS.has(String(fmt || "").trim().toLowerCase())) return false;
+  if (sizeBytes === null || sizeBytes === undefined) return true;
+  if (!Number.isFinite(sizeBytes) || sizeBytes < 0) return true;
+  return sizeBytes > COMPRESSION_MIN_BYTES;
+}
+
+/** The handle-free compressed-download URL for one Telegram book:
+ *  <origin>/api/dl-compressed?b=<v1 token>&dpi=<dpi|orig>. The
+ *  token is the SAME v1 proxy token privateDownloadUrl mints
+ *  (single-book, 10-minute, HMAC-signed) — opaque base64url in the
+ *  URL, so no channel handle ever appears in a feed link (the
+ *  Telegram OPDS feed forbids channel names in any link). The
+ *  route verifies the token, fetches the original from the proxy,
+ *  compresses (or 302s straight to the proxy URL for dpi=orig),
+ *  and soft-fails to the original on any /compress failure.
+ *  Returns null when the proxy is unconfigured or the identity is
+ *  bad. Exported for tests. */
+export async function compressedBlobUrl(env, origin, handle, postId, fmt, dpi) {
+  const h = String(handle || "").trim().replace(/^@+/, "").toLowerCase();
+  const p = Number(postId);
+  const f = String(fmt || "").trim().toLowerCase();
+  const d = dpi === "orig" ? "orig" : Number(dpi);
+  if (!/^[a-z0-9_-]{3,64}$/.test(h)) return null;
+  if (!Number.isSafeInteger(p) || p < 1) return null;
+  if (!COMPRESSIBLE_FORMATS.has(f) && d !== "orig") return null;
+  if (d !== "orig" && !COMPRESS_DPI_CHOICES.includes(d)) return null;
+  const base = (env && env.PROXY_BASE_URL ? String(env.PROXY_BASE_URL) : "").trim().replace(/\/+$/, "");
+  const signingKey = (env && env.PROXY_SIGNING_KEY ? String(env.PROXY_SIGNING_KEY) : "").trim();
+  if (!base || !signingKey) return null;
+  const o = String(origin || "").trim().replace(/\/+$/, "");
+  if (!o) return null;
+  const ttl = clampTtl(env);
+  const now = Math.floor(Date.now() / 1000);
+  const token = await makeToken(signingKey, h, p, f, ttl, now);
+  return `${o}/api/dl-compressed?b=${encodeURIComponent(token)}&dpi=${d}`;
+}
+
+/** Link titles for the DPI choice (Arabic-first, same wording as
+ *  the bot's cmp_* labels and the email choice page). Exported for
+ *  tests. */
+export function compressionLinkTitle(dpi) {
+  if (dpi === "orig") return "الملف الأصلي (بدون ضغط)";
+  if (dpi === 150) return "150 DPI ✅ موصى به";
+  if (dpi === 100) return "100 DPI";
+  if (dpi === 72) return "72 DPI";
+  return "";
+}
+
+/** The acquisition links for one private book: [original] normally,
+ *  [original + 150 + 100 + 72] when the compression rule matches —
+ *  each with a distinct title so KOReader presents them as
+ *  choices. Only Telegram books get DPI variants (Drive / OPDS
+ *  books have no signed-token route to compress through); they
+ *  keep their single original link. The variants ride the
+ *  handle-free blob route /api/dl-compressed?b=<v1 token>&dpi=…
+ *  (the same single-book, 10-minute token the original link
+ *  already mints — opaque base64url, no channel handle in the
+ *  URL). The Telegram OPDS feed does NOT use this helper: its
+ *  links ride KOReader fix A (/api/opds-dl, D1-resolved,
+ *  verified-fingerprint-only). `origin` is the site origin for
+ *  the absolute blob URLs. Returns [] when no link can be minted
+ *  (flagged/hidden, proxy unconfigured) — the caller then shows
+ *  metadata only, exactly as before. Exported for the feed +
+ *  tests. */
+export async function privateDownloadUrls(env, fp, book, origin) {
+  if (!book) return [];
+  const fmt = String(book.format || book.ext || "epub").trim().toLowerCase() || "epub";
+  const orig = await privateDownloadUrl(env, fp, book);
+  if (!orig) return [];
+  const isTg = Boolean(book.tg_handle && book.tg_post);
+  if (!isTg) return [orig];
+  const handle = String(book.tg_handle).trim().replace(/^@+/, "").toLowerCase();
+  const postId = Number(book.tg_post);
+  if (!/^[a-z0-9_-]{3,64}$/.test(handle) || !Number.isSafeInteger(postId) || postId < 1) return [orig];
+  const sizeBytes = parseSizeBytes(book.size);
+  if (!shouldAskCompression(fmt, sizeBytes, converterConfigured(env))) {
+    return [orig];
+  }
+  const type = mimeForPrivateFormat(fmt);
+  const links = [{ ...orig, title: compressionLinkTitle("orig") }];
+  for (const dpi of COMPRESS_DPI_CHOICES) {
+    const href = await compressedBlobUrl(env, origin, handle, postId, fmt, dpi);
+    if (!href) continue;
+    links.push({ href, type, title: compressionLinkTitle(dpi) });
+  }
+  return links;
+}
+
 function hasDownloadIdentity(book) {
   return Boolean(
     (book && book.tg_handle && book.tg_post) || (book && book.drive_id) || (book && book.lib && book.id),

@@ -91,6 +91,7 @@ import {
 } from "../api/dl-token.js";
 import { detectEReaderFamily, EREADER_FAMILIES } from "./[[path]].js";
 import { parseCookies, COOKIE_NAME } from "../api/identify.js";
+import { converterConfigured, parseDpiParam, safeFilename } from "../api/send-to-kindle.js";
 
 // Formats Send to Kindle for Web accepts for upload. A book in any
 // other format (MOBI/AZW3/KFX) cannot be uploaded there — its step 3
@@ -216,6 +217,48 @@ export async function onRequest(context) {
     ? "<p><a href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى صفحة الكتاب</a></p>\n"
     : "<p><a href=\"/\">← الرئيسية</a></p>\n";
 
+  // ---- Flexible compression: the DPI question (Item 1, 2026-12-01)
+  // Same rule as the bot's shouldAskCompression (src/convert.ts)
+  // and the email choice page: PDF/EPUB only, converter configured.
+  // SIZE IS UNKNOWN HERE — parseBookParams carries no size and
+  // mintTokenForBook never fetches the book (fetching just to
+  // learn the size would cost a full download), so the bot's
+  // unknown-size rule applies: ASK rather than assume small.
+  // The choice page mints NOTHING: it only links back here with
+  // ?dpi= added, so opening it burns no quota (a mint happens
+  // once, on the tap, exactly like a plain visit). "orig" keeps
+  // today's behaviour exactly. A numeric dpi with an
+  // unconfigured converter, or for an OPDS book without KV (no
+  // short link to carry it), is treated as "orig" — the page
+  // below renders normally with no error. Plain HTML, no JS.
+  const dpiChoice = parseDpiParam(url.searchParams.get("dpi"));
+  const dpiNum = typeof dpiChoice === "number" ? dpiChoice : null;
+  const dpiHonoured = dpiNum !== null
+    && converterConfigured(env)
+    && (book.kind === "tg" || !!env.RLIBOOK_KV);
+  const askCompression = dpiChoice === null
+    && (book.fmt === "pdf" || book.fmt === "epub")
+    && converterConfigured(env)
+    && (book.kind === "tg" || !!env.RLIBOOK_KV);
+  if (askCompression) {
+    const choiceUrl = (dpi) => {
+      const u = new URL(request.url);
+      u.searchParams.set("dpi", dpi);
+      return esc(u.pathname + u.search);
+    };
+    const titleLine = title ? "<p>الكتاب: «" + esc(title) + "» (" + esc(book.fmt.toUpperCase()) + ")</p>\n" : "";
+    return page("ما حجم الكتاب؟",
+      "<h1>بأي حجم تنزّل الكتاب؟</h1>\n"
+      + titleLine
+      + "<p>حجم الملف غير معروف قبل التنزيل — اختر الحجم المناسب لك:</p>\n"
+      + "<p><a class=\"btn\" href=\"" + choiceUrl("150") + "\">150 DPI — موصى به (جودة كاملة)</a></p>\n"
+      + "<p><a class=\"btn\" href=\"" + choiceUrl("100") + "\">100 DPI — ملف أصغر</a></p>\n"
+      + "<p><a class=\"btn\" href=\"" + choiceUrl("72") + "\">72 DPI — أصغر ملف</a></p>\n"
+      + "<p><a class=\"btn\" href=\"" + choiceUrl("orig") + "\">الملف الأصلي (بدون ضغط)</a></p>\n"
+      + "<p class=\"note\">الضغط يصغّر صور الكتاب فقط — النص لا يتغير. وإن تعذّر الضغط لأي سبب، يصلك الملف الأصلي كما هو.</p>\n"
+      + backLink, 200);
+  }
+
   const ip = (request.headers.get("cf-connecting-ip") || "unknown").trim().slice(0, 64);
   // Personal book? Verified server-side (fp + title against the
   // private feed). Own books skip the mint caps in mintTokenForBook
@@ -259,14 +302,34 @@ export async function onRequest(context) {
   // The short link (10 minutes, one book). Without KV there is no
   // short link — show the target URL itself (still token-gated for
   // Telegram books, still the public source URL for OPDS books).
-  const short = await issueShortLink(env, book, result);
+  // A chosen DPI rides IN the short-link entry (see dl-token.js
+  // issueShortLink): /k/<code> 302s a dpi entry to
+  // /api/dl-compressed?c=<code> instead of the target, and that
+  // route consumes the code. "orig" stores nothing — today's
+  // behaviour exactly.
+  const short = await issueShortLink(env, book, result, {
+    dpi: dpiHonoured ? dpiNum : undefined,
+    filename: safeFilename(title || "",
+      book.kind === "tg" ? "tg" : book.lib,
+      book.kind === "tg" ? String(book.postId) : book.id, book.fmt),
+  });
   const target = book.kind === "tg"
     ? result.url
     : resolveOpdsAcquisitionUrl(book.lib, book.id);
   const shownUrl = short
     ? url.origin.replace(/^https?:\/\//, "") + short
     : target;
-  const shownHref = short ? url.origin + short : target;
+  // No short link (no KV) + a chosen DPI on a Telegram book: the
+  // minted proxy token itself is the opaque bearer for the
+  // compressed route — /api/dl-compressed?b=<v1 token>&dpi=<n> —
+  // so compression still works with no KV at all. (OPDS books
+  // without KV cannot carry a dpi and show the target as before.)
+  const shownHref = short
+    ? url.origin + short
+    : (dpiHonoured && book.kind === "tg" && result.url
+      ? url.origin + "/api/dl-compressed?b=" + encodeURIComponent(result.token)
+        + "&dpi=" + dpiNum
+      : target);
   // Source-hiding (2026-11-21): when there is no short link, the
   // VISIBLE text of the fallback link must not be the raw target URL
   // for Telegram books — the signed proxy URL carries h=<handle>.

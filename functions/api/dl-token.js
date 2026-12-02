@@ -150,7 +150,7 @@
 // counter ops + 1 short-link write per mint, no catalog fetch, no
 // heavy work. Zero D1 writes.
 
-const ALLOWED_FORMATS = new Set(["epub", "pdf", "mobi", "azw3", "kfx", "txt", "doc", "docx"]);
+export const ALLOWED_FORMATS = new Set(["epub", "pdf", "mobi", "azw3", "kfx", "txt", "doc", "docx"]);
 const DEFAULT_TTL_SECONDS = 600;
 const SHORT_TTL_SECONDS = 600;
 // Reader tokens (the plain-HTML reader, /read) live 1 hour: long
@@ -371,6 +371,78 @@ export async function readerTokenOwn(signingKey, token,
     if (!payload || payload.k !== "read") return false;
     if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return false;
     return payload.o === 1;
+  } catch {
+    return false;
+  }
+}
+
+/** Mint an OPDS-download token for one Telegram book by D1 id
+ *  (KOReader fix A, 2026-12-01): the per-book token behind the
+ *  acquisition link in the OPDS Telegram feed
+ *  (functions/opds/[[fp]].js). Same v1 HMAC scheme as makeToken,
+ *  same PROXY_SIGNING_KEY — but the payload carries ONLY the D1
+ *  row id + format + purpose, NEVER the channel handle: the feed
+ *  must not leak channel names anywhere, not even inside a
+ *  base64url payload anyone can decode. The "k":"opds-dl" purpose
+ *  field makes the token useless as a proxy download token (the
+ *  proxy's verify_token needs h/p/f) and as a reader token
+ *  (k:"read") — it is valid ONLY at /api/opds-dl, which resolves
+ *  the id to handle/post server-side and then mints the real
+ *  proxy token itself. Single-book, short-lived (same TTL clamp
+ *  as the download tokens). No KV, no caps: the feed only mints
+ *  for a verified fingerprint, and the proxy still rate-limits
+ *  the actual download. */
+export async function makeOpdsDlToken(signingKey, bookId, fmt,
+  ttlSeconds = DEFAULT_TTL_SECONDS, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const exp = nowSeconds + ttlSeconds;
+  const payloadJson = `{"exp":${exp},"f":${JSON.stringify(fmt)},"id":${Number(bookId)},"k":"opds-dl"}`;
+  const payloadB64 = b64urlEncode(new TextEncoder().encode(payloadJson));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(signingKey),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(payloadB64),
+  );
+  return `v1.${payloadB64}.${b64urlEncode(new Uint8Array(sig))}`;
+}
+
+/** Verify an OPDS-download token for one D1 book id + format.
+ *  Signature first (over the raw payload segment, before the
+ *  payload is trusted at all); then expiry, purpose, format and
+ *  the exact book id. Any failure — bad shape, bad signature,
+ *  expired, wrong book, wrong purpose — is false, never a throw. */
+export async function verifyOpdsDlToken(signingKey, token, bookId, fmt,
+  nowSeconds = Math.floor(Date.now() / 1000)) {
+  try {
+    if (!signingKey || typeof token !== "string") return false;
+    const parts = token.split(".");
+    if (parts.length !== 3 || parts[0] !== "v1") return false;
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(signingKey),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+    const sigOk = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      b64urlDecode(parts[2]),
+      new TextEncoder().encode(parts[1]),
+    );
+    if (!sigOk) return false;
+    const payload = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[1])));
+    if (!payload || payload.k !== "opds-dl") return false;
+    if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return false;
+    if (payload.f !== fmt) return false;
+    if (payload.id !== Number(bookId)) return false;
+    return true;
   } catch {
     return false;
   }
@@ -820,12 +892,31 @@ export function makeShortCode() {
 
 /** Store a short-link entry: `k:<code>` -> { v: 1, url, exp } with a
  *  10-minute TTL (the entry dies on its own; the token inside the
- *  target URL also expires). Returns true when stored. */
-export async function storeShortLink(env, code, targetUrl, exp) {
+ *  target URL also expires). Returns true when stored.
+ *  `opts` (compression, 2026-12-01 — direct download + KOReader):
+ *  { dpi, filename } — dpi is 150 | 100 | 72 (a chosen DPI; "orig"
+ *  stores nothing, i.e. today's behaviour exactly) and only for a
+ *  PDF/EPUB book; fmt is always the book's format and filename the
+ *  download name for the compressed route's Content-Disposition.
+ *  The /k/ resolver 302s a dpi entry to /api/dl-compressed?c=<code>
+ *  WITHOUT consuming it (that route consumes); a plain entry
+ *  resolves + consumes exactly as before. */
+export async function storeShortLink(env, code, targetUrl, exp, opts = {}) {
   if (!env.RLIBOOK_KV) return false;
   try {
+    const entry = { v: 1, url: targetUrl, exp };
+    const dpi = opts && opts.dpi;
+    const fmt = opts && opts.fmt;
+    if ((fmt === "pdf" || fmt === "epub")
+      && (dpi === 150 || dpi === 100 || dpi === 72)) {
+      entry.dpi = dpi;
+    }
+    if (typeof fmt === "string" && fmt) entry.fmt = fmt.slice(0, 16);
+    if (typeof opts.filename === "string" && opts.filename.trim()) {
+      entry.fn = opts.filename.trim().slice(0, 200);
+    }
     await env.RLIBOOK_KV.put("k:" + code,
-      JSON.stringify({ v: 1, url: targetUrl, exp }),
+      JSON.stringify(entry),
       { expirationTtl: SHORT_TTL_SECONDS });
     return true;
   } catch {
@@ -848,7 +939,13 @@ export async function resolveShortLink(env, code) {
   }
   if (!entry || entry.v !== 1 || typeof entry.url !== "string" || !entry.url) return null;
   if (!Number.isFinite(entry.exp) || entry.exp * 1000 <= Date.now()) return null;
-  return { url: entry.url, exp: entry.exp };
+  return {
+    url: entry.url,
+    exp: entry.exp,
+    dpi: entry.dpi,
+    fmt: entry.fmt,
+    fn: entry.fn,
+  };
 }
 
 /** Resolve AND CONSUME a short code: the first successful resolve
@@ -888,16 +985,67 @@ export async function resolveAndConsumeShortLink(env, code) {
  *  target is the signed proxy URL for Telegram books and the public
  *  acquisition URL for OPDS books. Returns "/k/<code>" or null when
  *  there is no KV binding, no target, or the store failed — in which
- *  case the caller falls back to showing the target URL itself. */
-export async function issueShortLink(env, book, mintResult) {
+ *  case the caller falls back to showing the target URL itself.
+ *  `opts` (compression, 2026-12-01): { dpi, filename } — forwarded
+ *  to storeShortLink (a numeric dpi is stored only for PDF/EPUB;
+ *  "orig" / absent stores nothing, i.e. today's behaviour). */
+export async function issueShortLink(env, book, mintResult, opts = {}) {
   if (!env.RLIBOOK_KV) return null;
   const target = book.kind === "tg"
     ? mintResult.url
     : resolveOpdsAcquisitionUrl(book.lib, book.id);
   if (!target) return null;
   const code = makeShortCode();
-  if (!(await storeShortLink(env, code, target, mintResult.exp))) return null;
+  if (!(await storeShortLink(env, code, target, mintResult.exp,
+    { dpi: opts.dpi, fmt: book.fmt, filename: opts.filename }))) return null;
   return "/k/" + code;
+}
+
+/** Verify a DOWNLOAD token (the v1 proxy token makeToken mints)
+ *  without a known book: the signature is checked FIRST (over the
+ *  raw payload segment, before the payload is trusted at all);
+ *  then expiry, format, and the identity shape. Returns the
+ *  verified identity { handle, postId, fmt }, or null on ANY
+ *  failure — bad shape, bad signature, expired, bad format, a
+ *  READER token (payload "k":"read" — a reader token can never
+ *  download), never a throw. The caller rebuilds the proxy URL
+ *  from the identity + the token itself. Used by
+ *  /api/dl-compressed for the OPDS signed-blob path (?b=<token>):
+ *  the token is opaque base64url in the URL, so no channel handle
+ *  ever appears in a feed link. Exported for tests. */
+export async function verifyDownloadToken(signingKey, token,
+  nowSeconds = Math.floor(Date.now() / 1000)) {
+  try {
+    if (!signingKey || typeof token !== "string") return null;
+    const parts = token.split(".");
+    if (parts.length !== 3 || parts[0] !== "v1") return null;
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(signingKey),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+    const sigOk = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      b64urlDecode(parts[2]),
+      new TextEncoder().encode(parts[1]),
+    );
+    if (!sigOk) return null;
+    const payload = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[1])));
+    if (!payload || typeof payload !== "object") return null;
+    if (payload.k !== undefined) return null; // reader token, never a download
+    if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return null;
+    if (typeof payload.f !== "string" || !ALLOWED_FORMATS.has(payload.f)) return null;
+    const handle = typeof payload.h === "string" ? payload.h : "";
+    if (!/^[a-z0-9_-]{3,64}$/.test(handle)) return null;
+    const postId = Number(payload.p);
+    if (!Number.isSafeInteger(postId) || postId < 1) return null;
+    return { handle, postId, fmt: payload.f };
+  } catch {
+    return null;
+  }
 }
 
 export async function onRequest(context) {

@@ -24,22 +24,28 @@
 //                                 in any link: the D1 `source` column
 //                                 is never rendered, and the raw t.me
 //                                 post URL (which embeds the channel
-//                                 handle) is NEVER emitted. Every
-//                                 direct download route today is
-//                                 handle-based (/kindle/get?lib=tg&h=,
-//                                 the proxy /dl?h=, the bot deep link
-//                                 dl_<handle>_<post>), so no direct
-//                                 acquisition link exists that honours
-//                                 the no-channel-names rule — each
-//                                 entry instead carries a handle-free
-//                                 rel="alternate" link to its book
-//                                 page (/book?q=<title>), where the
-//                                 usual download / email flow lives.
-//                                 A direct in-KOReader acquisition
-//                                 link needs either the handle in the
-//                                 URL or a new id-based token route —
-//                                 an open follow-up, NOT silently
-//                                 built here. Flagged books
+//                                 handle) is NEVER emitted. The direct
+//                                 acquisition link is the handle-free
+//                                 KOReader route /api/opds-dl
+//                                 (KOReader fix A, 2026-12-01):
+//                                 /api/opds-dl?id=<D1 id>&f=<fmt>
+//                                 &t=<per-book token> — the token
+//                                 (makeOpdsDlToken, dl-token.js)
+//                                 carries ONLY the numeric D1 id +
+//                                 format + purpose, never the handle
+//                                 (not even inside its base64url
+//                                 payload), and the route resolves
+//                                 the id to handle/post server-side
+//                                 and STREAMS the book bytes itself
+//                                 (no 302 — KOReader's 302-following
+//                                 in OPDS acquisition is UNTESTED, see
+//                                 functions/k/[code].js). The link is
+//                                 minted at feed-render time and only
+//                                 for a VERIFIED fingerprint: an
+//                                 unverified viewer gets the feed
+//                                 without acquisition links (as
+//                                 before), and a missing signing key
+//                                 means no link either. Flagged books
 //                                 (KV flag:<handle>:<post>) and hidden
 //                                 books (KV hidden:<handle>:<post>)
 //                                 are excluded per page (a flag means
@@ -97,7 +103,8 @@
 
 // Email-sync download links (2026-12-01): the shared minting helper
 // (flag/hide gates, short-lived proxy tokens, Drive + OPDS links).
-import { privateBookHasDownloadIdentity, privateDownloadUrl } from "../api/private-books.js";
+import { privateBookHasDownloadIdentity, privateDownloadUrl, privateDownloadUrls, parseSizeBytes, shouldAskCompression, converterConfigured, compressionLinkTitle, COMPRESS_DPI_CHOICES } from "../api/private-books.js";
+import { makeOpdsDlToken } from "../api/dl-token.js";
 //
 // Free-tier friendly: root / private / opensearch do no heavy fetching
 // (one KV read each); search fetches the same five search-index.json
@@ -207,16 +214,29 @@ function mimeForFormat(fmt) {
   return MIME_BY_FORMAT[String(fmt).toLowerCase()] || "application/octet-stream";
 }
 
-// Returns { href, type } or null. Drive books link straight to the
-// uc URL (as before); Telegram books get a short-lived signed proxy
-// URL minted at feed-render time; Hindawi/DOAB books link to their
-// public acquisition URL (see functions/api/private-books.js for
-// the gates: flag/hide fail closed, proxy unconfigured -> null).
+// Returns [{ href, type, title? }] — one link normally, or the
+// original + one per DPI choice when the compression rule matches
+// (PDF/EPUB, over 1 MB or unknown size, converter configured —
+// see functions/api/private-books.js). Drive books link straight
+// to the uc URL (as before); Telegram books get a short-lived
+// signed proxy URL minted at feed-render time; Hindawi/DOAB books
+// link to their public acquisition URL (see functions/api/
+// private-books.js for the gates: flag/hide fail closed, proxy
+// unconfigured -> null).
 // NOTE: build the href with a raw "&" and escape it exactly once at emit
 // time — do NOT pre-escape "&amp;" here (that is the double-escape bug
 // in the public combined search.js).
 async function acquisitionFor(env, fp, book) {
   return privateDownloadUrl(env, fp, book);
+}
+
+/** The acquisition LINKS for one book (compression, 2026-12-01):
+ *  [original] normally, [original + 150 + 100 + 72] when the rule
+ *  matches — each with a distinct title so KOReader presents them
+ *  as choices. `origin` is the site origin (blob URLs are
+ *  absolute). [] when no link can be minted. */
+async function acquisitionLinksFor(env, fp, book, origin) {
+  return privateDownloadUrls(env, fp, book, origin);
 }
 
 // Verify the fingerprint against the shared KV namespace.
@@ -358,12 +378,13 @@ function mergePrivateBooks(kvBooks, driveBooks) {
   return out;
 }
 
-async function privateEntry(book, tgId, now, env, fp) {
+async function privateEntry(book, tgId, now, env, fp, origin) {
   const title = book.title || "Untitled / بدون عنوان";
   const author = book.author || null;
   const updated = validIso(book.added_at) || now;
   const id = "urn:rlibook:private:" + tgId + ":" + fnv1aHex(title + "\n" + (author || ""));
-  const acq = await acquisitionFor(env, fp, book);
+  const links = await acquisitionLinksFor(env, fp, book, origin);
+  const acq = links.length ? links[0] : null;
   const source = book.source || "—";
   // No link, two honest cases: the book never had a download
   // identity (an old personal upload, a converted copy) — the
@@ -376,13 +397,18 @@ async function privateEntry(book, tgId, now, env, fp) {
     : privateBookHasDownloadIdentity(book)
       ? "Source: " + source + ". Download unavailable right now — try again later. / المصدر: " + source + ". التحميل غير متاح حالياً — جرّب لاحقاً."
       : "Source: " + source + ". Download links for private books come with the direct-download service (Block 2). / المصدر: " + source + ". روابط التحميل هتيجي مع خدمة التحميل المباشر.";
+  // One <link> per acquisition link: a single link keeps today's
+  // shape (no title attribute); several carry distinct titles so
+  // KOReader presents them as choices (original + one per DPI).
+  const linksXml = links.map((l) =>
+    '<link rel="http://opds-spec.org/acquisition" href="' + esc(l.href)
+    + '" type="' + esc(l.type) + '"'
+    + (l.title ? ' title="' + esc(l.title) + '"' : "") + '/>').join("");
   return (
     "<entry><title>" + esc(title) + "</title><id>" + esc(id) + "</id><updated>" + esc(updated) + "</updated>" +
     (author ? "<author><name>" + esc(author) + "</name></author>" : "") +
     '<category term="My Private Books"/>' +
-    (acq
-      ? '<link rel="http://opds-spec.org/acquisition" href="' + esc(acq.href) + '" type="' + esc(acq.type) + '"/>'
-      : "") +
+    linksXml +
     '<content type="text">' + esc(note) + "</content></entry>"
   );
 }
@@ -428,7 +454,7 @@ function rootFeed(fp, verified, privCount, now) {
   return out;
 }
 
-async function privateFeed(fp, verified, tgId, books, now, env) {
+async function privateFeed(fp, verified, tgId, books, now, env, origin) {
   const shown = verified ? books.slice(0, MAX_PRIVATE_FEED) : [];
   const subtitle = verified
     ? shown.length === 0
@@ -444,7 +470,7 @@ async function privateFeed(fp, verified, tgId, books, now, env) {
     '<link rel="self" href="/opds/' + esc(fp) + '/private" type="' + ACQ_CT + '"/>' +
     "<subtitle>" + esc(subtitle) + "</subtitle>" +
     "<opds:totalResults>" + shown.length + "</opds:totalResults>";
-  for (const b of shown) out += await privateEntry(b, tgId, now, env, fp);
+  for (const b of shown) out += await privateEntry(b, tgId, now, env, fp, origin);
   out += "</feed>";
   return out;
 }
@@ -507,7 +533,7 @@ async function filterFlaggedHidden(env, rows) {
   return kept;
 }
 
-function telegramEntry(row, now) {
+async function telegramEntry(row, now, env, verified) {
   const title = (row.title || "").trim() || "Untitled / بدون عنوان";
   const author = (row.author || "").trim() || null;
   const updated = validIso(row.date ? row.date + "T00:00:00Z" : null) || now;
@@ -517,11 +543,49 @@ function telegramEntry(row, now) {
   // Handle-free book-page link (the site's own /book?q= addressing):
   // the book page is where the usual download / email flow lives.
   // An untitled book has no title to search by, so it links to the
-  // Telegram index instead. No acquisition link: every direct
-  // download route today embeds the channel handle (see header).
+  // Telegram index instead.
   const alt = (row.title || "").trim()
     ? "/book?q=" + encodeURIComponent((row.title || "").trim())
     : "/telegram/";
+  // KOReader fix A (2026-12-01): the direct acquisition link —
+  // /api/opds-dl?id=<D1 id>&f=<fmt>&t=<per-book token> — minted
+  // at feed-render time (same TTL clamp as the download tokens:
+  // PROXY_TOKEN_TTL_SECONDS, default 600, 60..3600; a feed left
+  // open past the TTL needs a re-open, same as the private feed's
+  // render-time minting). Verified fingerprints only, and only
+  // when the signing key is configured: anything else keeps the
+  // old no-acquisition-link behaviour (the alternate link above).
+  // A mint failure is never fatal — the entry renders without the
+  // acquisition link, like an unverified feed.
+  // COMPRESSION (Item 1, 2026-12-01): when the DPI rule matches
+  // (PDF/EPUB, size over 1 MB or unknown, converter configured —
+  // same rule as the bot), the entry carries FOUR acquisition
+  // links on the SAME route: the original plus one per DPI
+  // (?dpi=150|100|72 — honoured by /api/opds-dl, soft-failing to
+  // the original bytes on any /compress failure), each with a
+  // distinct title so KOReader presents them as choices. A single
+  // link carries no title (the old shape). The DPI suffix rides
+  // the same token (the token carries no dpi — the route validates
+  // ?dpi= itself), so no extra minting is needed.
+  const baseAcq = verified && env ? await opdsDlAcquisition(env, row, ext) : null;
+  let links = [];
+  if (baseAcq) {
+    if (shouldAskCompression(ext, parseSizeBytes(row.size), converterConfigured(env))) {
+      links = [{ href: baseAcq, type: mime, title: compressionLinkTitle("orig") }];
+      for (const dpi of COMPRESS_DPI_CHOICES) {
+        links.push({ href: baseAcq + "&dpi=" + dpi, type: mime, title: compressionLinkTitle(dpi) });
+      }
+    } else {
+      links = [{ href: baseAcq, type: mime }];
+    }
+  }
+  const linksXml = links.map((l) =>
+    '<link rel="http://opds-spec.org/acquisition" href="' + esc(l.href)
+    + '" type="' + esc(l.type) + '"'
+    + (l.title ? ' title="' + esc(l.title) + '"' : "") + '/>').join("");
+  const note = links.length
+    ? meta + ". Download directly in KOReader / نزّل مباشرة من KOReader."
+    : meta + ". Download from the book page / التحميل من صفحة الكتاب.";
   return (
     "<entry><title>" + esc(title) + "</title>" +
     "<id>urn:rlibook:telegram:" + esc(String(row.id)) + "</id>" +
@@ -529,12 +593,39 @@ function telegramEntry(row, now) {
     (author ? "<author><name>" + esc(author) + "</name></author>" : "") +
     '<category term="Telegram"/>' +
     '<link rel="alternate" type="text/html" href="' + esc(alt) + '"/>' +
-    "<content type=\"text\">" + esc(meta + ". Download from the book page / التحميل من صفحة الكتاب.") + "</content></entry>"
+    linksXml +
+    "<content type=\"text\">" + esc(note) + "</content></entry>"
   );
 }
 
-function telegramFeed(fp, page, rows, hasNext, now) {
+/** Mint the /api/opds-dl acquisition href for one Telegram row, or
+ *  null when it cannot be minted (no signing key, mint failure).
+ *  The href carries the D1 id + format + opaque token only — no
+ *  handle, no t.me URL, nothing a reader can decode into a channel
+ *  name (the token payload is id + format + purpose). Exported for
+ *  tests. */
+export async function opdsDlAcquisition(env, row, ext) {
+  try {
+    const signingKey = (env && env.PROXY_SIGNING_KEY ? String(env.PROXY_SIGNING_KEY) : "").trim();
+    if (!signingKey) return null;
+    const id = Number(row && row.id);
+    if (!Number.isSafeInteger(id) || id < 1) return null;
+    const fmt = String(ext || "").toLowerCase() || "epub";
+    let ttl = Number((env && env.PROXY_TOKEN_TTL_SECONDS) || 600);
+    if (!Number.isFinite(ttl)) ttl = 600;
+    ttl = Math.max(60, Math.min(3600, Math.floor(ttl)));
+    const token = await makeOpdsDlToken(signingKey, id, fmt, ttl);
+    return `/api/opds-dl?id=${id}&f=${encodeURIComponent(fmt)}&t=${encodeURIComponent(token)}`;
+  } catch (e) {
+    console.warn("[opds] telegram acquisition mint failed:", e && e.message);
+    return null;
+  }
+}
+
+async function telegramFeed(fp, page, rows, hasNext, now, env, verified) {
   const self = "/opds/" + fp + "/telegram?page=" + page;
+  let entries = "";
+  for (const row of rows) entries += await telegramEntry(row, now, env, verified);
   let out =
     '<?xml version="1.0" encoding="UTF-8"?>' +
     '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">' +
@@ -549,8 +640,8 @@ function telegramFeed(fp, page, rows, hasNext, now) {
       ? '<link rel="next" href="/opds/' + esc(fp) + "/telegram?page=" + (page + 1) + '" type="' + ACQ_CT + '"/>'
       : "") +
     "<subtitle>" + esc("Page " + page + " — newest first, no channel names. / صفحة " + page + " — الأحدث أولاً، بدون أسماء قنوات.") + "</subtitle>" +
-    "<opds:itemsPerPage>" + TELEGRAM_PAGE_SIZE + "</opds:itemsPerPage>";
-  for (const row of rows) out += telegramEntry(row, now);
+    "<opds:itemsPerPage>" + TELEGRAM_PAGE_SIZE + "</opds:itemsPerPage>" +
+    entries;
   out += "</feed>";
   return out;
 }
@@ -662,7 +753,7 @@ export async function onRequest(context) {
     const kvBooks = verified ? await getPrivateBooks(env, tgId) : [];
     const driveBooks = verified ? await getPrivateDriveBooks(env, tgId, "", MAX_PRIVATE_FEED) : [];
     const books = verified ? mergePrivateBooks(kvBooks, driveBooks) : [];
-    return new Response(await privateFeed(fp, verified, tgId, books, now, env), {
+    return new Response(await privateFeed(fp, verified, tgId, books, now, env, url.origin), {
       status: 200,
       headers: { "content-type": ACQ_CT },
     });
@@ -682,7 +773,7 @@ export async function onRequest(context) {
       const rawRows = await getTelegramPage(db, page);
       const rows = await filterFlaggedHidden(env, rawRows);
       const hasNext = rawRows.length === TELEGRAM_PAGE_SIZE;
-      return new Response(telegramFeed(fp, page, rows, hasNext, now), {
+      return new Response(await telegramFeed(fp, page, rows, hasNext, now, env, verified), {
         status: 200,
         headers: { "content-type": ACQ_CT },
       });
@@ -719,7 +810,7 @@ export async function onRequest(context) {
         const driveMatches = await getPrivateDriveBooks(env, tgId, q, MAX_PRIVATE_RESULTS);
         const matches = mergePrivateBooks(kvMatches, driveMatches).slice(0, MAX_PRIVATE_RESULTS);
         privCount = matches.length;
-        for (const b of matches) privEntries += await privateEntry(b, tgId, now, env, fp);
+        for (const b of matches) privEntries += await privateEntry(b, tgId, now, env, fp, url.origin);
       }
       const total = pub.count + privCount;
       const body =
