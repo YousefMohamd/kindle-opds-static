@@ -124,7 +124,7 @@
 
 <div class="card">
   <h2>المكتبات</h2>
-  <p id="tgcount">224 مكتبة — 414,639 كتاب مميز، 609,692 ملف — من قنوات
+  <p id="tgcount">224 مكتبة — 414,648 كتاب مميز، 609,701 ملف — من قنوات
   وجروبات تيليجرام العامة.</p>
   <a class="btn" href="/telegram/libraries.html">تصفّح المكتبات ←</a>
   <a class="btn" href="/telegram/">🔍 ابحث في الكتب</a>
@@ -719,7 +719,7 @@ qEl.addEventListener("input", function () {
 // from site/telegram/index.json by scripts/refresh-counts.py — run
 // it after each manifest regeneration (the daily telegram-sync
 // workflow runs it with the new staging manifest). Never edit the
-// numbers by hand. Manifest used here: generated 2026-12-01T20:26:24.872498+00:00.
+// numbers by hand. Manifest used here: generated 2026-12-03T01:36:38.850868+00:00.
 fetch("/telegram/index.json").then(function (r) { return r.json(); }).then(function (d) {
   var t = d.totals || {};
   if (t.sources && t.books) {
