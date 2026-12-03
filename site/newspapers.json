@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-03",
-  "generated_at": "2026-12-03T05:32:04.679878+00:00",
+  "generated_at": "2026-12-03T05:44:08.435274+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 7,
+      "entries": 9,
       "detail": ""
     },
     {
@@ -161,6 +161,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الحياة الجديدة",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-03",
+      "url": "https://t.me/arabJournalism/252832",
+      "handle": "arabJournalism",
+      "post_id": 252832,
+      "source": "arabJournalism"
+    },
+    {
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
@@ -172,6 +185,19 @@
       "handle": "Arabic_News_Papers",
       "post_id": 135637,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الصباح الثقافي",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-03",
+      "url": "https://t.me/arabJournalism/252828",
+      "handle": "arabJournalism",
+      "post_id": 252828,
+      "source": "arabJournalism"
     },
     {
       "name": "النهار",
@@ -278,6 +304,18 @@
       "count": 1
     },
     {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
+      "count": 1
+    },
+    {
+      "code": "PS",
+      "name": "فلسطين",
+      "flag": "🇵🇸",
+      "count": 1
+    },
+    {
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
@@ -293,6 +331,26 @@
     "الشاهد"
   ],
   "dropped": [
+    {
+      "name": "🇾🇪",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇵🇸",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇮🇶",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇯🇴",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇦🇪",
       "reason": "flag_or_emoji_only",
@@ -339,21 +397,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇾🇪",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇵🇸",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇯🇴",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "🇪🇬",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -361,11 +404,6 @@
     {
       "name": "01 Dec 2026",
       "reason": "bare_date",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇮🇶",
-      "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
     {
