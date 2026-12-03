@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-03",
-  "generated_at": "2026-12-03T06:43:54.537891+00:00",
+  "generated_at": "2026-12-03T06:53:58.123771+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -685,6 +685,11 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄. صحف قطر  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄. صحف لندن  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -721,11 +726,6 @@
     },
     {
       "name": "😄😁😄. صحف سلطنه عمان  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄. صحف قطر  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
