@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-03",
-  "generated_at": "2026-12-03T05:44:08.435274+00:00",
+  "generated_at": "2026-12-03T05:54:01.846529+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 9,
+      "entries": 11,
       "detail": ""
     },
     {
@@ -28,7 +28,21 @@
       "detail": "private channel — the owner's join request is pending; this tool never joins"
     }
   ],
-  "egypt": [],
+  "egypt": [
+    {
+      "name": "الأهرام المسائي",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "evening",
+      "date": "2026-12-03",
+      "url": "https://t.me/arabJournalism/252841",
+      "handle": "arabJournalism",
+      "post_id": 252841,
+      "source": "arabJournalism"
+    }
+  ],
   "other": [
     {
       "name": "الاتحاد",
@@ -280,6 +294,12 @@
   ],
   "countries": [
     {
+      "code": "EG",
+      "name": "مصر",
+      "flag": "🇪🇬",
+      "count": 1
+    },
+    {
       "code": "AE",
       "name": "الإمارات",
       "flag": "🇦🇪",
@@ -331,6 +351,11 @@
     "الشاهد"
   ],
   "dropped": [
+    {
+      "name": "🇪🇬",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇾🇪",
       "reason": "flag_or_emoji_only",
@@ -393,11 +418,6 @@
     },
     {
       "name": "🇱🇧",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇪🇬",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
