@@ -101,8 +101,9 @@ function json(body, status = 200, headers = {}) {
 
 // Resolve a fingerprint to { tg_id, email } — null when the
 // fingerprint is unknown/revoked. The email is null when the user
-// never linked one in the bot yet.
-async function resolveFp(env, fp) {
+// never linked one in the bot yet. Exported for the catalog-language
+// endpoint (same identity, same KV keys).
+export async function resolveFp(env, fp) {
   if (!fp || fp.length > 128) return null;
   let rec = null;
   try {

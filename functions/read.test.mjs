@@ -44,7 +44,7 @@ import { deflateRawSync, deflateSync } from "node:zlib";
 import {
   onRequest, parseEpub, parseEpubChapter, parseEpubIndex, parsePdf, parseTxt,
   sanitizeChapterHtml, buildNotesExport, notesStorageKey, CLIENT_SCRIPT,
-  reorderBidiLine, bidiVisualStats,
+  reorderBidiLine, bidiVisualStats, detectDirection,
   MAX_FILE_BYTES, MAX_UNIT_HTML_CHARS,
 } from "./read.js";
 import { makeReaderToken, verifyReaderToken, readerTokenOwn } from "./api/dl-token.js";
@@ -940,6 +940,76 @@ console.log("8. Drive visibility gate (WAVE 7):");
   check("8g unindexed file id -> 200 (fail open)", r.status === 200, "status " + r.status);
   r = await call({ ...params, fp: FP }, privEnv(FP, SUBMITTER, undefined));
   check("8h no TG_D1 binding -> 200 (fail open)", r.status === 200, "status " + r.status);
+}
+
+
+// ================= 9. Reading direction (2026-12-03) =================
+// The direction button flips the BOOK's own page-turn direction
+// (Arabic RTL / English LTR) for ANY format the reader opens —
+// EPUB, PDF, TXT, converted or plain — not only converted books.
+// ?dir= wins; otherwise the first strong character decides.
+console.log("9. Reading direction:");
+{
+  check("9a detectDirection: Arabic text -> rtl",
+    detectDirection("هذه فقرة عربية من الكتاب") === "rtl");
+  check("9b detectDirection: Latin text -> ltr",
+    detectDirection("Hello world, this is a test.") === "ltr");
+  check("9c detectDirection: digits/punctuation only -> rtl (default)",
+    detectDirection("12345 !!!") === "rtl" && detectDirection("") === "rtl");
+  check("9d detectDirection: first strong char wins (Latin first)",
+    detectDirection("Hello هذه") === "ltr");
+  check("9e detectDirection: first strong char wins (Arabic first)",
+    detectDirection("هذه Hello") === "rtl");
+}
+{
+  // English PDF auto-detects LTR: chapter + nav flip, toggle offers RTL.
+  fetchMode = "pdf";
+  const r = await call({ lib: "doab", id: "https://example.org/book.pdf", f: "pdf" }, ENV);
+  check("9f English PDF auto -> chapter dir=ltr",
+    r.status === 200 && r.body.includes('<div class="chapter" id="rlb-chapter" dir="ltr">'),
+    "status " + r.status);
+  check("9f English PDF auto -> nav dir=ltr + LTR toggle",
+    r.body.includes('<p class="nav" dir="ltr">') && r.body.includes("اقرأ من اليمين إلى اليسار"));
+  check("9f English PDF nav links carry dir=ltr",
+    r.body.includes("&amp;dir=ltr"));
+  check("9f English PDF toggle flips to dir=rtl",
+    r.body.includes("&amp;dir=rtl"));
+  check("9f English PDF prev/next arrows are LTR (← prev, next →)",
+    r.body.includes("← الصفحة السابقة") || r.body.includes("← الفصل السابق")
+    || r.body.includes("الصفحة التالية →"));
+}
+{
+  // Arabic TXT auto-detects RTL.
+  fetchMode = "txt";
+  const r = await call({ lib: "doab", id: "https://example.org/book.txt", f: "txt" }, ENV);
+  check("9g Arabic TXT auto -> chapter dir=rtl",
+    r.status === 200 && r.body.includes('<div class="chapter" id="rlb-chapter" dir="rtl">'),
+    "status " + r.status);
+  check("9g Arabic TXT auto -> nav dir=rtl + RTL toggle",
+    r.body.includes('<p class="nav" dir="rtl">') && r.body.includes("اقرأ من اليسار إلى اليمين"));
+  // ?dir= forces the other direction on the same Arabic text.
+  const forced = await call({ lib: "doab", id: "https://example.org/book.txt", f: "txt", dir: "ltr" }, ENV);
+  check("9h Arabic TXT ?dir=ltr -> forced chapter dir=ltr",
+    forced.status === 200 && forced.body.includes('<div class="chapter" id="rlb-chapter" dir="ltr">'),
+    "status " + forced.status);
+  // Single-page TXT has no prev/next link, so there is no nav link
+  // carrying the forced dir itself; the nav toggle still reflects
+  // the forced direction (it offers the flip back to rtl).
+  check("9h forced dir reflected in nav toggle",
+    forced.body.includes("&amp;dir=rtl"));
+  const junk = await call({ lib: "doab", id: "https://example.org/book.txt", f: "txt", dir: "xyz" }, ENV);
+  check("9i Arabic TXT ?dir=xyz (invalid) -> falls back to auto rtl",
+    junk.status === 200 && junk.body.includes('<div class="chapter" id="rlb-chapter" dir="rtl">'),
+    "status " + junk.status);
+}
+{
+  // EPUB (converted-book shape) obeys ?dir= too — the flip is not
+  // convert-only: a plain EPUB flips the same way.
+  fetchMode = "epub";
+  const r = await call({ lib: "hindawi", id: "13028368", dir: "ltr" }, ENV);
+  check("9j EPUB ?dir=ltr -> chapter dir=ltr",
+    r.status === 200 && r.body.includes('<div class="chapter" id="rlb-chapter" dir="ltr">'),
+    "status " + r.status);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

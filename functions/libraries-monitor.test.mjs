@@ -166,8 +166,11 @@ const authHeaders = (token) => ({ Cookie: "rlb_mon=" + token });
   const { status: s3, headers: h3 } = await call(e, "/libraries/monitor", "POST", { password: MON_PASSWORD });
   check("3e correct password -> 303", s3 === 303, `status=${s3}`);
   const setCookie = h3.get("set-cookie") || "";
-  check("3f cookie is HttpOnly + scoped to the monitor",
-    setCookie.includes("HttpOnly") && setCookie.includes("Path=/libraries/monitor"), setCookie);
+  // Path=/ (not /libraries/monitor): the homepage probe fetches
+  // /libraries/monitor?check=1, which 308s to the real route - a
+  // path-scoped cookie would not survive the redirect.
+  check("3f cookie is HttpOnly + site-wide Path=/",
+    setCookie.includes("HttpOnly") && setCookie.includes("Path=/;"), setCookie);
   check("3g cookie value is the SHA-256 hash, not the password",
     setCookie.includes("rlb_mon=" + MON_HASH) && !setCookie.includes(MON_PASSWORD), setCookie);
 }
@@ -296,6 +299,42 @@ const authHeaders = (token) => ({ Cookie: "rlb_mon=" + token });
   const e = env(db, { MONITOR_PASSWORD: "" });
   const { status } = await call(e, "/libraries/monitor");
   check("9f empty secret GET -> 503 locked", status === 503, `status=${status}`);
+}
+
+
+// 10. Owner-status probe (2026-12-03): GET ?check=1 answers a bare
+//     {"authed":bool} JSON — the homepage shows the monitor link
+//     only on true. It leaks no titles, counts or hashes, and fails
+//     closed when the password is unset or the cookie is wrong.
+{
+  const db = buildDb();
+  const e = env(db);
+  const token = await loginCookie(e, db);
+  const r1 = await call(e, "/libraries/monitor?check=1");
+  check("10a anonymous probe -> authed:false JSON",
+    r1.status === 200 && JSON.parse(r1.text).authed === false, `status=${r1.status} body=${r1.text}`);
+  check("10b anonymous probe leaks no titles",
+    !r1.text.includes("مكتبة بانتظار") && !r1.text.includes("نزهة الزمان"));
+  check("10c anonymous probe is no-store JSON",
+    (r1.headers.get("content-type") || "").includes("application/json")
+    && (r1.headers.get("cache-control") || "").includes("no-store"));
+  const r2 = await call(e, "/libraries/monitor?check=1", "GET", null, authHeaders(token));
+  check("10d authed probe -> authed:true JSON",
+    r2.status === 200 && JSON.parse(r2.text).authed === true, `status=${r2.status} body=${r2.text}`);
+  const r3 = await call(e, "/libraries/monitor?check=1", "GET", null, authHeaders("deadbeef"));
+  check("10e wrong-cookie probe -> authed:false",
+    r3.status === 200 && JSON.parse(r3.text).authed === false, `body=${r3.text}`);
+  const r4 = await call(e, "/libraries/monitor?check=0");
+  check("10f check=0 is not the probe (login form, not JSON)",
+    r4.status === 200 && !r4.text.includes('"authed"'), `status=${r4.status}`);
+}
+{
+  const db = buildDb();
+  const e = env(db, { MONITOR_PASSWORD: "" });
+  delete e.MONITOR_PASSWORD;
+  const r = await call(e, "/libraries/monitor?check=1");
+  check("10g unset-secret probe -> authed:false, not 503",
+    r.status === 200 && JSON.parse(r.text).authed === false, `status=${r.status} body=${r.text}`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

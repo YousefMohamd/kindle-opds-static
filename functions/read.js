@@ -1001,6 +1001,23 @@ function bidiClass(ch) {
   return "N";
 }
 
+// Reading direction of a rendered unit (2026-12-03 — the direction
+// button flips the BOOK's own page-turn direction, Arabic RTL /
+// English LTR, for ANY format the reader opens — EPUB, PDF, TXT,
+// converted or plain — not only converted books). The first strong
+// character decides: an RTL strong char (Arabic/Hebrew) -> "rtl",
+// an LTR strong char (Latin) -> "ltr". No strong character (digits
+// / punctuation only) defaults to "rtl": the page chrome is Arabic
+// and the catalog is Arabic-majority. Exported for tests.
+export function detectDirection(text) {
+  for (const ch of String(text || "")) {
+    const k = bidiClass(ch);
+    if (k === "R") return "rtl";
+    if (k === "L") return "ltr";
+  }
+  return "rtl";
+}
+
 function pdfStringToUnicode(v) {
   if (!v || typeof v.str !== "string") return "";
   const s = v.str;
@@ -1784,16 +1801,34 @@ export async function onRequest(context) {
     unit = doc.units[ch - 1];
     bookTitle = doc.title || title || "كتاب";
   }
+  // Reading direction (2026-12-03): ?dir=rtl|ltr wins; otherwise
+  // auto-detect from this unit's text (first strong character).
+  // Applies to EVERY format the reader opens (EPUB/PDF/TXT,
+  // converted or plain) — the page chrome stays Arabic RTL; only
+  // the book's chapter + nav flip. The choice rides in the nav
+  // links so it persists across chapters.
+  const dirParam = (url.searchParams.get("dir") || "").trim().toLowerCase();
+  const dirExplicit = dirParam === "rtl" || dirParam === "ltr" ? dirParam : null;
+  const bookDir = dirExplicit
+    || detectDirection(String(unit.html || "").replace(/<[^>]*>/g, " "));
+  const otherDir = bookDir === "rtl" ? "ltr" : "rtl";
   const bookParams = (book.kind === "tg"
     ? "lib=tg&amp;h=" + encodeURIComponent(book.handle) + "&amp;p=" + book.postId
     : "lib=" + encodeURIComponent(book.lib) + "&amp;id=" + encodeURIComponent(book.id))
     + "&amp;f=" + book.fmt;
   const selfParams = bookParams + "&amp;rtok=" + encodeURIComponent(navRtok);
-  const navLink = (n, label) => "<a href=\"/read?" + selfParams + "&amp;ch=" + n + "\">" + label + "</a>";
-  const nav = "<p class=\"nav\">"
-    + (ch > 1 ? navLink(ch - 1, "→ " + (isEpub ? "الفصل السابق" : "الصفحة السابقة")) + " · " : "")
+  const navLink = (n, label) => "<a href=\"/read?" + selfParams + "&amp;ch=" + n + "&amp;dir=" + bookDir + "\">" + label + "</a>";
+  const dirToggle = "<a href=\"/read?" + selfParams + "&amp;ch=" + ch + "&amp;dir=" + otherDir + "\">⇄ "
+    + (bookDir === "rtl" ? "اقرأ من اليسار إلى اليمين" : "اقرأ من اليمين إلى اليسار") + "</a>";
+  // In an RTL book the previous unit sits to the right (→) and the
+  // next to the left (←); an LTR book mirrors both arrows.
+  const prevArrow = bookDir === "ltr" ? "← " : "→ ";
+  const nextArrow = bookDir === "ltr" ? " →" : " ←";
+  const nav = "<p class=\"nav\" dir=\"" + bookDir + "\">"
+    + (ch > 1 ? navLink(ch - 1, prevArrow + (isEpub ? "الفصل السابق" : "الصفحة السابقة")) + " · " : "")
     + unitWord + " " + ch + " من " + totalUnits
-    + (ch < totalUnits ? " · " + navLink(ch + 1, (isEpub ? "الفصل التالي" : "الصفحة التالية") + " ←") : "")
+    + (ch < totalUnits ? " · " + navLink(ch + 1, (isEpub ? "الفصل التالي" : "الصفحة التالية") + nextArrow) : "")
+    + " · " + dirToggle
     + "</p>\n";
   // Per-unit HTML cap: a very long chapter/page is cut at a
   // paragraph boundary with a note — one response never carries
@@ -1848,7 +1883,7 @@ export async function onRequest(context) {
     + "<h2>" + esc(unit.title) + "</h2>\n"
     + nav
     + toolbar
-    + "<div class=\"chapter\" id=\"rlb-chapter\">\n" + unitHtml + "\n</div>\n"
+    + "<div class=\"chapter\" id=\"rlb-chapter\" dir=\"" + bookDir + "\">\n" + unitHtml + "\n</div>\n"
     + nav
     + notesSection
     + "<p class=\"note\">القراءة هنا في المتصفح فقط — الكتاب لا يُضاف إلى مكتبة جهازك من هنا. "

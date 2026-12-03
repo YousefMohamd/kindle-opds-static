@@ -177,5 +177,35 @@ check("9b dedupe key is normalized title + author (TG wins over OPDS)",
   html.includes("function dedupeBooks(list, seen)")
   && html.includes('normSearchKey(b.title) + "\\n" + normSearchKey(b.author || "")'));
 
+
+// 10: owner-only monitor link, visual how-to, catalog language
+// (2026-12-03 — final-test items 13, 15, 3).
+check("10a monitor link exists, hidden by default, points at the monitor page",
+  html.includes('id="monitor-link" href="/libraries/monitor" hidden')
+  && html.includes("مراقبة المكتبات (للمالك فقط)"));
+check("10b monitor link is revealed only by the owner probe (no password/hash in client code)",
+  html.includes('fetch("/libraries/monitor?check=1")')
+  && html.includes("d.authed")
+  && !html.includes("rlb_mon")
+  && !html.includes("MONITOR_PASSWORD"));
+check("10c how-to card exists with the four KOReader step images",
+  html.includes('id="howto"')
+  && html.includes("كيف تستخدم RliBook؟")
+  && html.includes('src="/images/koreader/step-1.png"')
+  && html.includes('src="/images/koreader/step-2.png"')
+  && html.includes('src="/images/koreader/step-3.png"')
+  && html.includes('src="/images/koreader/step-4.png"'));
+check("10d how-to card is linked from the sections card",
+  html.includes('href="#howto"'));
+check("10e catalog-language chooser lives in the setup (identity) card",
+  html.includes('id="catalog-lang"')
+  && html.includes('id="catlang-ar"')
+  && html.includes('id="catlang-en"')
+  && html.includes("لغة الكتالوج:"));
+check("10f catalog language syncs server-side + localStorage, and re-syncs after /link",
+  html.includes("/api/catalog-language")
+  && html.includes("rlb_catalog_lang")
+  && html.includes("rlbCatalogLangSync"));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

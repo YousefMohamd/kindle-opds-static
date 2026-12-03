@@ -39,9 +39,20 @@
 //     form, no list, no fingerprint/key fallback.
 //   * Session: on a correct password the server sets an HttpOnly
 //     cookie `rlb_mon` holding SHA-256(password) (30 days,
-//     SameSite=Lax, Path=/libraries/monitor). Later requests compare
+//     SameSite=Lax, Path=/). Later requests compare
 //     the cookie against SHA-256(MONITOR_PASSWORD) — the plaintext
 //     password never travels in a cookie.
+//     Path is "/" (not /libraries/monitor): the homepage probes
+//     owner status with GET /libraries/monitor?check=1, and that
+//     URL 308-redirects to the real Function route
+//     /libraries-monitor — a path-scoped cookie would not be sent
+//     on the redirected request, so the probe would always answer
+//     false. HttpOnly still keeps the value out of page JS; the
+//     probe answers a bare boolean, never the hash.
+//   * Owner-status probe (2026-12-03): GET /libraries/monitor?check=1
+//     -> 200 JSON {"authed":true/false}, no-store. The homepage
+//     shows the monitor link only when authed:true; everyone else
+//     never sees the link. No titles, counts or hashes leak here.
 //   * Wrong password -> generic "wrong password" only; no hints.
 //   * The old ?fp= / ?key= auth is REMOVED. The bot's /libraries
 //     fingerprint link now lands on the login form — the owner types
@@ -75,7 +86,7 @@ function safeEqual(a, b) {
 
 function sessionCookieHeader(token) {
   return COOKIE_NAME + "=" + encodeURIComponent(token)
-    + "; Path=/libraries/monitor; Max-Age=" + COOKIE_MAX_AGE + "; SameSite=Lax; HttpOnly";
+    + "; Path=/; Max-Age=" + COOKIE_MAX_AGE + "; SameSite=Lax; HttpOnly";
 }
 
 // The configured password ("" when unset — the monitor is locked).
@@ -216,6 +227,16 @@ export async function onRequest(context) {
 
   if (request.method !== "GET") {
     return new Response("method not allowed", { status: 405 });
+  }
+  // Owner-status probe (2026-12-03): GET /libraries/monitor?check=1
+  // -> 200 JSON {"authed":true/false}. The homepage shows the
+  // monitor link only on authed:true; the probe leaks nothing else
+  // (no titles, no counts, no hash) and fails closed (false) when
+  // the password is unset or the cookie is absent/wrong.
+  if (url.searchParams.get("check") === "1") {
+    return new Response(JSON.stringify({ authed: await isAuthed(env, request) }), {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    });
   }
   if (!monitorPassword(env)) return lockedPage();
   if (!(await isAuthed(env, request))) {

@@ -54,6 +54,11 @@
                    text-overflow: ellipsis; }
   .report-note { background: #f6f0dc; border: 1px solid #d8cfae;
                  border-radius: 6px; padding: 0.6rem 0.8rem; }
+  /* How-to (2026-12-03): the four KOReader steps, one image each. */
+  .howto img { width: 100%; height: auto; border-radius: 8px;
+               border: 1px solid #C4E0EB; margin: 0.4rem 0 0.2rem; }
+  .howto ol li { margin: 0.9rem 0; }
+  #catalog-lang .btn[aria-pressed="true"] { outline: 3px solid #93D4EF; }
 </style>
 <!-- Telegram Mini App (v4.8.44): the official Telegram WebApp script + RliBook's init
      (theme, Back button, viewport). No-ops outside Telegram. -->
@@ -72,6 +77,16 @@
 <div id="identity" class="card" hidden>
   <h2>حسابك</h2>
   <div id="identity-body"></div>
+  <!-- CATALOG-LANGUAGE (2026-12-03): the catalog-language question
+       from the 2026-11-29 final test — asked at first visit / setup.
+       The choice is stored server-side (POST /api/catalog-language)
+       and in localStorage until the account is linked. -->
+  <div id="catalog-lang" class="note" style="margin-top:.6rem">
+    <span>لغة الكتالوج: </span>
+    <button class="btn" type="button" id="catlang-ar" data-lang="ar" aria-pressed="true">العربية</button>
+    <button class="btn" type="button" id="catlang-en" data-lang="en" aria-pressed="false">English</button>
+    <span id="catlang-msg" role="status"></span>
+  </div>
 </div>
 
 
@@ -120,6 +135,23 @@
     <li><b>تحويل مجاني:</b> حوّل PDF إلى EPUB أو صيغ أخرى من البوت أو من صفحة الكتاب.</li>
     <li><b>يعمل على KOReader وKindle:</b> فهرس OPDS خاص بك لجهاز KOReader، وإرسال بالبريد لأجهزة Kindle وPocketBook.</li>
   </ul>
+</div>
+
+<div class="card howto" id="howto">
+  <h2>كيف تستخدم RliBook؟</h2>
+  <p>أربع خطوات على KOReader — وبعدها الكتب توصلك:</p>
+  <ol>
+    <li><b>اربط حسابك:</b> افتح الموقع أول مرة من ملف الكتالوج الخاص بك، أو خذ كوداً من البوت (<a href="https://t.me/RliBook_bot">@RliBook_bot</a> — اكتب <b>/link</b>) واكتبه في صندوق «حسابك» أعلاه. بعدها الموقع يعرفك ويعرف ميل قارئك.</li>
+    <li><b>ابحث:</b> اكتب عنوان الكتاب أو مؤلفه في صندوق البحث أعلاه — بحث واحد يدوّر في كل المكتبات.</li>
+    <li><b>اختر طريقة الاستلام:</b> «تنزيل الكتاب» للتحميل المباشر، «أرسل لميل قارئي» ليصلك على Kindle أو PocketBook، أو «حوّل إلى EPUB» لتحويل PDF.</li>
+    <li><b>على KOReader:</b> اتبع الخطوات المصوّرة:
+      <img src="/images/koreader/step-1.png" alt="الخطوة 1: افتح تطبيق KOReader" loading="lazy">
+      <img src="/images/koreader/step-2.png" alt="الخطوة 2: أضف كتالوج OPDS والصق الرابط القصير" loading="lazy">
+      <img src="/images/koreader/step-3.png" alt="الخطوة 3: افتح فهرس تيليجرام وتصفّح الأحدث" loading="lazy">
+      <img src="/images/koreader/step-4.png" alt="الخطوة 4: نزّل الكتاب إلى مكتبتك" loading="lazy">
+    </li>
+  </ol>
+  <p class="note">رابطك القصير تجده في صفحة الكتاب («احصل على الكتاب على جهازك») — يعمل 10 دقائق لكتاب واحد. وإن انتهى، عُد للصفحة واضغط الزر مجدداً.</p>
 </div>
 
 <div class="card">
@@ -183,6 +215,10 @@
   <h2>أقسام RliBook</h2>
   <div class="links">
     <a href="/site/reader/">القارئ — اقرأ أونلاين</a>
+    <a href="#howto">كيف تستخدم RliBook؟ — شرح مصوّر</a>
+    <!-- MONITOR-LINK (2026-12-03): hidden unless the owner probe
+         below answers authed:true — everyone else never sees it. -->
+    <a id="monitor-link" href="/libraries/monitor" hidden>مراقبة المكتبات (للمالك فقط)</a>
     <a href="/games/">الألعاب</a>
     <a href="/notebook/">المفكرة</a>
     <a href="/tools/">الأدوات</a>
@@ -269,7 +305,7 @@ function renderIdentity(state) {
       if (!/^\d{6}$/.test(code)) { if (msg) msg.textContent = "الكود 6 أرقام — اكتبه زي ما البوت بعته."; return; }
       if (msg) msg.textContent = "جارٍ الربط…";
       fetch("/api/identify?code=" + encodeURIComponent(code)).then(function (r) { return r.json(); }).then(function (d) {
-        if (d && d.ok && d.linked) { renderIdentity(d); }
+        if (d && d.ok && d.linked) { renderIdentity(d); if (window.rlbCatalogLangSync) window.rlbCatalogLangSync(); }
         else if (msg) { msg.textContent = "الكود غلط أو انتهى (صالح 10 دقايق) — خذ كود جديد من البوت بـ /link."; }
       }).catch(function () { if (msg) msg.textContent = "تعذّر الربط — جرّب لاحقاً."; });
     });
@@ -294,6 +330,64 @@ function renderIdentity(state) {
     renderIdentity(d);
   }).catch(function () { /* endpoint down — leave the box hidden */ });
 })();
+
+// Monitor link, owner only (2026-12-03): the probe answers a bare
+// {"authed":bool} — the cookie is HttpOnly so page JS never sees it.
+// Hidden by default; fail closed (any error -> stays hidden).
+(function monitorLink() {
+  var link = document.getElementById("monitor-link");
+  if (!link) return;
+  fetch("/libraries/monitor?check=1").then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.authed) link.hidden = false;
+  }).catch(function () { /* stay hidden */ });
+})();
+
+// Catalog language (2026-12-03): the setup question — Arabic or
+// English for the catalog file. Server copy: GET/POST
+// /api/catalog-language (KV catalog-lang:<tg_id>); localStorage
+// copy (rlb_catalog_lang) covers anonymous visitors until they link.
+// window.rlbCatalogLangSync re-loads + pushes a stored local choice
+// after the account is linked (called from the /link form below).
+window.rlbCatalogLangSync = function () {
+  var arBtn = document.getElementById("catlang-ar");
+  var enBtn = document.getElementById("catlang-en");
+  var msg = document.getElementById("catlang-msg");
+  function paint(lang) {
+    if (arBtn) arBtn.setAttribute("aria-pressed", lang === "ar" ? "true" : "false");
+    if (enBtn) enBtn.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+  }
+  function post(lang) {
+    return fetch("/api/catalog-language" + (catalogFp ? "?fp=" + encodeURIComponent(catalogFp) : ""), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ lang: lang })
+    }).then(function (r) { return r.json(); }).catch(function () { return null; });
+  }
+  var stored = null;
+  try { stored = localStorage.getItem("rlb_catalog_lang"); } catch (e) { /* private mode */ }
+  fetch("/api/catalog-language" + (catalogFp ? "?fp=" + encodeURIComponent(catalogFp) : "")).then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.lang) {
+      try { localStorage.setItem("rlb_catalog_lang", d.lang); } catch (e) { /* private mode */ }
+      paint(d.lang);
+    } else if (stored === "ar" || stored === "en") {
+      paint(stored);
+      // Linked now but the server has no choice yet: push the local one.
+      if (d && d.linked) post(stored);
+    } else {
+      paint("ar");
+    }
+  }).catch(function () { paint(stored === "en" ? "en" : "ar"); });
+  function pick(lang) {
+    try { localStorage.setItem("rlb_catalog_lang", lang); } catch (e) { /* private mode */ }
+    paint(lang);
+    post(lang).then(function (d) {
+      if (msg) msg.textContent = (d && d.ok) ? "تم الحفظ ✓" : "";
+    });
+  }
+  if (arBtn) arBtn.addEventListener("click", function () { pick("ar"); });
+  if (enBtn) enBtn.addEventListener("click", function () { pick("en"); });
+};
+window.rlbCatalogLangSync();
 
 // OPDS Atom feed -> [{title, author, library, href, format}].
 // getElementsByTagNameNS("*", ...) because entries live in the Atom
