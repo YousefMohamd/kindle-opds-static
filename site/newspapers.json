@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-03",
-  "generated_at": "2026-12-03T10:54:07.420531+00:00",
+  "generated_at": "2026-12-03T11:04:04.384916+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -1170,6 +1170,11 @@
       "name": "01 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
+    },
+    {
+      "name": "😄😁😄. صحف العراق  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "😄😁😄. صحف مصر  😄😁😁",
