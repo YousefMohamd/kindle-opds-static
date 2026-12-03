@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-03",
-  "generated_at": "2026-12-03T13:06:57.536841+00:00",
+  "generated_at": "2026-12-03T13:16:53.452679+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 45,
+      "entries": 48,
       "detail": ""
     },
     {
@@ -79,6 +79,19 @@
       "url": "https://t.me/Arabic_News_Papers/135681",
       "handle": "Arabic_News_Papers",
       "post_id": 135681,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الدستور",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-03",
+      "url": "https://t.me/Arabic_News_Papers/135686",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135686,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -864,6 +877,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الزمان",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-12-03",
+      "url": "https://t.me/Arabic_News_Papers/135688",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135688,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الشاهد",
       "country": "XX",
       "country_name": "غير محدد",
@@ -874,6 +900,19 @@
       "url": "https://t.me/Arabic_News_Papers/135636",
       "handle": "Arabic_News_Papers",
       "post_id": 135636,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الصباح",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-12-03",
+      "url": "https://t.me/Arabic_News_Papers/135687",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135687,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -999,7 +1038,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 9
+      "count": 10
     },
     {
       "code": "SA",
@@ -1071,7 +1110,7 @@
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 13
+      "count": 15
     }
   ],
   "empty": false,
@@ -1083,6 +1122,8 @@
     "الكأس",
     "الرحلة",
     "البلاد",
+    "الزمان",
+    "الصباح",
     "العرب",
     "عرب تايمز",
     "كويت تايمز",
