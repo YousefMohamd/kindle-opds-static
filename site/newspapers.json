@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-04",
-  "generated_at": "2026-12-04T13:04:06.968655+00:00",
+  "generated_at": "2026-12-04T13:22:39.968426+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 54,
+      "entries": 57,
       "detail": ""
     },
     {
@@ -643,6 +643,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الأيام",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/arabJournalism/252998",
+      "handle": "arabJournalism",
+      "post_id": 252998,
+      "source": "arabJournalism"
+    },
+    {
       "name": "الحياة الجديدة",
       "country": "PS",
       "country_name": "فلسطين",
@@ -650,9 +663,9 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-04",
-      "url": "https://t.me/arabJournalism/252917",
+      "url": "https://t.me/arabJournalism/252997",
       "handle": "arabJournalism",
-      "post_id": 252917,
+      "post_id": 252997,
       "source": "arabJournalism"
     },
     {
@@ -689,10 +702,10 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-04",
-      "url": "https://t.me/Arabic_News_Papers/135697",
-      "handle": "Arabic_News_Papers",
-      "post_id": 135697,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/252995",
+      "handle": "arabJournalism",
+      "post_id": 252995,
+      "source": "arabJournalism"
     },
     {
       "name": "Gulf Daily News 04/12/26",
@@ -1020,7 +1033,7 @@
       "code": "PS",
       "name": "فلسطين",
       "flag": "🇵🇸",
-      "count": 2
+      "count": 3
     },
     {
       "code": "XX",
@@ -1053,6 +1066,16 @@
     "الشاهد"
   ],
   "dropped": [
+    {
+      "name": "🇵🇸",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇱🇧",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇪🇬",
       "reason": "flag_or_emoji_only",
@@ -1099,11 +1122,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇵🇸",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "🇮🇶",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -1126,11 +1144,6 @@
     {
       "name": "02 Dec 2026",
       "reason": "bare_date",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇱🇧",
-      "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
     {
