@@ -466,7 +466,7 @@ jobs:
                 --command "SELECT id,url,filename FROM books WHERE source='drive:$fid'" \
                 --json > "d1-rows-$fid.json" \
                 || { echo "::warning::D1 rows read failed for $fid — skipping this folder, queue persists"; continue; }
-              python3 telegram/tbi/drive_index.py --sync --folder "$fid" \
+              python3 telegram/tbi/drive_index.py --sync --client http --folder "$fid" \
                 --rows "d1-rows-$fid.json" --start-id "$SYNC_ID" \
                 --out-dir d1-batches-drive --no-transaction \
                 --sync-report "d1-batches-drive/drive-${fid:0:12}-sync-report.json" \
