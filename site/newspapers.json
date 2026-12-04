@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-04",
-  "generated_at": "2026-12-04T11:34:18.171703+00:00",
+  "generated_at": "2026-12-04T11:44:27.098739+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 31,
+      "entries": 40,
       "detail": ""
     },
     {
@@ -43,6 +43,58 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الأهرام+",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135732",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135732,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الأهرام++",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135733",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135733,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الجمهوريه",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135738",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135738,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الشروق",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135734",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135734,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "اللواء الإسلامي",
       "country": "EG",
       "country_name": "مصر",
@@ -54,6 +106,45 @@
       "handle": "arabJournalism",
       "post_id": 252924,
       "source": "arabJournalism"
+    },
+    {
+      "name": "المساء",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135736",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135736,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "المصرى اليوم",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135735",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135735,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الوفد",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135737",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135737,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
   ],
   "other": [
@@ -370,6 +461,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الاخبار",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135739",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135739,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الايام",
       "country": "XX",
       "country_name": "غير محدد",
@@ -570,7 +674,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 2
+      "count": 9
     },
     {
       "code": "SA",
@@ -624,7 +728,7 @@
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 18
+      "count": 19
     }
   ],
   "empty": false,
@@ -634,6 +738,7 @@
     "الكأس",
     "الرحلة",
     "⁨سورة الكهف⁩",
+    "الاخبار",
     "الوطن",
     "العرب",
     "العربى الجديد",
