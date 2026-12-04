@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-04",
-  "generated_at": "2026-12-04T08:04:16.490639+00:00",
+  "generated_at": "2026-12-04T08:14:01.943775+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 16,
+      "entries": 19,
       "detail": ""
     },
     {
@@ -80,6 +80,19 @@
       "url": "https://t.me/Arabic_News_Papers/135694",
       "handle": "Arabic_News_Papers",
       "post_id": 135694,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "القدس",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135712",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135712,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -187,6 +200,32 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "العرب",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135711",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135711,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "العربى الجديد",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-12-04",
+      "url": "https://t.me/Arabic_News_Papers/135710",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135710,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الوسط",
       "country": "XX",
       "country_name": "غير محدد",
@@ -259,14 +298,22 @@
       "count": 1
     },
     {
+      "code": "PS",
+      "name": "فلسطين",
+      "flag": "🇵🇸",
+      "count": 1
+    },
+    {
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 11
+      "count": 13
     }
   ],
   "empty": false,
   "unmatched": [
+    "العرب",
+    "العربى الجديد",
     "البلاد",
     "أخبار الخليج",
     "الايام",
@@ -361,6 +408,11 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄. صحف قطر  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄. صحف لندن  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -392,11 +444,6 @@
     },
     {
       "name": "😄😁😄. صحف مصر  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄. صحف قطر  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
