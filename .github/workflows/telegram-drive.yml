@@ -60,12 +60,28 @@
 # drive-health.sql into D1 — the owner monitor reads D1, so the
 # audit shows up there with no new cron and no new workflow.
 #
+# BUILD 3 — instant sync (bot v4.8.94, 2026-12-03): the Sync button
+# in the bot logs sync_requested AND writes the KV marker
+# `drive:sync-now` = {"folder_id","at"}. The 10-minute
+# realtime-trigger cron dispatches this workflow with
+# mode=sync when it sees a marker newer than its last dispatch
+# (and newer than the folder's drive:synced marker). On a sync
+# dispatch the three sweep steps below (fetch queue, plan, index)
+# run exactly as on schedule — same plan, same D1 import, same
+# commit, same drive:synced consumption markers. Nothing here
+# deletes: a sync only diffs the fresh listing against D1 rows
+# (new books in, renames fixed, vanished files untouched). The
+# scheduled 2-hourly sweep is unchanged and stays the fallback;
+# the sync dispatch never touches the health check (still
+# schedule-only, 04:00 UTC) or the manual index/health modes.
+#
 # D1 import is automatic for sweep-indexed libraries (wrangler d1
 # execute --remote; batches are INSERT OR IGNORE, idempotent; the
 # registry upsert keeps a stored visibility, so a re-index never
 # flips a public library private). Manual dispatch keeps the old
-# behaviour: it only generates the batch SQL + state and uploads
-# them as artifacts — the owner reviews and imports by hand.
+# behaviour for mode=index: it only generates the batch SQL + state
+# and uploads them as artifacts — the owner reviews and imports by
+# hand. (mode=sync runs the full sweep including the D1 import.)
 #
 # D1 write budget: one library of N books = 2N rows + 1 registry
 # row; --max-books 10000 caps a sweep run at ~20k rows (20% of the
@@ -99,11 +115,11 @@ on:
         required: false
         type: string
       mode:
-        description: "index = index one folder; health = check all libraries"
+        description: "index = index one folder; health = check all libraries; sync = run the sweep now (pending sync_requested only)"
         required: false
         default: "index"
         type: choice
-        options: [index, health]
+        options: [index, health, sync]
       start_id:
         description: "First books.id for the D1 batch (next free id)"
         required: false
@@ -217,7 +233,7 @@ jobs:
       # --- Build 1: 2-hourly sweep of the KV pending queue ---
       - name: Fetch pending queue + marker from KV
         id: marker-check
-        if: ${{ github.event_name == 'schedule' }}
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'sync') }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -299,7 +315,7 @@ jobs:
 
       - name: Plan the sweep
         id: plan
-        if: ${{ github.event_name == 'schedule' }}
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'sync') }}
         run: |
           python3 telegram/tbi/drive_sweep.py --plan \
             --submissions submissions.json \
@@ -322,7 +338,7 @@ jobs:
           echo "folders to sync: $TO_SYNC"
 
       - name: Index pending folders + import to D1
-        if: ${{ github.event_name == 'schedule' && (steps.plan.outputs.to_index != '0' || steps.plan.outputs.to_publish != '0' || steps.plan.outputs.to_remove != '0' || steps.plan.outputs.to_restore != '0' || steps.plan.outputs.to_sync != '0') }}
+        if: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'sync')) && (steps.plan.outputs.to_index != '0' || steps.plan.outputs.to_publish != '0' || steps.plan.outputs.to_remove != '0' || steps.plan.outputs.to_restore != '0' || steps.plan.outputs.to_sync != '0') }}
         env:
           DRIVE_API_KEY: ${{ secrets.DRIVE_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
