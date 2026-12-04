@@ -478,9 +478,13 @@ jobs:
               fi
               INS=$(python3 -c "import json; print(json.load(open('d1-batches-drive/drive-${fid:0:12}-sync-report.json'))['inserted'])")
               SYNC_ID=$((SYNC_ID + INS))
-              wrangler kv key put --namespace-id "$RLIBOOK_KV_ID" \
-                "drive:synced:$fid" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-                && echo "synced $fid, marker written" \
+              SYNCED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+              curl -fsS --max-time 20 -X PUT \
+                -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                -H "Content-Type: text/plain" \
+                "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$RLIBOOK_KV_ID/values/drive%3Asynced%3A$fid" \
+                --data "$SYNCED_AT" \
+                && echo "synced $fid, marker written ($SYNCED_AT)" \
                 || echo "::warning::sync import succeeded for $fid but the marker write failed — the next sweep will re-sync it once (harmless no-op)"
             done
           fi
