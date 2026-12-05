@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-05",
-  "generated_at": "2026-12-05T20:04:22.237131+00:00",
+  "generated_at": "2026-12-05T20:14:19.358115+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 38,
+      "entries": 43,
       "detail": ""
     },
     {
@@ -448,6 +448,45 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الأيام",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-05",
+      "url": "https://t.me/arabJournalism/253048",
+      "handle": "arabJournalism",
+      "post_id": 253048,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الثورة تعز",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-05",
+      "url": "https://t.me/arabJournalism/253053",
+      "handle": "arabJournalism",
+      "post_id": 253053,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الحياة الجديدة",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-05",
+      "url": "https://t.me/arabJournalism/253049",
+      "handle": "arabJournalism",
+      "post_id": 253049,
+      "source": "arabJournalism"
+    },
+    {
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
@@ -471,6 +510,32 @@
       "url": "https://t.me/arabJournalism/253046",
       "handle": "arabJournalism",
       "post_id": 253046,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "القدس",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-05",
+      "url": "https://t.me/arabJournalism/253050",
+      "handle": "arabJournalism",
+      "post_id": 253050,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "عدن الغد",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-05",
+      "url": "https://t.me/arabJournalism/253052",
+      "handle": "arabJournalism",
+      "post_id": 253052,
       "source": "arabJournalism"
     },
     {
@@ -576,6 +641,18 @@
       "count": 2
     },
     {
+      "code": "YE",
+      "name": "اليمن",
+      "flag": "🇾🇪",
+      "count": 2
+    },
+    {
+      "code": "PS",
+      "name": "فلسطين",
+      "flag": "🇵🇸",
+      "count": 3
+    },
+    {
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
@@ -590,6 +667,16 @@
     "الرحلة"
   ],
   "dropped": [
+    {
+      "name": "🇾🇪",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇵🇸",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇯🇴",
       "reason": "flag_or_emoji_only",
@@ -636,11 +723,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇵🇸",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "🇱🇧",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -663,11 +745,6 @@
     {
       "name": "03 Dec 2026",
       "reason": "bare_date",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇾🇪",
-      "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
     {
