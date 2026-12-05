@@ -77,6 +77,10 @@
 //   * 5 tokens/day per IP (all minting).
 //   * 5 tokens/day per fingerprint (fp present — a catalog user).
 //   * 5 tokens/day per IP when anonymous (no fp).
+//   * Owner exemption (2026-12-05): a fingerprint that resolves
+//     (server-side KV registry `fp:<fp>`) to RLIBOOK_OWNER_ID
+//     skips all three counters — the owner has no mint limit. A
+//     client-sent isOwner flag is never trusted.
 //   The download cap is 5 books/day per user (2026-11-16: the
 //   primary Kindle path is now Send-to-Kindle by email, which is
 //   unlimited; the download path is the secondary route for
@@ -674,6 +678,30 @@ export async function viewerTgIdFromFp(env, fp) {
   }
 }
 
+/** Is this fingerprint the owner's? (Owner exemption, 2026-12-05.)
+ *  Resolves the fingerprint to a Telegram id through the
+ *  server-side KV registry `fp:<fp>` -> { tg_id } — the mapping
+ *  the bot writes (ensureFingerprint, derived from CATALOG_SECRET)
+ *  when it issues the fingerprint — and compares it with
+ *  RLIBOOK_OWNER_ID. A client-sent `isOwner` flag is NEVER
+ *  trusted: only the server-side registry proves the identity, and
+ *  a fingerprint that resolves to nobody (or to another user) is
+ *  not the owner. Passing needs the owner's actual 22-char
+ *  fingerprint — the same bearer identity that already guards the
+ *  owner's private books and OPDS feed — and guessing it is
+ *  infeasible (HMAC output). No CATALOG_SECRET is needed here:
+ *  the registry IS the CATALOG_SECRET-derived proof, and it stays
+ *  correct when the owner regenerates the fingerprint (salt),
+ *  where recomputing the fingerprint from the secret would
+ *  silently go stale. */
+export async function isOwnerFingerprint(env, fp) {
+  if (!fp) return false;
+  const ownerRaw = Number((env.RLIBOOK_OWNER_ID || env.OWNER_TG_ID) || 0);
+  if (!Number.isSafeInteger(ownerRaw) || ownerRaw <= 0) return false;
+  const tgId = await viewerTgIdFromFp(env, fp);
+  return tgId !== null && tgId === ownerRaw;
+}
+
 function counterKey(key) {
   return "dlt:" + key + ":" + new Date().toISOString().slice(0, 10);
 }
@@ -834,7 +862,10 @@ export async function mintTokenForBook(env, book, opts = {}) {
   // Mint caps — KV-bound only; without KV they fail open (mint,
   // count nothing). The IP cap is checked first; if the user cap
   // then refuses, the IP count is refunded. SKIPPED entirely for
-  // own books (opts.own): your own file costs no quota.
+  // own books (opts.own): your own file costs no quota — and for
+  // the owner (ownerMint below): the owner's own mints cost no
+  // quota either. The hidden / private-library gates above still
+  // ran first, so neither exemption can mint a hidden book.
   // E_LIMIT Option A: a service-key mint (opts.service) skips the
   // IP counter only — the per-user cap below still binds, so one
   // identity can never mint unboundedly. The svc observability
@@ -842,7 +873,11 @@ export async function mintTokenForBook(env, book, opts = {}) {
   const service = opts.service === true;
   let ipKey = null;
   let ipCounted = false;
-  if (!own && env.RLIBOOK_KV) {
+  // Owner exemption (2026-12-05): the owner's fingerprint (proved
+  // server-side via the KV registry — isOwnerFingerprint, never a
+  // client claim) skips the daily counters entirely.
+  const ownerMint = await isOwnerFingerprint(env, opts.fp);
+  if (!own && !ownerMint && env.RLIBOOK_KV) {
     const ip = sanitizeIp(opts.ip);
     try {
       if (!service) {

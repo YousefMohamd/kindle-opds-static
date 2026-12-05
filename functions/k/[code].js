@@ -168,6 +168,28 @@ export async function opdsRateLimited(env, request) {
   }
 }
 
+/** Is this OPDS short code the owner's? (Owner exemption,
+ *  2026-12-05.) Reads the code's own server-side record
+ *  `op:<code>` -> { tg_id } and compares it with
+ *  RLIBOOK_OWNER_ID. Only checked as a second chance AFTER the
+ *  per-IP hourly rate limit already refused — so the guard still
+ *  binds for everyone else, and the extra KV read happens only on
+ *  an already-limited request. A code that resolves to nobody is
+ *  never the owner. */
+export async function isOwnerOpdsCode(env, code) {
+  const kv = env && env.RLIBOOK_KV;
+  if (!kv) return false;
+  const ownerRaw = Number((env.RLIBOOK_OWNER_ID || env.OWNER_TG_ID) || 0);
+  if (!Number.isSafeInteger(ownerRaw) || ownerRaw <= 0) return false;
+  try {
+    const rec = await kv.get("op:" + code, "json");
+    const tg = rec && Number(rec.tg_id);
+    return Number.isSafeInteger(tg) && tg > 0 && tg === ownerRaw;
+  } catch {
+    return false;
+  }
+}
+
 /** The short code from the request: Pages passes it as
  *  params.code for [code].js; the pathname is the fallback (and
  *  what the tests use). Exported for tests. */
@@ -193,7 +215,7 @@ export async function onRequest(context) {
   // path (served directly, no redirect); a bare /k/<code> 302s
   // to the personal OPDS root.
   if (OPDS_CODE_RE.test(code)) {
-    if (await opdsRateLimited(env, request)) {
+    if (await opdsRateLimited(env, request) && !(await isOwnerOpdsCode(env, code))) {
       return new Response("too_many_requests", {
         status: 429,
         headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },

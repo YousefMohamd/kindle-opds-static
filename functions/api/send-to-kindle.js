@@ -700,23 +700,33 @@ export async function onRequest(context) {
   } catch { /* KV hiccup: fail open, the send proceeds without dedupe */ }
 
   // ---- rate limits (per destination, then per IP) --------------------
-  destKey = "dest:" + (await sha256hex(kindleEmail));
-  const destCheck = await overLimit(env.RLIBOOK_KV, destKey, DAILY_PER_DEST);
-  if (destCheck.over) {
-    return await failPage("تم تجاوز الحد اليومي",
-      "<p>أُرسلت 5 كتب اليوم إلى هذا الميل — جرّب مجدداً غداً.</p>\n"
-      + "<p><a href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى صفحة الكتاب</a></p>", 429);
+  // Owner exemption (2026-12-05): the owner's own sends skip both
+  // counters. The identity is viewerTgId — resolved server-side
+  // from the fingerprint registry above — never a client claim. A
+  // typed email with no fingerprint has no identity and is never
+  // the owner, so it stays capped.
+  const ownerRaw = Number((env.RLIBOOK_OWNER_ID || env.OWNER_TG_ID) || 0);
+  const isOwner = !!(viewerTgId && Number.isSafeInteger(ownerRaw)
+    && ownerRaw > 0 && viewerTgId === ownerRaw);
+  if (!isOwner) {
+    destKey = "dest:" + (await sha256hex(kindleEmail));
+    const destCheck = await overLimit(env.RLIBOOK_KV, destKey, DAILY_PER_DEST);
+    if (destCheck.over) {
+      return await failPage("تم تجاوز الحد اليومي",
+        "<p>أُرسلت 5 كتب اليوم إلى هذا الميل — جرّب مجدداً غداً.</p>\n"
+        + "<p><a href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى صفحة الكتاب</a></p>", 429);
+    }
+    countedDest = destCheck.counted;
+    const ip = (request.headers.get("cf-connecting-ip") || "unknown").trim().slice(0, 64);
+    ipKey = "ip:" + ip.replace(/[^A-Za-z0-9.:-]/g, "_");
+    const ipCheck = await overLimit(env.RLIBOOK_KV, ipKey, DAILY_PER_IP);
+    if (ipCheck.over) {
+      return await failPage("تم تجاوز الحد اليومي",
+        "<p>أُرسلت كتب كثيرة اليوم من هذا الاتصال — جرّب مجدداً غداً.</p>\n"
+        + "<p><a href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى صفحة الكتاب</a></p>", 429);
+    }
+    countedIp = ipCheck.counted;
   }
-  countedDest = destCheck.counted;
-  const ip = (request.headers.get("cf-connecting-ip") || "unknown").trim().slice(0, 64);
-  ipKey = "ip:" + ip.replace(/[^A-Za-z0-9.:-]/g, "_");
-  const ipCheck = await overLimit(env.RLIBOOK_KV, ipKey, DAILY_PER_IP);
-  if (ipCheck.over) {
-    return await failPage("تم تجاوز الحد اليومي",
-      "<p>أُرسلت كتب كثيرة اليوم من هذا الاتصال — جرّب مجدداً غداً.</p>\n"
-      + "<p><a href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى صفحة الكتاب</a></p>", 429);
-  }
-  countedIp = ipCheck.counted;
 
   // ---- fetch the book file ------------------------------------------
   // OPDS books: the acquisition URL (Drive / Hindawi / DOAB). Telegram

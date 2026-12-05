@@ -471,6 +471,31 @@ check("magicBytesOk epub rejects html", magicBytesOk(FAKE_HTML, "epub") === fals
   check("13 dest cap: nothing sent", calls.resend.length === 0 && calls.book.length === 0);
 }
 
+// --- 13b. Owner exemption (2026-12-05): the owner's fingerprint
+// (fp -> tg_id == RLIBOOK_OWNER_ID) skips both counters — the dest
+// counter is already AT the cap, yet the send goes through and
+// takes no count. A typed email with no fingerprint stays capped
+// (no identity).
+{
+  const day = new Date().toISOString().slice(0, 10);
+  const { createHash } = await import("node:crypto");
+  const destHash = createHash("sha256").update(KINDLE_EMAIL).digest("hex");
+  const kv = makeKv({
+    ["fp:" + FP]: JSON.stringify({ tg_id: TG_ID }),
+    ["kindle_email:" + TG_ID]: KINDLE_EMAIL,
+    [`stk:dest:${destHash}:${day}`]: String(DAILY_PER_DEST),
+  });
+  const { fetchImpl, calls } = makeFetch({});
+  const ctx = makeCtx({ kv, fetchImpl, params: { lib: "hindawi", id: "13028368", f: "epub", t: "x", fp: FP } });
+  ctx.env.RLIBOOK_OWNER_ID = String(TG_ID);
+  const res = await run(ctx, fetchImpl);
+  check("13b owner fp at dest cap: 200, send goes through",
+    res.status === 200 && calls.resend.length === 1, `status=${res.status} calls=${calls.resend.length}`);
+  check("13b owner send takes no dest count",
+    kv.map.get(`stk:dest:${destHash}:${day}`) === String(DAILY_PER_DEST),
+    `counter=${kv.map.get(`stk:dest:${destHash}:${day}`)}`);
+}
+
 // --- 14. Resend 403 -> 502 -----------------------------------------------------------
 {
   const kv = makeKv({ ["fp:" + FP]: JSON.stringify({ tg_id: TG_ID }), ["kindle_email:" + TG_ID]: KINDLE_EMAIL });

@@ -53,6 +53,11 @@
 //      D1-error mint unchanged (fail open, D's helper semantics);
 //      the service key does not bypass it; viewerTgIdFromFp
 //      mirrors drive-libraries.js verifyFingerprint.
+//  13. Owner exemption (2026-12-05): the owner's fingerprint
+//      (KV fp:<fp> -> tg_id == RLIBOOK_OWNER_ID) skips all mint
+//      counters (8 mints ok, no dlt: keys written); another user's
+//      fp or an unknown fp stays capped; the hidden gate still
+//      refuses the owner.
 // Exit 0 = all pass; non-zero = failure. No network, no production
 // KV, no deploy. The signing key below is FAKE test data.
 
@@ -80,6 +85,7 @@ import {
   READER_TOKEN_TTL_SECONDS,
   timingSafeEqual,
   isServiceKeyRequest,
+  isOwnerFingerprint,
   viewerTgIdFromFp,
   driveFileUrl,
   driveBookLibrary,
@@ -495,6 +501,76 @@ console.log("5. Mint caps:");
     [...codes].every((c) => /^[A-Za-z0-9]{16}$/.test(c)) && codes.size === 3);
   check("5d unknown short code resolves to null",
     (await resolveShortLink({ RLIBOOK_KV: makeKv() }, "ZZZZZZZZZZZZZZZZ")) === null);
+}
+
+// ================= 5e. Owner exemption (2026-12-05) ====================
+// The owner's fingerprint (server-side KV registry fp:<fp> -> tg_id
+// == RLIBOOK_OWNER_ID) skips all mint counters: 8 mints in a row
+// from one IP + one fp all 200, and no dlt: counter is written.
+// A fingerprint that resolves to another user, or to nobody, stays
+// capped — there is no client-sent isOwner input at all, so nothing
+// can be claimed. The hidden gate still refuses the owner.
+console.log("5e. Owner exemption:");
+const OWNER_5E = 111222333; // local: section 12 defines OWNER_ID/OTHER_FP later
+const OTHER_FP_5E = "OTHERFP000000000000002";
+const OTHER_ID_5E = 888002;
+{
+  const OWNER_FP = "OWNERFP000000000000001";
+  const kv = makeKv({ ["fp:" + OWNER_FP]: JSON.stringify({ tg_id: OWNER_5E }) });
+  const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY, RLIBOOK_OWNER_ID: String(OWNER_5E) };
+  let statuses = [];
+  for (let i = 0; i < 8; i++) {
+    const r = await call({ lib: "hindawi", id: "13028368", f: "epub", fp: OWNER_FP }, env, "10.0.3.5");
+    statuses.push(r.status);
+  }
+  check("5e owner fp: 8 mints ok, no cap",
+    statuses.every((s) => s === 200), JSON.stringify(statuses));
+  check("5e owner mints write no dlt: counters",
+    [...kv.map.keys()].every((k) => !k.startsWith("dlt:")), [...kv.map.keys()].join(","));
+  check("5e isOwnerFingerprint: owner fp -> true",
+    (await isOwnerFingerprint(env, OWNER_FP)) === true);
+  check("5e isOwnerFingerprint: other fp -> false",
+    (await isOwnerFingerprint(env, OTHER_FP_5E)) === false);
+  check("5e isOwnerFingerprint: no owner id configured -> false",
+    (await isOwnerFingerprint({ RLIBOOK_KV: kv }, OWNER_FP)) === false);
+}
+{
+  // Same shape, but the registry says another user: capped at 5.
+  const kv = makeKv({ ["fp:" + OTHER_FP_5E]: JSON.stringify({ tg_id: OTHER_ID_5E }) });
+  const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY, RLIBOOK_OWNER_ID: String(OWNER_5E) };
+  let statuses = [];
+  for (let i = 0; i < 6; i++) {
+    const r = await call({ lib: "hindawi", id: "13028368", f: "epub", fp: OTHER_FP_5E }, env, "10.0.3.6");
+    statuses.push(r.status);
+  }
+  check("5f fp of another user: 5 mints ok, 6th -> 429",
+    statuses.slice(0, 5).every((s) => s === 200) && statuses[5] === 429,
+    JSON.stringify(statuses));
+}
+{
+  // Forged fp (no KV record at all): capped, not exempt.
+  const kv = makeKv();
+  const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY, RLIBOOK_OWNER_ID: String(OWNER_5E) };
+  let statuses = [];
+  for (let i = 0; i < 6; i++) {
+    const r = await call({ lib: "hindawi", id: "13028368", f: "epub", fp: "FORGEDFP00000000000001" }, env, "10.0.3.7");
+    statuses.push(r.status);
+  }
+  check("5f unknown fp: 5 mints ok, 6th -> 429 (no impersonation)",
+    statuses.slice(0, 5).every((s) => s === 200) && statuses[5] === 429,
+    JSON.stringify(statuses));
+}
+{
+  // Owner + hidden book: the hidden gate still refuses (403).
+  const OWNER_FP = "OWNERFP000000000000001";
+  const kv = makeKv({
+    ["fp:" + OWNER_FP]: JSON.stringify({ tg_id: OWNER_5E }),
+    "hidden:kotobkhana:7559": "1",
+  });
+  const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY, RLIBOOK_OWNER_ID: String(OWNER_5E) };
+  const r = await call({ h: "kotobkhana", p: "7559", f: "epub", fp: OWNER_FP }, env, "10.0.3.8");
+  check("5f owner + hidden book -> 403 hidden (gate still applies)",
+    r.status === 403 && r.body && r.body.error === "hidden", "status " + r.status);
 }
 
 // ================= 6. config / no-KV =================================

@@ -9,7 +9,7 @@
 //   node functions/k/opds-shortlink.test.mjs
 // No network, no production KV/D1, no deploy. Exit 0 = all pass.
 
-import { onRequest, OPDS_CODE_RE, resolveOpdsCode } from "./[code].js";
+import { onRequest, OPDS_CODE_RE, resolveOpdsCode, isOwnerOpdsCode } from "./[code].js";
 
 let pass = 0;
 let fail = 0;
@@ -224,6 +224,42 @@ console.log("6. Rate limit:");
   const hourKey = [...kv.map.keys()].find((k) => k.startsWith("opl:10.0.1.99:"));
   check("6e counter key is opl:<ip>:<hour>", !!hourKey, "key=" + hourKey);
   check("6f counter value is 20", kv.map.get(hourKey) === "20", "value=" + kv.map.get(hourKey));
+}
+
+// ================= 6b. Owner exemption (2026-12-05) ===================
+// The owner's own short code (op:<code> tg_id == RLIBOOK_OWNER_ID)
+// bypasses the 20/hour/IP limit as a second chance AFTER the limit
+// already refused — everyone else still 429s. The seed code belongs
+// to TG_ID 7283934644, so setting RLIBOOK_OWNER_ID to it makes the
+// 21st attempt from the same IP 302 again.
+console.log("6b. Owner exemption:");
+{
+  const kv = seedKv();
+  const env = opdsEnv(kv, { RLIBOOK_OWNER_ID: String(TG_ID) });
+  const ip = "10.0.1.101";
+  let ok = 0;
+  for (let i = 0; i < 20; i++) {
+    const r = await call(env, "/k/" + CODE, { ip });
+    if (r.status === 302) ok++;
+  }
+  check("6b-a owner: first 20 attempts 302", ok === 20, "ok=" + ok);
+  const over = await call(env, "/k/" + CODE, { ip });
+  check("6b-b owner: 21st attempt still 302 (exempt)", over.status === 302, "status=" + over.status);
+  check("6b-c isOwnerOpdsCode: owner code -> true",
+    (await isOwnerOpdsCode(env, CODE)) === true);
+  check("6b-d isOwnerOpdsCode: unknown code -> false",
+    (await isOwnerOpdsCode(env, "yous9999")) === false);
+}
+{
+  // Same code, but the owner id is someone else: still 429.
+  const kv = seedKv();
+  const env = opdsEnv(kv, { RLIBOOK_OWNER_ID: "999888777" });
+  const ip = "10.0.1.102";
+  for (let i = 0; i < 20; i++) await call(env, "/k/" + CODE, { ip });
+  const over = await call(env, "/k/" + CODE, { ip });
+  check("6b-e other owner id: 21st attempt -> 429", over.status === 429, "status=" + over.status);
+  check("6b-f isOwnerOpdsCode: other owner -> false",
+    (await isOwnerOpdsCode(env, CODE)) === false);
 }
 
 // ================= 7. method =========================================
