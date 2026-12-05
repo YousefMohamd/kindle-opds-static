@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-05",
-  "generated_at": "2026-12-05T08:05:18.053400+00:00",
+  "generated_at": "2026-12-05T08:14:23.289708+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -82,6 +82,11 @@
   "unmatched": [],
   "dropped": [
     {
+      "name": "🇯🇴",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
       "name": "🇵🇸",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -148,11 +153,6 @@
     },
     {
       "name": "🇾🇪",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇯🇴",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
