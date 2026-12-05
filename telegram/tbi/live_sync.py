@@ -168,6 +168,7 @@ from .session_guard import (
     release_lease,
 )
 from .store import Store
+from .trust import load_trust_map, sort_targets_by_trust, trust_file_for_config
 
 log = logging.getLogger("tbi.live_sync")
 
@@ -602,6 +603,15 @@ async def amain(args: argparse.Namespace) -> int:
     if not targets:
         print(f"Error: no sources configured in {args.config}", file=sys.stderr)
         return 2
+    # Trust tiers (indexing PRIORITY, not an allowlist): trusted
+    # sources scan first, under-review sources after them, in their
+    # original relative order. A source absent from source-trust.yaml
+    # is under review; a missing file means all under review. The
+    # catch-up gap/rest split below preserves this order within
+    # each part.
+    targets = sort_targets_by_trust(
+        targets, load_trust_map(trust_file_for_config(args.config))
+    )
 
     # Session guard, layer 1 (sync-fix v2): the two session secrets
     # must not hold the same value, and this workflow uses its OWN

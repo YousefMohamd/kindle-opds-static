@@ -1,0 +1,20 @@
+# RliBook source trust tiers — indexing PRIORITY, not an allowlist.
+#
+# Indexing stays OPEN: every configured source is indexed, whatever
+# its tier. Trust only orders the scan — trusted sources first,
+# under-review sources after them (poller.py + live_sync.py read
+# this file at run time and stable-sort by tier).
+#
+# A source NOT listed here is "under_review": it is still indexed,
+# scanned after trusted sources. A new source stays under review
+# until the owner reviews it and adds its handle here.
+#
+# To mark a source trusted after review, add its handle (lowercase,
+# no @) under `trusted:` — one line, no code change; the next
+# poller / live_sync run picks it up.
+#
+# NEVER list a blocked source here: the CSV blocklist
+# (moderation/blocked_terms.csv) + the re-import block (bot
+# src/blocked-import.ts) refuse blocked sources at intake, before
+# any scan — a trust line cannot override a block.
+trusted: []

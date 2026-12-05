@@ -123,6 +123,7 @@ from .outbox import (
 )
 from . import scrape
 from .store import Store
+from .trust import load_trust_map, sort_handles_by_trust, trust_file_for_config
 
 log = logging.getLogger("tbi.poller")
 
@@ -518,6 +519,15 @@ def amain(args: argparse.Namespace) -> int:
     if not channels:
         print(f"Error: no channels configured in {args.config}", file=sys.stderr)
         return 2
+    # Trust tiers (indexing PRIORITY, not an allowlist): trusted
+    # sources scan first, under-review sources after them, in their
+    # original relative order. A source absent from source-trust.yaml
+    # is under review; a missing file means all under review. The
+    # file sits next to channels.yaml; marking a source trusted
+    # takes effect on the next run, no code change.
+    channels = sort_handles_by_trust(
+        channels, load_trust_map(trust_file_for_config(args.config))
+    )
 
     # Cursor override (dry-run / test seam only): a JSON object
     # {handle: post_id}. Lets a dry run detect "new" posts against
