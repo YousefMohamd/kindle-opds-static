@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-04T12:13:19.733359+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 4m 39s
+**Date:** 2026-12-05T05:22:22.340173+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 3m 47s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 51 of 51 walkable** — **1168568 posts, 613012 book files** (416361 distinct books)
+- **Channels with data: 51 of 51 walkable** — **1171587 posts, 615998 book files** (418857 distinct books)
 - **Channels with 0 book files: 8** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,7 +17,7 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| books2023 (group) | 3776 | 3762 | export |
+| cozmoBooks (group) | 3023 | 2990 | export |
 
 ## Indexed channels (51)
 
@@ -175,7 +175,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - Comics_gate — 8677 posts, 8116 book files (ok)
 - comics_link — 11302 posts, 5613 book files (error)
 - CoolBooks — 2763 posts, 1467 book files (ok)
-- cozmoBooks — 9004 posts, 7819 book files (ok)
+- cozmoBooks — 12027 posts, 10805 book files (ok)
 - dar-maana — 143 posts, 70 book files (ok)
 - ddfkindle — 1376 posts, 834 book files (ok)
 - debsibooks — 5221 posts, 1517 book files (ok)
