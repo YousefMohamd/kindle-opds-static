@@ -15,6 +15,32 @@
 # trigger manually (workflow_dispatch, mode=watch or backstop).
 # The 06:00 UTC run stays removed: it fires before Egypt papers exist.
 #
+# RADICAL FIX (2026-12-01) — replaces the retry-only bandage for the
+# #1356/#1357 collision. PROVEN root cause (job timings from the API):
+# GitHub `concurrency` DOES serialize job execution — #1356's job ran
+# 15:25:44–15:26:08 and #1357's job 15:26:11–15:26:32 (never overlapped);
+# same for #1455/#1456 and #1472/#1473. What it does NOT do is refresh
+# the BASE: a run's head_sha is pinned at DISPATCH time, so a run
+# dispatched while another is in flight checks out the STALE base,
+# generates on it, and its push conflicts — that is the whole bug.
+# The in-workflow guard could not catch it either: it only looked for
+# status=in_progress, and by the time the queued job starts the earlier
+# run has already finished. Three layers now, in order of strength:
+#   1. DISTRIBUTOR (the real prevention): the dispatcher cron dispatches
+#      at most ONE newspapers run per tick — mode is decided once
+#      (backstop REPLACES the watch in a backstop tick, never adds a
+#      second dispatch), a state file blocks any dispatch <5 min after
+#      the previous one, and the guard checks ANY active status across
+#      the last 5 runs. See the cron file, steps 6–9.
+#   2. THIS FILE, "Refresh base to latest main": after checkout, reset
+#      to origin/main BEFORE generating, so even a queued/stale run
+#      generates on the fresh base.
+#   3. THIS FILE, improved guard: skip when ANY run is queued /
+#      in_progress / requested / waiting (not just in_progress).
+# The 3-attempt regenerate-on-conflict retry stays as the LAST-RESORT
+# net only, for the residual race (a push landing between our base
+# refresh and our push). Never force-push.
+#
 # SESSIONS (v2.1): this workflow uses TELEGRAM_SESSION_STRING_NEWS —
 # a DEDICATED session (a separate auth key for the same account,
 # owner-generated with his Telegram code), NOT the realtime session.
@@ -58,6 +84,10 @@ on:
         type: choice
         options: [watch, backstop]
 
+# Serializes JOB execution only — it does NOT refresh a run's base
+# (pinned at dispatch). Proven by #1356/#1357, #1455/#1456, #1472/#1473:
+# jobs never overlapped, the push still conflicted. Kept as a safety
+# net; the distributor single-dispatch + base refresh below are the fix.
 concurrency:
   group: kindle-opds-static-telegram-newspapers
   cancel-in-progress: false
@@ -82,20 +112,50 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Skip if another run is in progress
-        # Same dedup as telegram-realtime (v2.1): the dispatcher
-        # already skips, but a manual dispatch can still collide
-        # with a running watch. Quiet skip, not a failure.
+        # Same dedup as telegram-realtime (v2.1), hardened by the
+        # radical fix: the old query filtered status=in_progress ONLY,
+        # which is blind to a run that is queued / requested / waiting
+        # (e.g. held behind another run by the concurrency block) — a
+        # queued run is real and about to write. Check ANY active
+        # status across the last 10 runs. Quiet skip, not a failure.
+        # NOTE: this guard alone cannot prevent a stale base — by the
+        # time a queued job starts, the earlier run has usually
+        # finished, so the guard sees nothing. The distributor
+        # single-dispatch (layer 1) and the base refresh below
+        # (layer 2) are what actually prevent it.
         id: guard
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          other=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/telegram-newspapers.yml/runs?status=in_progress&per_page=10" --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID}) | .id] | length")
+          other=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/telegram-newspapers.yml/runs?per_page=10" --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID}) | select(.status == \"queued\" or .status == \"in_progress\" or .status == \"requested\" or .status == \"waiting\" or .status == \"pending\")] | length")
           if [ "$other" != "0" ]; then
-            echo "another telegram-newspapers run is already in progress ($other) — skipping this dispatch"
+            echo "another telegram-newspapers run is already active ($other) — skipping this dispatch"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
-            echo "no other telegram-newspapers run in progress"
+            echo "no other telegram-newspapers run active"
             echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Refresh base to latest main
+        # RADICAL FIX, layer 2 (workflow side): a run's base is pinned
+        # at DISPATCH time, not at job start. A run queued behind
+        # another by the concurrency block still checks out the STALE
+        # base (proven: #1356/#1357, #1455/#1456, #1472/#1473 — jobs
+        # never overlapped, the push still conflicted). Refresh here,
+        # BEFORE generating, so this run generates on the fresh base.
+        # Tree is clean (fresh checkout), so reset --hard loses nothing.
+        # Residual race (a push landing between this refresh and our
+        # push) is closed by the regenerate-on-conflict retry below.
+        # Best-effort on purpose: if the fetch fails, continue on the
+        # dispatched base (the push retry remains the net) rather than
+        # failing a run that could still publish.
+        if: steps.guard.outputs.skip != 'true'
+        working-directory: .
+        run: |
+          if git fetch --quiet origin main && git reset --hard origin/main; then
+            echo "newspapers: base refreshed to $(git rev-parse --short HEAD)"
+          else
+            echo "::warning::base refresh failed — continuing on dispatched base; push retry remains the net"
           fi
 
       - uses: actions/setup-python@v5
@@ -133,7 +193,9 @@ jobs:
             exit 0
           fi
           git commit -m "[newspapers] update"
-          # Push with regenerate-on-conflict retries (run #1357 root fix).
+          # Push with regenerate-on-conflict retries (run #1357 bandage,
+          # now LAST-RESORT net only — the distributor single-dispatch
+          # + base refresh above are the real fix).
           # A run's base is pinned at dispatch time, so a double dispatch
           # (or any push landing mid-run) leaves this run on a stale base.
           # site/newspapers.json is FULLY regenerated from Telegram on
