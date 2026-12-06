@@ -699,20 +699,20 @@
       "folder": "added"
     },
     "ekraly3": {
-      "status": "pending",
+      "status": "failed",
       "joined_at": null,
-      "fail_reason": null,
+      "fail_reason": "join failed: You have successfully requested to join this chat or channel (caused by JoinChannelRequest)",
       "flood_wait_seconds": null,
-      "attempts": 0,
+      "attempts": 1,
       "folder": null
     },
     "freebooksf": {
-      "status": "pending",
-      "joined_at": null,
+      "status": "joined",
+      "joined_at": "2026-12-06T04:56:23.720764+00:00",
       "fail_reason": null,
       "flood_wait_seconds": null,
-      "attempts": 0,
-      "folder": null
+      "attempts": 1,
+      "folder": "added"
     },
     "fun_to_read": {
       "status": "pending",
