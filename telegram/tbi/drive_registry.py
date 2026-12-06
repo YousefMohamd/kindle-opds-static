@@ -89,6 +89,11 @@ MIGRATION_COLUMNS = [
     # this column 2026-12-01 via /query (same mechanism as the
     # drive_health table, 2026-11-30).
     ("unavailable_since", "TEXT"),
+    # Public collection this library is attached to (khazendar /
+    # electronic / sahwa / hindawi), set by the owner via
+    # POST /api/drive-attach. Live D1 got this column 2026-12-06
+    # via /query (same mechanism as unavailable_since, 2026-12-01).
+    ("collection", "TEXT"),
 ]
 
 
