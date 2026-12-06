@@ -39,4 +39,12 @@
 # (not a 301 — a 301 would downgrade the approve form's POST to a GET
 # and drop the approval; 308 preserves method + body) makes the client
 # re-request the real Function route, so the linked route works.
+# §23b (2026-12-06): /libraries-monitor is now CANONICAL — the form
+# actions, the 303s, the homepage probe and the admin hub
+# (/admin/, static) all talk to it directly, so no redirect hop sits
+# inside the auth flow. This 308 stays ONLY for old links. The admin
+# hub lives at /admin/ (and, once the custom domain is pointed,
+# admin.rlibook.tech/) — the same project, the same Functions.
+# /admin/monitor is the same legacy convenience under the hub.
 /libraries/monitor  /libraries-monitor  308
+/admin/monitor  /libraries-monitor  308

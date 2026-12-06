@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإدارة — RliBook</title>
+<!--
+  RliBook admin hub (§23a, 2026-12-06) — ONE window for the owner:
+  the Drive monitor + the reports, nothing else. Owner-only, gated
+  TWICE: this page shows the links only when the owner-status probe
+  answers authed:true (the rlb_mon session cookie, set by the
+  monitor login), and every linked surface re-checks the same
+  cookie server-side — hiding the links is presentation, the
+  password gate is the enforcement. No device/reader name appears
+  anywhere on this page (reader-neutral by the 2026-12-06 boundary).
+
+  DNS — the remaining step to serve this hub as admin.rlibook.tech
+  (NOT done from code; needs the Cloudflare dashboard):
+    1. Cloudflare Dashboard → Pages → rlibook → Custom domains
+       → "Set up a custom domain" → enter admin.rlibook.tech.
+       (The zone is on Cloudflare, so the DNS record is created
+       automatically — no manual CNAME.)
+    2. Wait for the domain status to become Active (usually minutes).
+    3. Open https://admin.rlibook.tech/ — this same page, served
+       under the admin subdomain. The monitor + reports work there
+       unchanged (same Pages project, same Functions, same cookie).
+  Until then the hub works at https://rlibook.tech/admin/ — the
+  subdomain only changes the address, never the behaviour.
+-->
+<style>body{font-family:system-ui,Tahoma,sans-serif;max-width:760px;margin:0 auto;padding:1rem;line-height:1.7;color:#1C2826;background:#DFF1F4}
+h1{font-size:1.4rem}a{color:#0b5cad}.btn{display:inline-block;padding:.4rem .9rem;margin:.2rem;border-radius:6px;background:#44667b;color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer;font-size:1rem}
+.card{border:1px solid #C4E0EB;border-radius:8px;background:#fff;padding:.8rem 1rem;margin:.8rem 0}
+.meta{color:#555;font-size:.9rem}.note{color:#555;font-size:.9rem}</style>
+</head>
+<body>
+<h1>إدارة RliBook</h1>
+<div id="admin-body">
+  <p class="note">جارٍ التحقق…</p>
+</div>
+<p class="note"><a href="/">← الرئيسية</a></p>
+<script>
+"use strict";
+// Owner-status probe: GET /libraries-monitor?check=1 answers a bare
+// {"authed":bool}. The cookie is HttpOnly so page JS never sees it;
+// fail closed (any error -> the login form, never the links).
+var body = document.getElementById("admin-body");
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function loginHtml() {
+  return "<div class=\"card\"><p>هذه الصفحة للمالك فقط — أدخل كلمة المرور.</p>"
+    + "<form method=\"post\" action=\"/libraries-monitor\">"
+    + "<label>كلمة المرور <input type=\"password\" name=\"password\" autocomplete=\"current-password\" required></label> "
+    + "<button class=\"btn\" type=\"submit\">دخول</button></form>"
+    + "<p class=\"note\">كلمة المرور مضبوطة في لوحة Pages (متغيرات بيئة الإنتاج — MONITOR_PASSWORD). لو نسيتها، غيّرها من هناك وأعد النشر.</p></div>";
+}
+function hubHtml() {
+  return "<div class=\"card\"><h2>المراقبة</h2>"
+    + "<p><a class=\"btn\" href=\"/libraries-monitor\">مكتبات Drive — المراقبة</a></p>"
+    + "<p class=\"note\">الموافقة على نشر مكتبة أو رفضها، وحالة كل مكتبة وعدد كتبها.</p></div>"
+    + "<div class=\"card\"><h2>التقارير</h2>"
+    + "<p><a class=\"btn\" href=\"/admin/reports\">تقارير الإبلاغ</a></p>"
+    + "<p class=\"note\">بلاغات المستخدمين عن الكتب — للمراجعة والرد.</p></div>"
+    + "<div class=\"card\"><h2>المكتبات</h2>"
+    + "<p><a class=\"btn\" href=\"/telegram/libraries.html\">كل المكتبات</a> "
+    + "<a class=\"btn\" href=\"/api/drive-libraries\">قائمة Drive (JSON)</a></p>"
+    + "<p class=\"note\">العرض العام للمكتبات — كما يراها أي زائر.</p></div>";
+}
+fetch("/libraries-monitor?check=1").then(function (r) { return r.json(); }).then(function (d) {
+  body.innerHTML = (d && d.authed) ? hubHtml() : loginHtml();
+}).catch(function () { body.innerHTML = loginHtml(); });
+</script>
+</body>
+</html>

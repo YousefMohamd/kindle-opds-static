@@ -146,9 +146,10 @@ console.log("1. Opds-dl token:");
   const dlTok = await makeToken(KEY, "somechannel", 50042, "epub", 600, NOW);
   check("1i a proxy download token does not verify as opds-dl",
     (await verifyOpdsDlToken(KEY, dlTok, 1042, "epub", NOW)) === false);
-  check("1j downloadFilename slugs the title, falls back to book-<id>",
-    downloadFilename("Dune: Part One!", 1042, "epub") === "dune-part-one.epub"
-    && downloadFilename("كتاب عربي", 1042, "epub") === "book-1042.epub");
+  check("1j downloadFilename is the §26 name ([RliBook] slug [- author]), falls back to book-<id>",
+    downloadFilename("Dune: Part One!", 1042, "epub") === "[RliBook] dune-part-one.epub"
+    && downloadFilename("Dune", 1042, "epub", "Frank Herbert") === "[RliBook] dune - frank-herbert.epub"
+    && downloadFilename("كتاب عربي", 1042, "epub") === "[RliBook] book-1042.epub");
 }
 
 // ================= 2. happy path =====================================
@@ -163,8 +164,8 @@ console.log("2. Happy path:");
     check("2a 200 + proxy bytes", r.status === 200 && r.body === "fake-epub-bytes", "status=" + r.status);
     check("2b content-type is the book MIME",
       r.headers.get("content-type") === "application/epub+zip", r.headers.get("content-type"));
-    check("2c attachment filename from the title slug",
-      (r.headers.get("content-disposition") || "").includes('filename="dune.epub"'),
+    check("2c attachment filename is the §26 name",
+      (r.headers.get("content-disposition") || "").includes('filename="[RliBook] dune.epub"'),
       r.headers.get("content-disposition"));
     check("2d no channel handle in any response header",
       ![...r.headers.values()].join(" ").includes("SomeChannel"));

@@ -166,9 +166,10 @@ const authHeaders = (token) => ({ Cookie: "rlb_mon=" + token });
   const { status: s3, headers: h3 } = await call(e, "/libraries/monitor", "POST", { password: MON_PASSWORD });
   check("3e correct password -> 303", s3 === 303, `status=${s3}`);
   const setCookie = h3.get("set-cookie") || "";
-  // Path=/ (not /libraries/monitor): the homepage probe fetches
-  // /libraries/monitor?check=1, which 308s to the real route - a
-  // path-scoped cookie would not survive the redirect.
+  // Path=/ (site-wide): the homepage probe fetches
+  // /libraries-monitor?check=1 directly (§23b — no 308 hop in
+  // the auth flow any more), and the cookie must ride every
+  // admin path (hub, monitor, probe).
   check("3f cookie is HttpOnly + site-wide Path=/",
     setCookie.includes("HttpOnly") && setCookie.includes("Path=/;"), setCookie);
   check("3g cookie value is the SHA-256 hash, not the password",
@@ -204,7 +205,7 @@ const authHeaders = (token) => ({ Cookie: "rlb_mon=" + token });
   const e = env(db);
   const token = await loginCookie(e, db);
   const { status, headers } = await call(e, "/libraries/monitor", "POST", { action: "approve", folder_id: F_PEND }, authHeaders(token));
-  check("5a approve POST -> 303 redirect", status === 303 && (headers.get("location") || "") === "https://example.com/libraries/monitor", `status=${status} loc=${headers.get("location")}`);
+  check("5a approve POST -> 303 redirect to the real route", status === 303 && (headers.get("location") || "") === "https://example.com/libraries-monitor", `status=${status} loc=${headers.get("location")}`);
   const row = db.prepare("SELECT visibility FROM drive_libraries WHERE folder_id = ?").get(F_PEND);
   check("5b registry now public", row.visibility === "public", JSON.stringify(row));
   const reviewed = db.prepare("SELECT reviewed_at FROM drive_libraries WHERE folder_id = ?").get(F_PEND);

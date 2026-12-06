@@ -180,11 +180,11 @@ check("9b dedupe key is normalized title + author (TG wins over OPDS)",
 
 // 10: owner-only monitor link, visual how-to, catalog language
 // (2026-12-03 — final-test items 13, 15, 3).
-check("10a monitor link exists, hidden by default, points at the monitor page",
-  html.includes('id="monitor-link" href="/libraries/monitor" hidden')
-  && html.includes("مراقبة المكتبات (للمالك فقط)"));
-check("10b monitor link is revealed only by the owner probe (no password/hash in client code)",
-  html.includes('fetch("/libraries/monitor?check=1")')
+check("10a admin link exists, hidden by default, points at the admin hub",
+  html.includes('id="monitor-link" href="/admin/" hidden')
+  && html.includes("الإدارة (للمالك فقط)"));
+check("10b admin link is revealed only by the owner probe (no password/hash in client code)",
+  html.includes('fetch("/libraries-monitor?check=1")')
   && html.includes("d.authed")
   && !html.includes("rlb_mon")
   && !html.includes("MONITOR_PASSWORD"));
@@ -206,6 +206,20 @@ check("10f catalog language syncs server-side + localStorage, and re-syncs after
   html.includes("/api/catalog-language")
   && html.includes("rlb_catalog_lang")
   && html.includes("rlbCatalogLangSync"));
+
+// 10g: "My libraries" (§23c) — the normal user's own libraries on
+// the homepage, hidden until the drive fetch finds mine:true rows
+// (or a linked visit with none yet). Reader-neutral: the card's own
+// markup names no device (2026-12-06 boundary).
+var myStart = html.indexOf('id="mylibraries"');
+var myEnd = html.indexOf('<div class="card"', myStart + 1);
+var myCard = myStart >= 0 && myEnd > myStart ? html.slice(myStart, myEnd) : "";
+check("10g my-libraries card exists, hidden by default, reader-neutral",
+  html.includes('id="mylibraries" hidden')
+  && html.includes("مكتباتي")
+  && html.includes("l.mine")
+  && html.includes("إدارة في البوت")
+  && myCard.length > 0 && !/kindle/i.test(myCard));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

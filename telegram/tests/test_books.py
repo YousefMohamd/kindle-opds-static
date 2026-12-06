@@ -276,3 +276,86 @@ def test_format_size():
     assert format_size(1536) == "1.5 KB"
     assert format_size(1200000) == "1.1 MB"
     assert format_size(2048) == "2 KB"
+
+
+# --- §22 (2026-12-06): author-name fix, mirror of the TS fixA tests ---
+# The user's "محمد يوسف" example (search 2026-12-06 12:55 EET): the
+# real author is interleaved with the title in the filename, and the
+# old last-part rule kept only its last word (or a title word).
+
+
+def test_s22_title_first_shape():
+    # "title - author" files: the name sits at the END.
+    assert parse_title_author("انقلاب - القذافي - محمد - يوسف - المقريف.pdf") == (
+        "انقلاب - القذافي",
+        "محمد يوسف المقريف",
+    )
+    assert parse_title_author(
+        "1384هـ - حياة - الصحابة - محمد - يوسف - الكاندهلوي.pdf"
+    ) == ("1384هـ - حياة - الصحابة", "محمد يوسف الكاندهلوي")
+    assert parse_title_author("بين - الدين - والفلسفة - محمد - يوسف - موسى.pdf") == (
+        "بين - الدين - والفلسفة",
+        "محمد يوسف موسى",
+    )
+
+
+def test_s22_author_first_shape():
+    # "author - title" files: the old rule kept a TITLE word.
+    assert parse_title_author("محمد - يوسف - الصليبي - التائه.epub") == (
+        "التائه",
+        "محمد يوسف الصليبي",
+    )
+    # Same book, name in one dash-part instead of three.
+    assert parse_title_author("محمد يوسف الصليبي - التائه.epub") == (
+        "التائه",
+        "محمد يوسف الصليبي",
+    )
+    assert parse_title_author(
+        "محمد - يوسف - الصليبي - سباحة - في - الوحل.epub"
+    ) == ("سباحة - في - الوحل", "محمد يوسف الصليبي")
+    assert parse_title_author(
+        "محمد - يوسف - المقريف - إنقلاب - بقيادة - مخبر.epub"
+    ) == ("إنقلاب - بقيادة - مخبر", "محمد يوسف المقريف")
+
+
+def test_s22_split_name_recovered_at_parse():
+    # "سافاري … أحمد - خالد - توفيق" showed author "توفيق"; the
+    # interleaved run now recovers the FULL 3-word name.
+    assert parse_title_author(
+        "سافاري - 53 - الموت - الاصفر - أحمد - خالد - توفيق.epub"
+    ) == ("سافاري - 53 - الموت - الاصفر", "أحمد خالد توفيق")
+    # "عماد رشاد" + junk "عثمان" must NOT join into a wrong
+    # 3-word name — عماد is not محمد/أحمد, so the recovered
+    # 2-word name is used instead.
+    assert parse_title_author("الجلاد - تحت - جلدي - عماد - رشاد - عثمان.epub") == (
+        "الجلاد - تحت - جلدي - عماد - رشاد",
+        "عماد رشاد",
+    )
+
+
+def test_s22_run_does_not_fire_without_signature():
+    # "أحمد شوقي": شوقي is not a first name — the old rule
+    # applies, no invented 2-word author.
+    assert parse_title_author("ديوان - أحمد - شوقي.pdf") == (
+        "ديوان - أحمد",
+        "شوقي",
+    )
+    # A book TITLED "محمد رسول الله": رسول is not a first name,
+    # so the leading run must not claim it as the author.
+    assert parse_title_author("محمد - رسول - الله - سيرة - ابن - هشام.epub") == (
+        "محمد - رسول - الله - سيرة - ابن",
+        "هشام",
+    )
+
+
+def test_s22_junk_phrase_author_dropped_at_parse():
+    # "حبيبي الجلاد" showed author "الجزء الثاني" live — a volume
+    # marker, not a name.
+    assert parse_title_author("حبيبي الجلاد - الجزء الثاني.pdf") == (
+        "حبيبي الجلاد",
+        "",
+    )
+    assert parse_title_author("موسوعة التراث - المجلد الأول.epub") == (
+        "موسوعة التراث",
+        "",
+    )

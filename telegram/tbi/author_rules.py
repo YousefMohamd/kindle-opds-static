@@ -45,6 +45,31 @@ The rules (cheap and deterministic — NO API calls at index time):
       verifies single-word/empty authors at SEARCH time only —
       calling an API for every book at index time would be far too
       slow and too many calls for bulk indexing.
+  (d) §22 (2026-12-06) — junk PHRASE: a multi-word author that
+      is/starts with a volume/part/library/publisher/series
+      marker (الجزء/المجلد/العدد/الكتاب/مكتبة/دار/سلسلة) is
+      dropped like a denylisted word. The 2026-11-29 fix only
+      covered single words, so "الجزء الثاني" kept showing.
+  (e) §22 (2026-12-06) — split name: a lone-word author with a
+      recoverable 2-word person's name at the end of the title
+      is replaced by the recovered name (the parser kept only
+      the last word of a dash-separated multi-word name).
+  (f) §22 (2026-12-06, user example 12:55) — interleaved
+      3-word name: the name "محمد يوسف X" is split across
+      dashes AND interleaved with the title, so the parser kept
+      only "X" ("المقريف", "الكاندهلوي", "موسى") — or, when the
+      file is "author - title", kept a TITLE word ("الوحل",
+      "مخبر", "التائه"). The join (display, ``join_split_name``)
+      and the run (parse, ``tbi.books``) both fire ONLY on the
+      double-given-name signature — first two words محمد/أحمد
+      + a common first name. That is what separates a real
+      3-word name from a title that already ends with a
+      complete 2-word name plus junk ("عماد رشاد" + "عثمان":
+      عماد is not محمد/أحمد, so it is recovered, never joined).
+      The swapped "author - title" shape cannot be fixed at
+      display (no signal separates a title-word author from a
+      surname) — it is fixed at parse time only, so already-
+      indexed rows of that shape need a re-index.
 
 Normalization matches the bot's ``normalizeArabic`` / ``normalizeQuery``
 (``src/search.ts``) and the D1 endpoint's normalization
@@ -202,9 +227,10 @@ def is_title_fragment_author(author: str, title: str) -> bool:
 
 def clean_author(title: str, author: str) -> str:
     """Clean an author for storage: "" when it is missing, a
-    denylisted word, or a fragment of the title — unless a clear
-    person's name can be recovered from the end of the title (see
-    ``extract_author_from_title``). Otherwise the original author
+    denylisted word, a junk phrase, or a fragment of the title —
+    unless a clear person's name can be recovered from the end of
+    the title (see ``extract_author_from_title``) or joined from
+    it (see ``join_split_name``). Otherwise the original author
     (stripped) is returned unchanged — a plausible surname or a
     multi-word name is never touched at index time (the bot's
     runtime lookup verifies it at search time)."""
@@ -213,9 +239,63 @@ def clean_author(title: str, author: str) -> str:
         return extract_author_from_title(title)
     if is_denylisted_author(author):
         return extract_author_from_title(title)
+    # §22 — a multi-word junk phrase ("الجزء الثاني") is dropped
+    # the same way a single denylisted word is.
+    if is_junk_phrase_author(author):
+        return extract_author_from_title(title)
     if is_title_fragment_author(author, title):
         return extract_author_from_title(title)
+    # §22 — the split-name case: filenames dash-separate EVERY
+    # word, so a multi-word name is split across parts and the
+    # parser keeps only its LAST word as the author ("توفيق" for
+    # أحمد خالد توفيق; "عثمان" for عماد راشد). When the author is
+    # a lone word AND the title ends with a recoverable 2-word
+    # person's name, the recovered name is the author — the lone
+    # word is the tail of that name (or junk after it), never a
+    # complete author on its own in this shape. A real
+    # single-word surname is untouched when no name is
+    # recoverable from the title (البخاري stays البخاري).
+    #
+    # §22 (user example 2026-12-06 12:55) — JOIN FIRST: when the
+    # title ends with a double given name ("محمد يوسف") the lone
+    # author word is the name's THIRD word, so join all three
+    # ("محمد يوسف المقريف") instead of dropping the surname.
+    # Joining is safe ONLY on that signature — "عماد رشاد" +
+    # "عثمان" does NOT join (عماد is not محمد/أحمد), so the
+    # recovered 2-word name below is used instead.
+    if len(word_tokens(normalize_for_author(author))) == 1:
+        joined = join_split_name(author, title)
+        if joined:
+            return joined
+        recovered = extract_author_from_title(title)
+        if recovered:
+            return recovered
     return author
+
+
+# --- junk-phrase authors ---------------------------------------------------
+# §22 (2026-12-06) — a multi-word author that IS a volume/part/
+# library/publisher/series marker is never a person's name, and it
+# passes every earlier check: "حبيبي الجلاد" → author "الجزء
+# الثاني" (live on /api/tg-search, 2026-12-06). The check is on the
+# FIRST word (normalized), so "الجزء الثاني" and "الجزء" alike are
+# junk, while a real name is never affected — no person's name
+# starts with one of these words. Mirror of the TS
+# ``isJunkPhraseAuthor``.
+_JUNK_PHRASE_FIRST_WORDS: frozenset[str] = frozenset(
+    normalize_for_author(w)
+    for w in ["الجزء", "المجلد", "العدد", "الكتاب", "مكتبة", "دار", "سلسلة"]
+)
+
+
+def is_junk_phrase_author(author: str) -> bool:
+    """True when the author is (or starts with) a volume/part/
+    library/publisher/series marker — a phrase, never a person's
+    name."""
+    tokens = word_tokens(normalize_for_author(author or ""))
+    if not tokens:
+        return False
+    return tokens[0] in _JUNK_PHRASE_FIRST_WORDS
 
 
 # --- title-embedded author extraction --------------------------------------
@@ -276,6 +356,82 @@ def extract_author_from_title(title: str) -> str:
     if _squash(w1) not in _FIRST_NAMES_NORM:
         return ""
     return f"{last_two[0]} {last_two[1]}"
+
+
+def is_name_like_word(word: str) -> bool:
+    """True when a single word could be part of a person's name:
+    one word, 2+ chars, no digits, not denylisted, not a title
+    function word, not a volume/part/library marker. Used by the
+    §22 interleaved-name rules (the third word of a recovered
+    3-word name, and the lone author word being joined). Mirror
+    of the TS ``isNameLikeWord``."""
+    tokens = word_tokens(normalize_for_author(word or ""))
+    if len(tokens) != 1:
+        return False
+    w = tokens[0]
+    if len(w) < 2:
+        return False
+    if re.search(r"\d", w):
+        return False
+    if _squash(w) in _DENYLIST_NORM:
+        return False
+    if w in _TITLE_FUNCTION_WORDS:
+        return False
+    if w in _JUNK_PHRASE_FIRST_WORDS:
+        return False
+    return True
+
+
+def is_double_given_name(w1: str, w2: str) -> bool:
+    """True when two words form a fused double given name: the
+    first is محمد or أحمد — the two names that fuse into a double
+    given name in Arabic usage (محمد يوسف، محمد أحمد، أحمد محمد،
+    أحمد خالد، …) — and the second is a common first name. This
+    is the §22 signature (user example 2026-12-06 12:55): it is
+    what separates a real 3-word name ("محمد يوسف المقريف")
+    from a title that already ends with a complete 2-word name
+    plus junk ("عماد رشاد" + "عثمان": عماد is not محمد/أحمد,
+    so it never joins). Mirror of the TS ``isDoubleGivenName``."""
+    if _squash(w1 or "") not in ("محمد", "احمد"):
+        return False
+    return _squash(w2 or "") in _FIRST_NAMES_NORM
+
+
+_ARABIC_SCRIPT = re.compile(r"[\u0600-\u06FF]")
+
+
+def join_split_name(author: str, title: str) -> str | None:
+    """Join a split 3-word name at display time: the parser kept
+    only the LAST word of the name as the author, and the first
+    two words sit at the end of the title —
+      title "… - محمد - يوسف", author "المقريف"
+      → "محمد يوسف المقريف"
+    Fires ONLY on the double-given-name signature (see
+    ``is_double_given_name``), and only when the lone author word
+    is an Arabic-script, name-like word. Returns None when the
+    pattern does not hold — the caller then falls back to
+    ``extract_author_from_title``. Mirror of the TS
+    ``joinSplitName``. NOTE the arg order: (author, title) here
+    is the reverse of ``clean_author(title, author)`` — same trap
+    as the TS ``cleanAuthor(author, title)`` vs Python
+    ``clean_author(title, author)``; each call site must use its
+    own convention."""
+    parts = [p.strip() for p in re.split(r"\s*[-–—_]\s*", title or "") if p.strip()]
+    if len(parts) < 2:
+        return None
+    last_two = parts[-2:]
+    w1 = word_tokens(normalize_for_author(last_two[0]))
+    w2 = word_tokens(normalize_for_author(last_two[1]))
+    if len(w1) != 1 or len(w2) != 1:
+        return None
+    if not is_double_given_name(w1[0], w2[0]):
+        return None
+    a = (author or "").strip()
+    if not a or not _ARABIC_SCRIPT.search(a):
+        return None
+    if not is_name_like_word(a):
+        return None
+    return f"{last_two[0]} {last_two[1]} {a}"
 
 
 # Common Arabic first (given) names — the first word of a recovered

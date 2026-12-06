@@ -23,7 +23,13 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from .author_rules import clean_author
+from .author_rules import (
+    clean_author,
+    is_double_given_name,
+    is_name_like_word,
+    normalize_for_author,
+    word_tokens,
+)
 
 BOOK_EXTS = {
     "azw", "azw3", "cbr", "cbz", "chm", "djv", "djvu", "doc", "docx",
@@ -171,6 +177,91 @@ def _finish(title: str, author: str) -> tuple[str, str]:
     return title.strip(), clean_author(title, author)
 
 
+def _find_interleaved_name_run(
+    parts: list[str],
+) -> tuple[str, str] | None:
+    """Find a 2–3 word person's name interleaved with the title in
+    a dash-split filename, and return (title, author) — or None.
+
+    §22 (user example 2026-12-06 12:55) — THE parse fix.
+    Filenames dash-separate EVERY word, so the name "محمد يوسف X"
+    is split across parts and interleaved with the title, and the
+    old "last part is the author" rule kept only its last word:
+      "انقلاب - القذافي - محمد - يوسف - المقريف"
+        → author "المقريف" (real: محمد يوسف المقريف)
+      "محمد - يوسف - الصليبي - سباحة - في - الوحل"
+        → author "الوحل" (real: محمد يوسف الصليبي — the file is
+        "author - title", so the author is at the START)
+    The name is recognised ONLY by the double-given-name
+    signature (``is_double_given_name``: first two words محمد/أحمد
+    + a common first name). That is what keeps "عماد رشاد" + junk
+    "عثمان" from joining into a wrong 3-word name, and what keeps
+    a book titled "محمد رسول الله" from misfiring (رسول is not a
+    first name). The name must start AND end on a dash-part
+    boundary, and a non-empty title must remain on the other side.
+    Trailing run (title-first files) is tried before the leading
+    run (author-first files); within each, a 3-word name before a
+    2-word one. A name in the MIDDLE of the filename (title words
+    after the author's name) cannot be resolved by splitting alone
+    and is left to the old rules — documented limitation.
+    Mirror of the TS ``findInterleavedNameRun`` in group-index.ts.
+    """
+    # Word list with the dash-part each word came from. ``w`` is
+    # the ORIGINAL word (the author is returned in the file's own
+    # spelling — never the normalized form); ``norm`` is the
+    # normalized token used for the checks only.
+    words: list[tuple[str, str, int]] = []
+    for i, p in enumerate(parts):
+        for w in p.split():
+            toks = word_tokens(normalize_for_author(w))
+            words.append((w, toks[0] if toks else "", i))
+
+    def name_at(s: int, n: int) -> str | None:
+        if s + n > len(words):
+            return None
+        ws = words[s : s + n]
+        if not is_double_given_name(ws[0][1], ws[1][1]):
+            return None
+        if n == 3 and not is_name_like_word(ws[2][1]):
+            return None
+        return " ".join(x[0] for x in ws)
+
+    def starts_on_boundary(s: int) -> bool:
+        return s == 0 or words[s - 1][2] != words[s][2]
+
+    def ends_on_boundary(e: int) -> bool:
+        return e == len(words) or words[e - 1][2] != words[e][2]
+
+    # Trailing run: the name is the last 3, then last 2, words.
+    for n in (3, 2):
+        if len(words) <= n:
+            continue
+        s = len(words) - n
+        if not starts_on_boundary(s):
+            continue
+        author = name_at(s, n)
+        if not author:
+            continue
+        title_parts = parts[: words[s][2]]
+        if not title_parts:
+            continue
+        return " - ".join(title_parts), author
+    # Leading run: the name is the first 3, then first 2, words.
+    for n in (3, 2):
+        if len(words) <= n:
+            continue
+        if not ends_on_boundary(n):
+            continue
+        author = name_at(0, n)
+        if not author:
+            continue
+        title_parts = parts[words[n - 1][2] + 1 :]
+        if not title_parts:
+            continue
+        return " - ".join(title_parts), author
+    return None
+
+
 def parse_title_author(filename: str, caption: str = "") -> tuple[str, str]:
     """Return (title, author) from a filename, falling back to the caption.
 
@@ -182,6 +273,9 @@ def parse_title_author(filename: str, caption: str = "") -> tuple[str, str]:
     The author is the part that looks like a person name; when both
     parts look like names, the LAST part is taken as the author (the
     "Title - Author" shape is the most common in these groups).
+    Before that rule, an interleaved 2–3 word person's name on the
+    double-given-name signature (محمد/أحمد + a common first name)
+    is recognised as the author, in either file shape (§22).
     The returned author is cleaned by ``tbi.author_rules`` (a
     denylisted word or a title fragment is dropped to "") — every
     caller (backfill, daily sync, realtime sync) gets a clean author
@@ -199,9 +293,15 @@ def parse_title_author(filename: str, caption: str = "") -> tuple[str, str]:
     )
     if m and _looks_like_author(m.group("author")):
         return _finish(m.group("title"), m.group("author"))
-    # "A - B": pick the author-looking part; prefer the last part.
+    # "A - B": first, an interleaved person's name (§22 — the
+    # "محمد يوسف X" cases: the name is split across dashes and
+    # interleaved with the title, so the last-part rule below takes
+    # the wrong segment in both file shapes).
     parts = [p for p in _SEPARATORS.split(clean) if p.strip()]
     if len(parts) >= 2:
+        run = _find_interleaved_name_run(parts)
+        if run:
+            return _finish(run[0], run[1])
         if _looks_like_author(parts[-1]) and not _looks_like_author(parts[0]):
             return _finish(" - ".join(parts[:-1]), parts[-1])
         if _looks_like_author(parts[-1]) and _looks_like_author(parts[0]):

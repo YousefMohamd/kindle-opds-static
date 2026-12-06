@@ -173,6 +173,21 @@
   يوافق المالك على نشرها.</p>
 </div>
 
+<!-- MY-LIBRARIES (§23c, 2026-12-06): the normal user's own libraries,
+     on the homepage — NOT the admin interface. Shown only when the
+     /api/drive-libraries fetch returns libraries with mine:true (or
+     the visitor arrived with a catalog fingerprint and has none yet
+     — then the empty state + the add-from-bot button). Read-only
+     here + View links; publish / private / remove need the bot-key
+     auth, so they live in the bot (/mylibraries) — the "إدارة في
+     البوت" button opens it. Reader-neutral wording throughout: no
+     device name appears anywhere (2026-12-06 boundary). -->
+<div class="card" id="mylibraries" hidden>
+  <h2>مكتباتي</h2>
+  <div id="mylibs-body"></div>
+  <p class="note">التحكم الكامل (طلب النشر، الخصوصية، المزامنة، الحذف) من البوت — <a href="https://t.me/RliBook_bot">افتح البوت @RliBook_bot</a> ثم «مكتباتي».</p>
+</div>
+
 <div class="card">
   <h2>المكتبات</h2>
   <div class="links">
@@ -216,9 +231,12 @@
   <div class="links">
     <a href="/site/reader/">القارئ — اقرأ أونلاين</a>
     <a href="#howto">كيف تستخدم RliBook؟ — شرح مصوّر</a>
-    <!-- MONITOR-LINK (2026-12-03): hidden unless the owner probe
-         below answers authed:true — everyone else never sees it. -->
-    <a id="monitor-link" href="/libraries/monitor" hidden>مراقبة المكتبات (للمالك فقط)</a>
+    <!-- MONITOR-LINK (2026-12-03; §23b: the link is the admin hub
+         /admin/ — the probe below answers authed:true only for the
+         owner, and the hub itself re-gates at render time. The old
+         /libraries/monitor address still works via its 308, but
+         nothing links it any more.) -->
+    <a id="monitor-link" href="/admin/" hidden>الإدارة (للمالك فقط)</a>
     <a href="/games/">الألعاب</a>
     <a href="/notebook/">المفكرة</a>
     <a href="/tools/">الأدوات</a>
@@ -331,13 +349,15 @@ function renderIdentity(state) {
   }).catch(function () { /* endpoint down — leave the box hidden */ });
 })();
 
-// Monitor link, owner only (2026-12-03): the probe answers a bare
-// {"authed":bool} — the cookie is HttpOnly so page JS never sees it.
-// Hidden by default; fail closed (any error -> stays hidden).
+// Monitor link, owner only (2026-12-03; §23b: the probe hits the
+// REAL Function route directly — no 308 hop inside the auth flow).
+// The probe answers a bare {"authed":bool} — the cookie is HttpOnly
+// so page JS never sees it. Hidden by default; fail closed (any
+// error -> stays hidden). The hub itself re-gates at render time.
 (function monitorLink() {
   var link = document.getElementById("monitor-link");
   if (!link) return;
-  fetch("/libraries/monitor?check=1").then(function (r) { return r.json(); }).then(function (d) {
+  fetch("/libraries-monitor?check=1").then(function (r) { return r.json(); }).then(function (d) {
     if (d && d.authed) link.hidden = false;
   }).catch(function () { /* stay hidden */ });
 })();
@@ -847,6 +867,33 @@ fetch("/api/drive-libraries" + (catalogFp ? "?fp=" + encodeURIComponent(catalogF
   box.innerHTML = html;
   document.getElementById("drivecount").textContent =
     libs.length + (libs.length === 1 ? " مكتبة" : " مكتبات") + " — " + total + " كتاب.";
+  // §23c — "My libraries": the viewer's OWN libraries (mine:true)
+  // in their own card, with status + View links. Public rows stay
+  // in the shared card above; a removed row never arrives here
+  // (the endpoint hides it from everyone, by design).
+  var myCard = document.getElementById("mylibraries");
+  var myBody = document.getElementById("mylibs-body");
+  if (!myCard || !myBody) return;
+  var visAr = { "public": "عامة", "private": "خاصة", "pending_public": "بانتظار النشر", "unavailable": "غير متاحة" };
+  var mine = libs.filter(function (l) { return l.mine; });
+  if (mine.length) {
+    var mhtml = "";
+    for (var j = 0; j < mine.length; j++) {
+      var m = mine[j];
+      mhtml += "<p><b>" + esc(m.title || m.folder_id) + "</b> — "
+        + esc(visAr[m.visibility] || m.visibility || "") + " • " + (m.count || 0) + " كتاب"
+        + (m.visibility === "unavailable" ? " • تحقّق من مشاركة المجلد ثم أعد إضافته من البوت" : "")
+        + "<br><a href=\"/telegram/?source=" + encodeURIComponent("drive:" + m.folder_id) + fpHrefQ + "\">تصفّح الكتب</a>"
+        + " • <a href=\"https://t.me/RliBook_bot\">إدارة في البوت</a></p>";
+    }
+    myBody.innerHTML = mhtml;
+    myCard.hidden = false;
+  } else if (catalogFp) {
+    // Linked visit, no libraries yet: the empty state + the way in.
+    myBody.innerHTML = "<p>ليس لديك مكتبات Drive بعد — أضف مجلداً من البوت وستظهر مكتبتك هنا.</p>"
+      + "<p><a class=\"btn\" href=\"https://t.me/RliBook_bot\">أضف مكتبة من البوت ←</a></p>";
+    myCard.hidden = false;
+  }
 }).catch(function () { /* keep the static note */ });
 
 // ?q= in the URL runs the search on load (deep links to a search).

@@ -113,16 +113,25 @@ function clampTtl(env) {
   return Math.max(60, Math.min(3600, Math.floor(ttl)));
 }
 
-/** ASCII filename for Content-Disposition: title slug, or
- *  book-<id> when the title has no ASCII to keep. Exported for
- *  tests. */
-export function downloadFilename(title, id, fmt) {
+/** ASCII filename for Content-Disposition (§26, 2026-12-06): the
+ *  unified "[RliBook] Title - Author.ext" name, ASCII-slugged
+ *  (Content-Disposition filenames must survive old readers, so
+ *  non-ASCII titles slug to empty and fall back to book-<id>).
+ *  Exported for tests. */
+export function downloadFilename(title, id, fmt, author) {
   const slug = String(title || "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  const authorSlug = String(author || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 40);
-  return (slug || "book-" + id) + "." + fmt;
+  const base = slug || "book-" + id;
+  const name = authorSlug ? base + " - " + authorSlug : base;
+  return "[RliBook] " + name + "." + fmt;
 }
 
 function text(status, body) {
@@ -171,7 +180,7 @@ export async function onRequest(context) {
   try {
     row = await db
       .prepare(
-        "SELECT id, title, url, ext FROM books" +
+        "SELECT id, title, author, url, ext FROM books" +
           " WHERE id = ? AND kind IN ('channel', 'group') LIMIT 1",
       )
       .bind(bookId)
@@ -226,7 +235,7 @@ export async function onRequest(context) {
   }
   const outHeaders = {
     "content-type": mimeForPrivateFormat(fmt),
-    "content-disposition": 'attachment; filename="' + downloadFilename(row.title, bookId, fmt) + '"',
+    "content-disposition": 'attachment; filename="' + downloadFilename(row.title, bookId, fmt, row.author) + '"',
     "cache-control": "no-store",
   };
   const len = res.headers && res.headers.get ? res.headers.get("content-length") : null;

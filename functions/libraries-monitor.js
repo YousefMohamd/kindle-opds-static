@@ -1,17 +1,26 @@
 // Cloudflare Pages Function: owner-only Drive library monitor (WAVE 4 WS8).
-// Route: /libraries/monitor
+// Route: /libraries-monitor (CANONICAL — §23b, 2026-12-06: the form
+// actions, the 303 redirects and the homepage probe all talk to
+// this real Function route directly. /libraries/monitor is only a
+// legacy 308 in _redirects, for old bot links — it must never sit
+// inside the auth flow: a redirect hop between the login POST and
+// the cookie is exactly the kind of thing that silently eats a
+// session on old/Kindle browsers.)
+// The admin hub (/admin/, static) links here; on admin.rlibook.tech
+// (once the custom domain is pointed — see the hub page) this same
+// Function serves the same path under the admin subdomain.
 //
-//   GET  /libraries/monitor
+//   GET  /libraries-monitor
 //     -> 200 text/html — the login form (password only) when the
 //        request carries no valid session cookie; the library list
 //        (title, folder, visibility, submitter, book count,
 //        unavailable count, 5 sample titles; pending_public first,
 //        each with Approve / Reject buttons) when authed.
-//   POST /libraries/monitor (form: password=...)
+//   POST /libraries-monitor (form: password=...)
 //     -> login: correct password -> 303 back to GET + a session
 //        cookie; wrong password -> 401 + the login form with a
 //        generic error.
-//   POST /libraries/monitor (form: action=approve|reject,
+//   POST /libraries-monitor (form: action=approve|reject,
 //        folder_id=...)
 //     -> 303 back to the GET view. Approve sets visibility='public';
 //        Reject sets visibility='private' — the library STAYS private
@@ -42,14 +51,12 @@
 //     SameSite=Lax, Path=/). Later requests compare
 //     the cookie against SHA-256(MONITOR_PASSWORD) — the plaintext
 //     password never travels in a cookie.
-//     Path is "/" (not /libraries/monitor): the homepage probes
-//     owner status with GET /libraries/monitor?check=1, and that
-//     URL 308-redirects to the real Function route
-//     /libraries-monitor — a path-scoped cookie would not be sent
-//     on the redirected request, so the probe would always answer
-//     false. HttpOnly still keeps the value out of page JS; the
-//     probe answers a bare boolean, never the hash.
-//   * Owner-status probe (2026-12-03): GET /libraries/monitor?check=1
+//     Path is "/" (not /libraries-monitor): the cookie must ride
+//     on every path the owner uses (hub, monitor, probe). HttpOnly
+//     still keeps the value out of page JS; the probe answers a
+//     bare boolean, never the hash.
+//   * Owner-status probe (2026-12-03; direct route since §23b):
+//     GET /libraries-monitor?check=1
 //     -> 200 JSON {"authed":true/false}, no-store. The homepage
 //     shows the monitor link only when authed:true; everyone else
 //     never sees the link. No titles, counts or hashes leak here.
@@ -130,7 +137,7 @@ function loginForm(wrong) {
   return head("مكتبات Drive — المراقبة")
     + "<p>هذه الصفحة للمالك فقط — أدخل كلمة المرور.</p>\n"
     + (wrong ? "<p><b>كلمة المرور غير صحيحة.</b></p>\n" : "")
-    + "<form method=\"post\" action=\"/libraries/monitor\">"
+    + "<form method=\"post\" action=\"/libraries-monitor\">"
     + "<label>كلمة المرور <input type=\"password\" name=\"password\" autocomplete=\"current-password\" required></label> "
     + "<button class=\"btn\" type=\"submit\">دخول</button></form>\n"
     + foot;
@@ -138,7 +145,7 @@ function loginForm(wrong) {
 
 function forbidden() {
   const body = head("مكتبات Drive — المراقبة")
-    + "<p>هذه الصفحة للمالك فقط — <a href=\"/libraries/monitor\">أدخل كلمة المرور</a>.</p>\n"
+    + "<p>هذه الصفحة للمالك فقط — <a href=\"/libraries-monitor\">أدخل كلمة المرور</a>.</p>\n"
     + foot;
   return new Response(body, { status: 403, headers: HTML_HEADERS });
 }
@@ -176,7 +183,7 @@ export async function onRequest(context) {
       if (!ok) {
         return new Response(loginForm(true), { status: 401, headers: HTML_HEADERS });
       }
-      const back = new URL("/libraries/monitor", url.origin);
+      const back = new URL("/libraries-monitor", url.origin);
       return new Response(null, {
         status: 303,
         headers: { location: back.toString(), "set-cookie": sessionCookieHeader(await sha256Hex(pw)) },
@@ -221,16 +228,16 @@ export async function onRequest(context) {
       }
     } catch (e) { /* marker is best-effort; D1 is the truth */ }
     // POST-redirect-GET: back to the list.
-    const back = new URL("/libraries/monitor", url.origin);
+    const back = new URL("/libraries-monitor", url.origin);
     return new Response(null, { status: 303, headers: { location: back.toString() } });
   }
 
   if (request.method !== "GET") {
     return new Response("method not allowed", { status: 405 });
   }
-  // Owner-status probe (2026-12-03): GET /libraries/monitor?check=1
+  // Owner-status probe (2026-12-03): GET /libraries-monitor?check=1
   // -> 200 JSON {"authed":true/false}. The homepage shows the
-  // monitor link only on authed:true; the probe leaks nothing else
+  // admin link only on authed:true; the probe leaks nothing else
   // (no titles, no counts, no hash) and fails closed (false) when
   // the password is unset or the cookie is absent/wrong.
   if (url.searchParams.get("check") === "1") {
@@ -325,7 +332,7 @@ export async function onRequest(context) {
       body += "<ul>\n" + samples.map((t) => "<li>" + esc(t) + "</li>").join("\n") + "\n</ul>\n";
     }
     if (visibility === "pending_public") {
-      body += "<form method=\"post\" action=\"/libraries/monitor\">"
+      body += "<form method=\"post\" action=\"/libraries-monitor\">"
         + "<input type=\"hidden\" name=\"folder_id\" value=\"" + esc(folderId) + "\">"
         + "<button class=\"btn\" type=\"submit\" name=\"action\" value=\"approve\">✅ موافقة — اجعلها عامة</button> "
         + "<button class=\"btn danger\" type=\"submit\" name=\"action\" value=\"reject\">✖️ رفض — تبقى خاصة</button></form>\n";
