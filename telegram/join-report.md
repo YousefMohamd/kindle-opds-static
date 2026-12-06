@@ -1,24 +1,22 @@
 # Telegram group-join report (slow join, v0.4.6)
 
-Run at 2026-12-06T04:56:24.312763+00:00 — batch: up to 2 groups per run, every 12 h (~4 groups/day).
+Run at 2026-12-06T19:43:39.070669+00:00 — batch: up to 2 groups per run, every 12 h (~4 groups/day).
 
-Joined: 1 | already a member: 0 | failed: 1
+Joined: 1 | already a member: 1 | failed: 0
 
 ## Newly joined
 
-- @freebooksf — folder: added
+- @fun_to_read — folder: added
 
-## Failed (recorded, never retried automatically)
+## Already a member (no join sent)
 
-- @ekraly3: join failed: You have successfully requested to join this chat or channel (caused by JoinChannelRequest)
-
-To retry one, set its `status` back to `pending` in `join-state.json`.
+- @HadiAriyanLibrary — folder: added
 
 ## Overall progress
 
-- joined: 44
-- already_member: 40
-- pending: 84
+- joined: 45
+- already_member: 41
+- pending: 82
 - failed: 4
 - flood_wait: 0
 - total groups: 172
