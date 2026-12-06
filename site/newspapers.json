@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-06",
-  "generated_at": "2026-12-06T09:54:23.753552+00:00",
+  "generated_at": "2026-12-06T10:04:17.833056+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 42,
+      "entries": 49,
       "detail": ""
     },
     {
