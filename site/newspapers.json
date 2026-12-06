@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-06",
-  "generated_at": "2026-12-06T09:14:09.226896+00:00",
+  "generated_at": "2026-12-06T09:24:45.508723+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 40,
+      "entries": 42,
       "detail": ""
     },
     {
@@ -28,7 +28,34 @@
       "detail": "private channel — the owner's join request is pending; this tool never joins"
     }
   ],
-  "egypt": [],
+  "egypt": [
+    {
+      "name": "الأهرام++",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-06",
+      "url": "https://t.me/Arabic_News_Papers/135832",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135832,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "مانشيتات الصحف",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-06",
+      "url": "https://t.me/Arabic_News_Papers/135833",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135833,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    }
+  ],
   "other": [
     {
       "name": "Arab News",
@@ -709,6 +736,12 @@
   ],
   "countries": [
     {
+      "code": "EG",
+      "name": "مصر",
+      "flag": "🇪🇬",
+      "count": 2
+    },
+    {
       "code": "SA",
       "name": "السعودية",
       "flag": "🇸🇦",
@@ -865,6 +898,11 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄  صحف مصر  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف سلطنه عمان  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -906,11 +944,6 @@
     },
     {
       "name": "😄😁😄  صحف الامارات  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف مصر  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
