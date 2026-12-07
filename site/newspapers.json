@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-07",
-  "generated_at": "2026-12-07T11:23:50.022426+00:00",
+  "generated_at": "2026-12-07T12:03:47.512922+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 57,
+      "entries": 66,
       "detail": ""
     },
     {
@@ -30,17 +30,30 @@
   ],
   "egypt": [
     {
-      "name": "الاخبار",
+      "name": "الأخبار",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135915",
-      "handle": "Arabic_News_Papers",
-      "post_id": 135915,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253204",
+      "handle": "arabJournalism",
+      "post_id": 253204,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الأهرام",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-07",
+      "url": "https://t.me/arabJournalism/253198",
+      "handle": "arabJournalism",
+      "post_id": 253198,
+      "source": "arabJournalism"
     },
     {
       "name": "الأهرام المسائي",
@@ -50,10 +63,10 @@
       "region": "egypt",
       "edition": "evening",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135909",
-      "handle": "Arabic_News_Papers",
-      "post_id": 135909,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253196",
+      "handle": "arabJournalism",
+      "post_id": 253196,
+      "source": "arabJournalism"
     },
     {
       "name": "الأهرام+",
@@ -89,10 +102,10 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135914",
-      "handle": "Arabic_News_Papers",
-      "post_id": 135914,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253201",
+      "handle": "arabJournalism",
+      "post_id": 253201,
+      "source": "arabJournalism"
     },
     {
       "name": "الشروق",
@@ -102,10 +115,10 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135923",
-      "handle": "Arabic_News_Papers",
-      "post_id": 135923,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253203",
+      "handle": "arabJournalism",
+      "post_id": 253203,
+      "source": "arabJournalism"
     },
     {
       "name": "القاهرة",
@@ -128,10 +141,10 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135910",
-      "handle": "Arabic_News_Papers",
-      "post_id": 135910,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253202",
+      "handle": "arabJournalism",
+      "post_id": 253202,
+      "source": "arabJournalism"
     },
     {
       "name": "المصري اليوم",
@@ -141,10 +154,10 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135911",
-      "handle": "Arabic_News_Papers",
-      "post_id": 135911,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253205",
+      "handle": "arabJournalism",
+      "post_id": 253205,
+      "source": "arabJournalism"
     },
     {
       "name": "الوفد",
@@ -154,10 +167,10 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135913",
-      "handle": "Arabic_News_Papers",
-      "post_id": 135913,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253199",
+      "handle": "arabJournalism",
+      "post_id": 253199,
+      "source": "arabJournalism"
     },
     {
       "name": "مانشيتات الصحف",
@@ -1051,7 +1064,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 11
+      "count": 12
     },
     {
       "code": "SA",
@@ -1137,6 +1150,11 @@
   ],
   "dropped": [
     {
+      "name": "🇪🇬",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
       "name": "🇦🇪",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -1183,11 +1201,6 @@
     },
     {
       "name": "🇮🇶",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇪🇬",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
