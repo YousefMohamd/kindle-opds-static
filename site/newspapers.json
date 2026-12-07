@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-07",
-  "generated_at": "2026-12-07T11:03:59.256570+00:00",
+  "generated_at": "2026-12-07T11:14:02.827298+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 58,
+      "entries": 61,
       "detail": ""
     },
     {
@@ -812,6 +812,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الدستور",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-07",
+      "url": "https://t.me/Arabic_News_Papers/135920",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135920,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
@@ -825,6 +838,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الزمان",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-07",
+      "url": "https://t.me/Arabic_News_Papers/135921",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135921,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "النهار",
       "country": "LB",
       "country_name": "لبنان",
@@ -835,6 +861,19 @@
       "url": "https://t.me/Arabic_News_Papers/135859",
       "handle": "Arabic_News_Papers",
       "post_id": 135859,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "جريدة الصباح",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-07",
+      "url": "https://t.me/Arabic_News_Papers/135922",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135922,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -1054,6 +1093,12 @@
       "name": "الأردن",
       "flag": "🇯🇴",
       "count": 1
+    },
+    {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
+      "count": 3
     },
     {
       "code": "XX",
