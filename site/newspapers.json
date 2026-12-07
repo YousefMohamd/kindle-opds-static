@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-07",
-  "generated_at": "2026-12-07T11:14:02.827298+00:00",
+  "generated_at": "2026-12-07T11:23:50.022426+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 61,
+      "entries": 62,
       "detail": ""
     },
     {
@@ -92,6 +92,19 @@
       "url": "https://t.me/Arabic_News_Papers/135914",
       "handle": "Arabic_News_Papers",
       "post_id": 135914,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الشروق",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-07",
+      "url": "https://t.me/Arabic_News_Papers/135923",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135923,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -819,9 +832,9 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135920",
+      "url": "https://t.me/Arabic_News_Papers/135925",
       "handle": "Arabic_News_Papers",
-      "post_id": 135920,
+      "post_id": 135925,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -845,9 +858,9 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135921",
+      "url": "https://t.me/Arabic_News_Papers/135926",
       "handle": "Arabic_News_Papers",
-      "post_id": 135921,
+      "post_id": 135926,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -871,9 +884,9 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-07",
-      "url": "https://t.me/Arabic_News_Papers/135922",
+      "url": "https://t.me/Arabic_News_Papers/135927",
       "handle": "Arabic_News_Papers",
-      "post_id": 135922,
+      "post_id": 135927,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -1038,7 +1051,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 10
+      "count": 11
     },
     {
       "code": "SA",
