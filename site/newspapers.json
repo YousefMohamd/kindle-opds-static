@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-07",
-  "generated_at": "2026-12-07T07:43:49.528128+00:00",
+  "generated_at": "2026-12-07T07:53:50.218497+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 57,
+      "entries": 58,
       "detail": ""
     },
     {
@@ -53,6 +53,19 @@
       "url": "https://t.me/Arabic_News_Papers/135909",
       "handle": "Arabic_News_Papers",
       "post_id": 135909,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الأهرام+",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-07",
+      "url": "https://t.me/Arabic_News_Papers/135918",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135918,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -986,7 +999,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 9
+      "count": 10
     },
     {
       "code": "SA",
