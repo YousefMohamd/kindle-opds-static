@@ -113,7 +113,7 @@ export async function onRequest(context) {
   try {
     const res = await db
       .prepare(
-        "SELECT folder_id, title, added_by, added_at, status, submitter_tg_id, visibility, unavailable_since"
+        "SELECT folder_id, title, added_by, added_at, status, submitter_tg_id, visibility, unavailable_since, collection"
         + " FROM drive_libraries ORDER BY title",
       )
       .bind().all();
@@ -176,6 +176,12 @@ export async function onRequest(context) {
       count,
       samples,
       mine,
+      // Project-library marker (item 4 T1, 2026-12-08): the D1
+      // `collection` value — "project" for libraries that belong to
+      // the project, not to a user. Null otherwise. The bot's
+      // /mylibraries partition excludes "project" rows; the site
+      // groups them with the project libraries.
+      collection: (r.collection || null),
       // Only meaningful for an unavailable library (its own
       // submitter): when the failure was first confirmed — the
       // bot and the "my libraries" page count the 2 days to hiding

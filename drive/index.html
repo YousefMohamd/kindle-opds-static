@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Drive library — RliBook</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1a1a2e; background: #fafafa; }
+  h1 { font-size: 1.4rem; }
+  p { margin: 0.6rem 0; }
+  button, label.file-btn { display: inline-block; padding: 0.6rem 1.1rem; margin: 0.4rem 0.4rem 0.4rem 0; border: 1px solid #1a1a2e; border-radius: 8px; background: #1a1a2e; color: #fff; cursor: pointer; font-size: 1rem; }
+  button.secondary { background: #fff; color: #1a1a2e; }
+  input[type="file"] { display: none; }
+  ul { padding-left: 1.2rem; }
+  li { margin: 0.4rem 0; }
+  li span { color: #555; font-size: 0.9rem; }
+  .note { color: #555; font-size: 0.9rem; }
+  .status { margin-top: 0.6rem; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>My Drive library</h1>
+<p>Your books, in your own Google Drive. Sign in with Google, link your Drive, and RliBook creates a <strong>RliBook</strong> folder for you — every book you send lands there, and the folder is your library.</p>
+
+<section id="drive-signin">
+  <h2>1 — Sign in with Google</h2>
+  <div id="drive-google-btn"></div>
+  <p class="note">Google only tells this page your name and email. Nothing is stored from the sign-in itself.</p>
+  <p><button id="drive-link-btn" type="button">Link my Drive</button></p>
+  <p class="note">Linking asks Google for Drive access to files this app creates only (drive.file) — never your whole Drive.</p>
+</section>
+
+<section id="drive-link" hidden>
+  <h2>2 — Link your Drive</h2>
+  <p>Signed in as <strong id="drive-user-name"></strong>.</p>
+  <p><button id="drive-link-btn2" type="button">Link my Drive</button></p>
+  <p class="note">Google will ask you to allow RliBook to create files in your Drive. After you allow it, your RliBook folder is created automatically.</p>
+</section>
+
+<section id="drive-library" hidden>
+  <h2>Your RliBook folder — <span id="drive-count">0 books</span></h2>
+  <ul id="drive-books"></ul>
+  <h2>Send a book / Add books</h2>
+  <p>
+    <label class="file-btn" for="drive-file-input">Choose a book file</label>
+    <input id="drive-file-input" type="file" accept=".epub,.pdf,.mobi,.azw3,.txt,.doc,.docx,.cbz,.cbr">
+  </p>
+  <p class="note">EPUB, PDF, MOBI, AZW3, TXT, DOC, DOCX, CBZ, CBR — up to 20 MB per book.</p>
+  <p class="status" id="drive-upload-status"></p>
+  <p><button id="drive-signout-btn" class="secondary" type="button">Sign out</button></p>
+</section>
+
+<section id="drive-error" hidden>
+  <h2>Something went wrong</h2>
+  <p id="drive-error-text"></p>
+  <p><a href="/drive/">Try again</a></p>
+</section>
+
+<script src="/drive/config.js"></script>
+<script src="/drive/drive.js"></script>
+<script>
+  // The link button exists in two states; both go to the same OAuth start.
+  document.addEventListener("DOMContentLoaded", function () {
+    var b2 = document.getElementById("drive-link-btn2");
+    if (b2) b2.addEventListener("click", function () { window.location.href = "/api/google-auth?step=start"; });
+  });
+</script>
+</body>
+</html>

@@ -49,13 +49,14 @@ db.exec(`
     status TEXT NOT NULL DEFAULT 'active',
     submitter_tg_id INTEGER,
     visibility TEXT NOT NULL DEFAULT 'public',
-    requested_at TEXT, reviewed_at TEXT, unavailable_since TEXT);
-  INSERT INTO drive_libraries(folder_id, title, submitter_tg_id, visibility, unavailable_since) VALUES
-    ('${F_PUB}', 'Oriental Music', NULL, 'public', NULL),
-    ('${F_PRIV}', 'مكتبة خاصة', 111, 'private', NULL),
-    ('${F_PEND}', 'مكتبة بانتظار', 111, 'pending_public', NULL),
-    ('${F_REM}', 'مكتبة محذوفة', 111, 'removed', NULL),
-    ('${F_UNAV}', 'مكتبة غير متاحة', 111, 'unavailable', '2026-11-30T04:05:00Z');
+    requested_at TEXT, reviewed_at TEXT, unavailable_since TEXT,
+    collection TEXT);
+  INSERT INTO drive_libraries(folder_id, title, submitter_tg_id, visibility, unavailable_since, collection) VALUES
+    ('${F_PUB}', 'Oriental Music', NULL, 'public', NULL, 'project'),
+    ('${F_PRIV}', 'مكتبة خاصة', 111, 'private', NULL, NULL),
+    ('${F_PEND}', 'مكتبة بانتظار', 111, 'pending_public', NULL, NULL),
+    ('${F_REM}', 'مكتبة محذوفة', 111, 'removed', NULL, NULL),
+    ('${F_UNAV}', 'مكتبة غير متاحة', 111, 'unavailable', '2026-11-30T04:05:00Z', NULL);
   INSERT INTO books(id,title,author,source,kind,ext,size,date,url,filename) VALUES
     (1, 'نزهة الزمان', '', 'drive:${F_PUB}', 'drive', 'PDF', '', '2025-07-03', 'https://drive.google.com/file/d/F1/view', 'a.pdf'),
     (2, 'كتاب خاص', '', 'drive:${F_PRIV}', 'drive', 'EPUB', '', '2025-07-03', 'https://drive.google.com/file/d/F2/view', 'b.epub'),
@@ -110,6 +111,7 @@ const ids = (body) => (body.libraries || []).map((l) => l.folder_id);
   const pub = body.libraries[0];
   check("1d count + samples", pub.count === 1 && pub.samples.includes("نزهة الزمان"), JSON.stringify(pub));
   check("1e mine:false for anonymous", pub.mine === false);
+  check("1f collection:'project' on the project library", pub.collection === "project", JSON.stringify(pub));
 }
 // 2. Submitter sees their private + pending (mine:true) AND their
 //    unavailable library (mine:true, with unavailable_since) — the
@@ -119,6 +121,7 @@ const ids = (body) => (body.libraries || []).map((l) => l.folder_id);
   check("2a submitter sees all four", ids(body).length === 4, JSON.stringify(ids(body)));
   const priv = body.libraries.find((l) => l.folder_id === F_PRIV);
   check("2b private row mine:true", priv && priv.mine === true && priv.visibility === "private");
+  check("2b2 private row collection:null (not a project library)", priv && priv.collection === null, JSON.stringify(priv));
   check("2c pending row present for submitter", body.libraries.some((l) => l.folder_id === F_PEND));
   const unav = body.libraries.find((l) => l.folder_id === F_UNAV);
   check("2d unavailable row mine:true with unavailable_since",

@@ -119,6 +119,12 @@ function makeD1({ throwOn = false } = {}) {
           calls.push({ sql, args });
           if (throwOn) throw new Error("d1 down");
           if (sql.includes("FROM drive_libraries")) {
+            // Item 4 T1/D7: the OPDS-root query lists public +
+            // active Drive libraries (no bind args) — answer it
+            // with the public row, not the submitter-keyed one.
+            if (sql.includes("visibility = 'public'")) {
+              return { results: [{ folder_id: "1EFegWouzH4CXHzX2N-NfD18mJbtDLQAP", title: "Oriental Music", added_at: "2026-11-26T00:00:00Z" }] };
+            }
             return args[0] === 7283934644
               ? { results: [{ folder_id: DRIVE_FOLDER, title: "مكتبة خاصة" }] }
               : { results: [] };
@@ -134,7 +140,11 @@ function makeD1({ throwOn = false } = {}) {
           }
           return { results: [] };
         },
-        first: async () => null,
+        first: async () => {
+          // Item 4 T1/D7: the per-library book count for the OPDS root.
+          if (sql.includes("COUNT(*)")) return { n: 397 };
+          return null;
+        },
       }),
     }),
   };
@@ -394,6 +404,35 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
     && driveLinks.filter((l) => l.href.includes("drive.google.com/uc?id=" + DRIVE_FILE)).length === 1
     && driveLink && !driveLink.href.includes("dpi=") && driveLink.title === null,
     `links=${driveLinks.length}`);
+}
+
+// 6. Item 4 T1/D7 — the OPDS root lists each public Drive library
+// by name (its own acquisition feed), not the generic bucket.
+// D1 down / unbound -> the bucket stays (fail-soft).
+{
+  const d1 = makeD1();
+  const root = await call(envD1(d1), [VALID_FP]);
+  check("6 root with D1: Oriental Music listed by name",
+    root.status === 200 && root.body.includes("Oriental Music"), `status=${root.status}`);
+  check("6 root with D1: per-library feed link",
+    root.body.includes("/drive/1EFegWouzH4CXHzX2N-NfD18mJbtDLQAP/index.xml"));
+  check("6 root with D1: book count on the entry",
+    root.body.includes("397 books"));
+  check("6 root with D1: generic bucket gone",
+    !root.body.includes("مكتبات Drive</title>"));
+  check("6 root with D1: other libraries still listed",
+    root.body.includes("khazendar") && root.body.includes("DOAB"));
+}
+{
+  const root = await call({ RLIBOOK_KV: kvValid }, [VALID_FP]);
+  check("6 no D1: generic bucket stays (fallback)",
+    root.status === 200 && root.body.includes("مكتبات Drive</title>"));
+}
+{
+  const d1 = makeD1({ throwOn: true });
+  const root = await call(envD1(d1), [VALID_FP]);
+  check("6 D1 down: generic bucket stays (fail-soft, no crash)",
+    root.status === 200 && root.body.includes("مكتبات Drive</title>"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

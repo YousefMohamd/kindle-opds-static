@@ -129,7 +129,10 @@ const FP_RE = /^[A-Za-z0-9_-]{22}$/;
 // The seven libraries, Arabic-first — same titles, ids, hrefs, counts and
 // updated dates as the combined catalog (index.xml). Counts are from the
 // 2026-11-03/05 snapshot; refresh them when the catalog snapshot is rebuilt.
-// The Drive entry is the public-libraries navigation feed built by
+// The Drive entry is the FALLBACK: when D1 is reachable the root lists
+// each public Drive library by name instead (getPublicDriveLibraries,
+// item 4 T1/D7) — the bucket only shows when D1 is down or unbound.
+// Its href is the public-libraries navigation feed built by
 // telegram/tbi/drive_opds.py (public libraries only).
 const LIBRARIES = [
   { title: "خازندار المكتبة العربية", id: "urn:static:libraries:khazendar", href: "/khazendar/index.xml", content: "6392 book", updated: "2026-11-04T00:00:00Z" },
@@ -413,7 +416,54 @@ async function privateEntry(book, tgId, now, env, fp, origin) {
   );
 }
 
-function rootFeed(fp, verified, privCount, now) {
+// Public Drive libraries for the OPDS root (item 4 T1/D7, 2026-12-08):
+// one entry per public + active Drive library, each linking to its
+// own acquisition feed (/drive/<folder>/index.xml). Counts come from
+// the books table (same shape as functions/api/drive-libraries.js).
+// Returns null when TG_D1 is unbound or any query fails — the caller
+// falls back to the single static "مكتبات Drive" bucket entry, so
+// the root never breaks. Public only: no fingerprint is needed.
+async function getPublicDriveLibraries(env, now) {
+  const db = env && env.TG_D1;
+  if (!db) return null;
+  try {
+    const libs = await db
+      .prepare(
+        "SELECT folder_id, title, added_at FROM drive_libraries" +
+          " WHERE visibility = 'public' AND status = 'active' ORDER BY title",
+      )
+      .bind()
+      .all();
+    const rows = (libs && libs.results) || [];
+    const out = [];
+    for (const lib of rows) {
+      const folderId = String(lib.folder_id || "");
+      if (!/^[A-Za-z0-9_-]{10,64}$/.test(folderId)) continue;
+      let count = 0;
+      try {
+        const c = await db
+          .prepare("SELECT COUNT(*) AS n FROM books WHERE source = ?")
+          .bind("drive:" + folderId)
+          .first();
+        count = c ? Number(c.n) || 0 : 0;
+      } catch {
+        count = 0;
+      }
+      out.push({
+        title: String(lib.title || folderId),
+        id: "urn:static:libraries:drive:" + folderId,
+        href: "/drive/" + folderId + "/index.xml",
+        content: count + " book" + (count === 1 ? "" : "s"),
+        updated: validIso(lib.added_at) || now,
+      });
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function rootFeed(fp, verified, privCount, now, driveLibs) {
   let out =
     '<?xml version="1.0" encoding="UTF-8"?>' +
     '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">' +
@@ -429,11 +479,25 @@ function rootFeed(fp, verified, privCount, now) {
       "<updated>" + now + "</updated>" +
       "<content type=\"text\">Request a new catalog file from the bot (@RliBook_bot → /kindle). This link was revoked, or it is not a catalog link. / اطلب ملف كتالوج جديد من البوت (@RliBook_bot ← /kindle). الرابط ده اتلغى أو مش رابط كتالوج.</content></entry>";
   }
+  // Item 4 T1/D7: when the live Drive list loaded (driveLibs !==
+  // null), the static "مكتبات Drive" bucket is replaced by one
+  // entry per public Drive library, in the same position (it is
+  // the last static entry). When D1 is unavailable the bucket
+  // stays, so the root never loses its Drive link.
   for (const lib of LIBRARIES) {
+    if (lib.id === "urn:static:libraries:drive" && driveLibs !== null) continue;
     out +=
       "<entry><title>" + esc(lib.title) + "</title><id>" + esc(lib.id) + "</id><updated>" + lib.updated + "</updated>" +
       '<link rel="subsection" href="' + esc(lib.href) + '" type="' + NAV_CT + '"/>' +
       '<content type="text">' + esc(lib.content) + "</content></entry>";
+  }
+  if (driveLibs !== null) {
+    for (const lib of driveLibs) {
+      out +=
+        "<entry><title>" + esc(lib.title) + "</title><id>" + esc(lib.id) + "</id><updated>" + esc(lib.updated) + "</updated>" +
+        '<link rel="subsection" href="' + esc(lib.href) + '" type="' + NAV_CT + '"/>' +
+        '<content type="text">' + esc(lib.content) + "</content></entry>";
+    }
   }
   // The Telegram acquisition feed: all Telegram books, newest first.
   out +=
@@ -743,7 +807,10 @@ export async function onRequest(context) {
     const kvBooks = verified ? await getPrivateBooks(env, tgId) : [];
     const driveBooks = verified ? await getPrivateDriveBooks(env, tgId, "", MAX_PRIVATE_FEED) : [];
     const privCount = verified ? mergePrivateBooks(kvBooks, driveBooks).slice(0, MAX_PRIVATE_FEED).length : 0;
-    return new Response(rootFeed(fp, verified, privCount, now), {
+    // Item 4 T1/D7: the live public Drive libraries, one root
+    // entry each (null -> the static bucket stays).
+    const driveLibs = await getPublicDriveLibraries(env, now);
+    return new Response(rootFeed(fp, verified, privCount, now, driveLibs), {
       status: 200,
       headers: { "content-type": NAV_CT },
     });

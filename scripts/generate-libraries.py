@@ -36,7 +36,10 @@ from the manifest's own totals — no number is hardcoded here.
 import argparse
 import html
 import json
+import os
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -232,6 +235,50 @@ def drive_entry(lib, count):
     )
 
 
+DEFAULT_DRIVE_LIBRARIES_URL = "https://rlibook.tech/api/drive-libraries"
+
+
+def fetch_drive_libraries(url):
+    """Live Drive registry + counts from /api/drive-libraries.
+
+    Returns (libraries, counts) or None on any failure (network,
+    non-200, bad JSON, wrong shape) — the caller keeps the file
+    values and only warns. Anonymous call: public libraries only,
+    each with its D1 book count (same query as the endpoint).
+    """
+    if not url:
+        return None
+    try:
+        req = urllib.request.Request(
+            url, headers={"User-Agent": "RliBook-libraries-page/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 — any fetch failure is a fallback
+        print(f"warning: drive-libraries fetch failed ({exc}) — using registry/counts files",
+              file=sys.stderr)
+        return None
+    if not isinstance(payload, dict) or payload.get("ok") is not True:
+        print("warning: drive-libraries fetch returned a bad payload — using registry/counts files",
+              file=sys.stderr)
+        return None
+    libraries = payload.get("libraries")
+    if not isinstance(libraries, list):
+        print("warning: drive-libraries fetch returned no libraries list — using registry/counts files",
+              file=sys.stderr)
+        return None
+    counts = {}
+    for lib in libraries:
+        if not isinstance(lib, dict):
+            continue
+        fid = lib.get("folder_id")
+        if fid:
+            try:
+                counts[fid] = int(lib.get("count") or 0)
+            except (TypeError, ValueError):
+                counts[fid] = 0
+    return libraries, counts
+
+
 def drive_section(libraries, counts):
     """The Drive section (public libraries only). Empty when none."""
     rows = []
@@ -262,7 +309,17 @@ def main():
     parser.add_argument("--drive-counts", type=Path, default=None,
                         help="JSON {folder_id: book count} for Drive rows "
                              "(e.g. counted from the D1 batch)")
+    parser.add_argument("--drive-libraries-url", default=None,
+                        help="Live Drive registry URL (/api/drive-libraries); "
+                             "used when --drive-counts is not given. "
+                             "Default: $RLIBOOK_DRIVE_LIBRARIES_URL or "
+                             "https://rlibook.tech/api/drive-libraries")
     args = parser.parse_args()
+    if not args.drive_libraries_url:
+        args.drive_libraries_url = (
+            os.environ.get("RLIBOOK_DRIVE_LIBRARIES_URL")
+            or DEFAULT_DRIVE_LIBRARIES_URL
+        )
     manifest_path = args.manifest
     out_path = args.out
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -276,6 +333,20 @@ def main():
     if args.drive_counts and args.drive_counts.exists():
         drive_counts = json.loads(
             args.drive_counts.read_text(encoding="utf-8"))
+    # Item 4 T1/D7 + F6 (2026-12-08): callers that do not pass
+    # --drive-counts (telegram-sync, static-rebuild, api-backfill)
+    # used to render every Drive row with count 0 ("لا كتب مفهرسة
+    # بعد") — the daily sync overwrote the drive workflow's counted
+    # page. Fetch the live registry from /api/drive-libraries
+    # (anonymous: public only, counts from D1) instead: one call
+    # supplies both the counts AND the registry, so D1 — not the
+    # possibly stale drive-libraries.json — is the source of truth.
+    # Any fetch failure keeps the file values and only warns; the
+    # build never fails on it.
+    if not args.drive_counts:
+        fetched = fetch_drive_libraries(args.drive_libraries_url)
+        if fetched is not None:
+            drive_libs, drive_counts = fetched
     channels = sorted(
         (s for s in sources if s.get("kind") == "channel"),
         key=lambda s: s["name"].lower(),
