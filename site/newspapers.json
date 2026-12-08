@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-08",
-  "generated_at": "2026-12-08T05:14:14.724155+00:00",
+  "generated_at": "2026-12-08T05:44:39.788153+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 13,
+      "entries": 19,
       "detail": ""
     },
     {
@@ -45,6 +45,32 @@
   ],
   "other": [
     {
+      "name": "Qatar Gulf Times",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135947",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135947,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "Qatar Qatar Tribune",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135946",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135946,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الأنباء",
       "country": "KW",
       "country_name": "الكويت",
@@ -55,6 +81,19 @@
       "url": "https://t.me/Arabic_News_Papers/135933",
       "handle": "Arabic_News_Papers",
       "post_id": 135933,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الراية",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135948",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135948,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -71,6 +110,32 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الشرق",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135951",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135951,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "العرب",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135950",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135950,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "القبس",
       "country": "KW",
       "country_name": "الكويت",
@@ -81,6 +146,19 @@
       "url": "https://t.me/Arabic_News_Papers/135931",
       "handle": "Arabic_News_Papers",
       "post_id": 135931,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الوطن",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135949",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135949,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -222,6 +300,12 @@
       "count": 1
     },
     {
+      "code": "QA",
+      "name": "قطر",
+      "flag": "🇶🇦",
+      "count": 6
+    },
+    {
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
@@ -347,6 +431,11 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄  صحف قطر  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف لندن  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -383,11 +472,6 @@
     },
     {
       "name": "😄😁😄  صحف الامارات  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف قطر  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
