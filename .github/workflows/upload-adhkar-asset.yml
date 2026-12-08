@@ -1,0 +1,65 @@
+# Upload the Azkar EPUB as an asset of the existing GitHub Release
+# (tag quran-tafsir-v1) — no rebuild of the 51 Quran EPUBs.
+#
+# Triggered MANUALLY ONLY (Actions tab -> "Upload Azkar Asset" ->
+# Run workflow). It never runs on push, pull_request, or a schedule.
+#
+# What it does:
+#   1. Checks out the repo.
+#   2. Uploads files/adhkar-sabah-masa.epub to the quran-tafsir-v1
+#      release (creates the release if it ever goes missing, but it
+#      exists since 2026-11-16 with 52 assets), using the built-in
+#      GITHUB_TOKEN (no user secret needed).
+#   3. Curls the asset URL to confirm HTTP 200.
+#
+# What it does NOT do:
+#   - It does NOT rebuild the 51 combined Quran EPUBs (that is the
+#     Build Quran+Tafsir Release workflow), NOT push, NOT commit,
+#     NOT deploy anything. The only thing it creates is the one
+#     release asset.
+#
+# Why this file lives in the repo (and the 54 MB scanned mushaf does
+# NOT): the Azkar EPUB is 242 KB — a normal repo file. The scanned
+# mushaf (holy-quran-eiqraa.epub, 54 MB) must NOT be committed to
+# git; it is uploaded to the same release by hand (gh CLI or the
+# release web page) — see ~/workspace/tmp-fox/quran-adhkar/README.md.
+
+name: Upload Azkar Asset
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload-adhkar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Upload the Azkar EPUB to the quran-tafsir-v1 release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: quran-tafsir-v1
+          name: "Quran + Tafsir (combined EPUBs) v1"
+          files: |
+            files/adhkar-sabah-masa.epub
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
+
+      - name: Check the asset URL
+        run: |
+          url="https://github.com/YousefMohamd/kindle-opds-static/releases/download/quran-tafsir-v1/adhkar-sabah-masa.epub"
+          echo "Asset URL: $url"
+          ok=0
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -L -o /dev/null -w "%{http_code}" -I "$url" || echo "000")
+            if [ "$code" = "200" ]; then ok=1; break; fi
+            echo "  attempt $i: HTTP $code, retrying in 10s..."
+            sleep 10
+          done
+          if [ "$ok" != "1" ]; then echo "ERROR: $url did not return HTTP 200"; exit 1; fi
+          echo "  -> HTTP 200 OK"

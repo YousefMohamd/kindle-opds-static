@@ -162,6 +162,58 @@ def test_plan_cli_writes_plan_json(monkeypatch, tmp_path):
     assert plan["skipped_indexed"] == [F_B]
 
 
+def test_plan_cli_d1_rows_reindexes_registry_only_folder(monkeypatch, tmp_path):
+    """2026-12-08 (live test I3): a folder in the registry JSON but
+    with no D1 row (removed, then re-added) was skipped forever —
+    the sweep skipped it, so no run ever re-synced the JSON. With
+    --d1-rows, D1 is the authoritative indexed set: the folder goes
+    to to_index, and a folder that IS in D1 stays skipped."""
+    import sys
+    subs = tmp_path / "subs.json"
+    subs.write_text(json.dumps([
+        _sub(F_A, "pending_index"),
+        _sub(F_B, "pending_index"),
+    ]), encoding="utf-8")
+    reg = tmp_path / "drive-libraries.json"
+    reg.write_text(json.dumps({"libraries": [
+        {"folder_id": F_A, "title": "Stale", "visibility": "private"},
+        {"folder_id": F_B, "title": "Indexed", "visibility": "public"}]}),
+        encoding="utf-8")
+    d1rows = tmp_path / "d1rows.json"
+    d1rows.write_text(json.dumps({"results": [
+        {"folder_id": F_B, "title": "Indexed", "visibility": "public"}]}),
+        encoding="utf-8")
+    out = tmp_path / "plan.json"
+    monkeypatch.setattr(sys, "argv", ["drive_sweep.py", "--plan",
+        "--submissions", str(subs), "--registry", str(reg),
+        "--d1-rows", str(d1rows), "--out", str(out)])
+    assert drive_sweep.main() == 0
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert [t["folder_id"] for t in plan["to_index"]] == [F_A]
+    assert plan["skipped_indexed"] == [F_B]
+
+
+def test_plan_cli_without_d1_rows_keeps_registry_skip(monkeypatch, tmp_path):
+    """Fail-soft: without --d1-rows the old registry-only skip is
+    kept, so a D1 read failure never blocks the sweep."""
+    import sys
+    subs = tmp_path / "subs.json"
+    subs.write_text(json.dumps([_sub(F_A, "pending_index")]),
+                    encoding="utf-8")
+    reg = tmp_path / "drive-libraries.json"
+    reg.write_text(json.dumps({"libraries": [
+        {"folder_id": F_A, "title": "Stale", "visibility": "private"}]}),
+        encoding="utf-8")
+    out = tmp_path / "plan.json"
+    monkeypatch.setattr(sys, "argv", ["drive_sweep.py", "--plan",
+        "--submissions", str(subs), "--registry", str(reg),
+        "--out", str(out)])
+    assert drive_sweep.main() == 0
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert plan["to_index"] == []
+    assert plan["skipped_indexed"] == [F_A]
+
+
 class _FakeRun:
     """Stand-in for subprocess.run: fabricates drive_index outputs."""
 

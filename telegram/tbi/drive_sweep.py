@@ -20,6 +20,16 @@ This module is the consumer, run by ``telegram-drive.yml`` on a
      folders in the failed set (``drive:failed:<id>`` keys — a folder
      that is not shared "Anyone with the link" fails verification
      every time; retrying it 12x/day would spam the Drive API).
+     2026-12-08 (live test I3) — the registry JSON is a DERIVED
+     cache, not the truth: a folder can sit in the JSON while its
+     D1 row is gone (removed, then re-added), and the old skip then
+     left it "indexing" forever — the sweep skipped it, so no run
+     ever re-synced the JSON, so it stayed skipped. With
+     ``--d1-rows`` (the workflow fetches D1 the same way the
+     publish-surfaces job does) the INDEXED set is D1 itself: a
+     folder in the JSON but not in D1 is treated as unindexed and
+     goes to ``to_index``. Without --d1-rows the old registry-only
+     behaviour is kept (fail-soft).
   2. ``--run``: ``--plan``, then invoke ``drive_index.py`` per folder
      (``--client http --no-transaction --max-books``) with the next
      free D1 id (``--start-id``, advanced per folder by the books
@@ -562,7 +572,7 @@ def main() -> int:
     ap.add_argument("--manifest", default="",
                     help="write the run manifest JSON here (with --run)")
     ap.add_argument("--d1-rows", default="",
-                    help="D1 SELECT result JSON (with --sync-registry)")
+                    help="D1 SELECT result JSON (with --sync-registry, or with --plan/--run: D1 is then the authoritative indexed set — see module docstring §1)")
     ap.add_argument("--marker", default="",
                     help="monitor marker JSON (with --sync-registry)")
     args = ap.parse_args()
@@ -614,8 +624,39 @@ def main() -> int:
             str(e.get("visibility") or "").strip().lower()
         for e in registry.get("libraries", [])
     }
-    plan = parse_pending(records, registry_folders(registry), failed,
-                         registry_visibility, synced)
+    # 2026-12-08 (live test I3) — D1 is the authoritative indexed
+    # set when --d1-rows is given: a folder in the registry JSON
+    # but with no D1 row is NOT indexed (its row was removed, then
+    # the folder re-added) and must go to to_index instead of being
+    # skipped forever. D1 visibility wins over the JSON's. Without
+    # --d1-rows (or when the file cannot be read) the old
+    # registry-only behaviour is kept — the sweep never blocks on a
+    # D1 read failure.
+    indexed = registry_folders(registry)
+    visibility = registry_visibility
+    if args.d1_rows:
+        try:
+            d1_data = json.loads(Path(args.d1_rows).read_text(encoding="utf-8"))
+            d1_rows = _d1_rows_from_json(d1_data)
+        except Exception as exc:  # noqa: BLE001 — fail-soft by design
+            d1_rows = None
+            print(f"WARNING: ignoring unreadable --d1-rows file: {exc}",
+                  file=sys.stderr)
+        if d1_rows is not None:
+            d1_visibility = {
+                str(r.get("folder_id") or "").lower():
+                    str(r.get("visibility") or "").strip().lower()
+                for r in d1_rows if isinstance(r, dict)
+            }
+            indexed = set(d1_visibility)
+            visibility = {**registry_visibility, **d1_visibility}
+            registry_only = set(registry_visibility) - indexed
+            print(f"D1 authoritative: {len(indexed)} libraries indexed "
+                  f"({len(registry_only)} registry-only entries will "
+                  f"re-index if pending)",
+                  file=sys.stderr)
+    plan = parse_pending(records, indexed, failed,
+                         visibility, synced)
 
     if args.plan and not args.run:
         text = json.dumps(plan, ensure_ascii=False, indent=2)

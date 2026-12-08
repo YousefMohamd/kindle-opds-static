@@ -272,6 +272,17 @@ jobs:
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "$KV?prefix=drive%3Afailed%3A" -o failed.json \
             || echo '{"keys":[]}' > failed.json
+          # D1 registry rows (2026-12-08 live test I3): D1 is the
+          # authoritative indexed set — a folder in the registry
+          # JSON but with no D1 row must re-index, not be skipped
+          # forever. Fail-soft: without the file the sweep falls
+          # back to the registry-only skip (never blocks on a D1
+          # read failure).
+          npm install -g wrangler@4 || echo "::warning::wrangler install failed — D1 rows unavailable"
+          wrangler d1 execute rlibook-tg --remote \
+            --command "SELECT folder_id,title,added_by,added_at,status,submitter_tg_id,visibility FROM drive_libraries" \
+            --json > d1rows.json \
+            || { echo "::warning::D1 registry read failed — falling back to the registry-only skip"; rm -f d1rows.json; }
           # Sync-consumption markers (drive:synced:<id> -> ISO time of
           # the last successful sync). Fail-soft: an empty set just
           # means every sync_requested record is actionable.
@@ -317,9 +328,10 @@ jobs:
         id: plan
         if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'sync') }}
         run: |
+          D1ROWS_ARG=""; [ -f d1rows.json ] && D1ROWS_ARG="--d1-rows d1rows.json"
           python3 telegram/tbi/drive_sweep.py --plan \
             --submissions submissions.json \
-            --registry drive-libraries.json \
+            --registry drive-libraries.json $D1ROWS_ARG \
             --failed failed.json --synced synced.json --out sweep-plan.json
           TO_INDEX=$(python3 -c "import json; print(len(json.load(open('sweep-plan.json'))['to_index']))")
           echo "to_index=$TO_INDEX" >> "$GITHUB_OUTPUT"
@@ -359,9 +371,10 @@ jobs:
           # Index each pending folder (Drive API + batch SQL + books
           # JSON + registry upsert). --max-books 10000 caps the D1
           # write budget a single run can consume.
+          D1ROWS_ARG=""; [ -f d1rows.json ] && D1ROWS_ARG="--d1-rows d1rows.json"
           python3 telegram/tbi/drive_sweep.py --run \
             --submissions submissions.json \
-            --registry drive-libraries.json \
+            --registry drive-libraries.json $D1ROWS_ARG \
             --failed failed.json --synced synced.json \
             --out-dir d1-batches-drive \
             --state-file drive-state.jsonl \
