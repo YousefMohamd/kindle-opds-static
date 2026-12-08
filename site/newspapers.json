@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-08",
-  "generated_at": "2026-12-08T09:14:03.090819+00:00",
+  "generated_at": "2026-12-08T09:24:08.799208+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 39,
+      "entries": 42,
       "detail": ""
     },
     {
@@ -864,6 +864,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الدستور",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135978",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135978,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
@@ -875,6 +888,32 @@
       "handle": "arabJournalism",
       "post_id": 253268,
       "source": "arabJournalism"
+    },
+    {
+      "name": "الزمان",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135976",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135976,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الصباح",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135977",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135977,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الغد",
@@ -1108,6 +1147,12 @@
       "count": 3
     },
     {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
+      "count": 3
+    },
+    {
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
@@ -1215,6 +1260,11 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄  صحف مصر  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف العراق  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -1262,11 +1312,6 @@
     {
       "name": "https://t.me/joinchat/VGPv_tnlgUJlNjdl",
       "reason": "url",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف مصر  😄😁😁",
-      "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
