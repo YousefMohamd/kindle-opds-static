@@ -14,7 +14,7 @@
 // No network, no production D1/KV, no deploy. Exit 0 = all pass.
 
 import { readFileSync } from "node:fs";
-import { onRequest as combinedSearch, loadSearchIndex, indexTextMayContain } from "./search.js";
+import { onRequest as combinedSearch, loadSearchIndex, indexTextMayContain, searchInternetArchive, pickIaFile, iaTitleOk } from "./search.js";
 import { onRequest as khazendarSearch } from "../khazendar/opds/search.js";
 import { onRequest as quransFeed } from "./qurans.js";
 import { onRequest as quransApi } from "../api/qurans.js";
@@ -246,6 +246,123 @@ async function call(fn, method, path, env = {}) {
   check("4 no-hit per-library query: 200 + empty feed",
     noHitLib.status === 200 && noHitLib.body.includes("<opds:totalResults>0</opds:totalResults>"),
     `status=${noHitLib.status}`);
+}
+
+// 5. SOURCE 1 — Internet Archive, Arabic PUBLIC texts only.
+// Fixtures mirror the live API shapes (verified 2026-12-08:
+// advancedsearch + metadata for Alf-Layla-Cairo; a borrow-only
+// item with access-restricted-item "true" + an LCP Encrypted PDF).
+{
+  const IA_META = {
+    "Alf-Layla-Cairo": {
+      metadata: { mediatype: "texts", language: "ara" },
+      files: [
+        { name: "__ia_thumb.jpg", format: "Item Tile" },
+        { name: "الف ليلة وليلة..المجلد الاول.pdf", format: "Image Container PDF" },
+        { name: "الف ليلة وليلة..المجلد الاول_djvu.txt", format: "DjVuTXT" },
+      ],
+    },
+    "junk-tool": {
+      metadata: { mediatype: "texts", language: "ara" },
+      files: [{ name: "unc0ver_release_8.0.2", format: "Unknown" }],
+    },
+    "restricted-one": {
+      metadata: { mediatype: "texts", language: "ara", "access-restricted-item": "true" },
+      files: [
+        { name: "restricted-one.pdf", format: "Text PDF" },
+        { name: "restricted-one.lcpdf", format: "LCP Encrypted PDF" },
+      ],
+    },
+    "epub-book": {
+      metadata: { mediatype: "texts", language: "ara" },
+      files: [
+        { name: "epub-book_epub.epub", format: "EPUB" },
+        { name: "epub-book_text.pdf", format: "Text PDF" },
+      ],
+    },
+  };
+  const IA_DOCS = [
+    { identifier: "Alf-Layla-Cairo", title: "ألف ليلة وليلة", creator: "مجهول" },
+    { identifier: "junk-tool", title: "unc0ver", creator: "" },
+    { identifier: "restricted-one", title: "كتاب مقيد", creator: "مؤلف" },
+    { identifier: "epub-book", title: "كتاب إلكتروني", creator: "كاتب" },
+    { identifier: "no-title", title: "", creator: "" },
+    { identifier: "numeric-title", title: "1", creator: "" },
+  ];
+  let iaSearchUrl = "";
+  let iaFail = false;
+  const iaFetch = async (u, opts) => {
+    const url = new URL(u);
+    if (url.hostname === "archive.org" && url.pathname === "/advancedsearch.php") {
+      iaSearchUrl = u;
+      if (iaFail) return new Response("upstream down", { status: 500 });
+      return new Response(JSON.stringify({ response: { numFound: IA_DOCS.length, docs: IA_DOCS } }),
+        { headers: { "content-type": "application/json" } });
+    }
+    if (url.hostname === "archive.org" && url.pathname.startsWith("/metadata/")) {
+      const id = decodeURIComponent(url.pathname.slice("/metadata/".length));
+      const meta = IA_META[id];
+      if (!meta) return new Response("not found", { status: 404 });
+      return new Response(JSON.stringify(meta), { headers: { "content-type": "application/json" } });
+    }
+    return realFetch(u, opts);
+  };
+  // The static-index mock from the top of the file does not know
+  // archive.org; compose: IA routes first, static indexes second.
+  const savedFetch = globalThis.fetch;
+  globalThis.fetch = async (u, opts) => {
+    const url = new URL(u);
+    if (url.hostname === "archive.org") return iaFetch(u, opts);
+    return savedFetch(u, opts);
+  };
+  try {
+    // 5a. Unit: file picker order + LCP exclusion.
+    check("5 pickIaFile: EPUB beats PDF",
+      pickIaFile(IA_META["epub-book"].files).format === "epub");
+    check("5 pickIaFile: PDF picked when no EPUB",
+      pickIaFile(IA_META["Alf-Layla-Cairo"].files).format === "pdf");
+    check("5 pickIaFile: LCP Encrypted PDF NEVER picked (LCP-only -> null)",
+      pickIaFile([{ name: "restricted-one.lcpdf", format: "LCP Encrypted PDF" }]) === null);
+    check("5 pickIaFile: Text PDF picked over the LCP file beside it",
+      pickIaFile(IA_META["restricted-one"].files).format === "pdf"
+        && pickIaFile(IA_META["restricted-one"].files).name === "restricted-one.pdf");
+    check("5 pickIaFile: no book file -> null",
+      pickIaFile(IA_META["junk-tool"].files) === null);
+    check("5 pickIaFile: non-array -> null", pickIaFile(null) === null);
+    check("5 iaTitleOk: numeric junk title rejected",
+      iaTitleOk("1") === false && iaTitleOk("ألف ليلة وليلة") === true);
+    // 5b. Unit: searchInternetArchive — public gate, both layers.
+    const found = await searchInternetArchive("ألف ليلة", globalThis.fetch);
+    check("5 searchInternetArchive: public book with PDF found",
+      found.length === 2 && found.some((b) => b.t === "ألف ليلة وليلة"
+        && b.i === "https://archive.org/download/Alf-Layla-Cairo/%D8%A7%D9%84%D9%81%20%D9%84%D9%8A%D9%84%D8%A9%20%D9%88%D9%84%D9%8A%D9%84%D8%A9..%D8%A7%D9%84%D9%85%D8%AC%D9%84%D8%AF%20%D8%A7%D9%84%D8%A7%D9%88%D9%84.pdf"
+        && b.m === "application/pdf"),
+      JSON.stringify(found.map((b) => b.t)));
+    check("5 searchInternetArchive: borrow-only + junk + untitled dropped",
+      !found.some((b) => b.t === "كتاب مقيد" || b.t === "unc0ver" || b.t === "1"),
+      JSON.stringify(found.map((b) => b.t)));
+    check("5 searchInternetArchive: query is public-only (language + NOT restricted)",
+      iaSearchUrl.includes("language%3A%28ara%29")
+        && iaSearchUrl.includes("NOT+access-restricted-item%3A%28true%29"),
+      iaSearchUrl.slice(0, 160));
+    // 5c. Combined feed: IA entries appear with urn:ia: + direct href.
+    const r = await call(combinedSearch, "GET", "/opds/search?q=" + encodeURIComponent("ألف ليلة"));
+    check("5 combined search: 200 + IA entry (urn:ia: + archive.org href + category)",
+      r.status === 200 && r.body.includes("urn:ia:https://archive.org/download/Alf-Layla-Cairo/")
+        && r.body.includes("archive.org/download/Alf-Layla-Cairo/")
+        && r.body.includes('term="Internet Archive"'),
+      `status=${r.status}`);
+    // 5d. Fail-open: IA upstream 500 -> search still 200, static
+    // results intact, no IA entries, never a 500.
+    iaFail = true;
+    const r2 = await call(combinedSearch, "GET", "/opds/search?q=" + encodeURIComponent("ألف ليلة"));
+    check("5 fail-open: IA down -> 200, static results only, no IA entries",
+      r2.status === 200 && !r2.body.includes("archive.org/download/"),
+      `status=${r2.status}`);
+    iaFail = false;
+  } finally {
+    globalThis.fetch = savedFetch;
+  }
 }
 
 globalThis.fetch = realFetch;

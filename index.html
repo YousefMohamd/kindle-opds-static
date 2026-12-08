@@ -437,10 +437,10 @@ function parseOpds(xmlText) {
     }
     var cat = e.getElementsByTagNameNS("*", "category")[0] ||
             e.getElementsByTagName("category")[0];
-    // Entry id is urn:drive:<id> / urn:hindawi:<id> / urn:doab:<url>
-    // (see functions/opds/search.js) — the raw id is what the
+    // Entry id is urn:drive:<id> / urn:hindawi:<id> / urn:doab:<url> /
+    // urn:ia:<url> (see functions/opds/search.js) — the raw id is what the
     // delivery endpoints take (lib + id), never the urn itself.
-    var rawId = text("id").replace(/^urn:(drive|hindawi|doab):/, "");
+    var rawId = text("id").replace(/^urn:(drive|hindawi|doab|ia):/, "");
     var libLabel = cat ? (cat.getAttribute("term") || "") : "";
     out.push({ title: text("title"), author: text("author"),
                library: libLabel, slug: opdsSlug(libLabel),
@@ -455,7 +455,8 @@ function parseOpds(xmlText) {
 // and the book gets no download/email pick (never a guessed slug).
 function opdsSlug(label) {
   var map = { "خازندار": "khazendar", "مكتبة صحوه": "sahwa",
-    "المكتبة الإلكترونية": "electronic", "هنداوي": "hindawi", "DOAB": "doab" };
+    "المكتبة الإلكترونية": "electronic", "هنداوي": "hindawi", "DOAB": "doab",
+    "Internet Archive": "ia" };
   return map[label] || "";
 }
 

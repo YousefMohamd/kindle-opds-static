@@ -98,6 +98,117 @@ export async function loadSearchIndex(origin, slug, needle) {
   return { books };
 }
 
+// ---- Live backends (fail-OPEN) ----
+// Static indexes are our own files: a failure is a 500. Live
+// sources are best-effort: an upstream error / timeout / malformed
+// reply skips that source and the search still answers with the
+// rest. A dead external API must never take the whole search down.
+// Every live backend is exported for tests.
+//
+// SOURCE 1 — Internet Archive, Arabic PUBLIC texts only.
+// The public gate has TWO layers, because a borrow-only item must
+// never be offered as downloadable:
+//   (1) the advancedsearch query itself excludes restricted items
+//       (NOT access-restricted-item:(true));
+//   (2) each hit's metadata is re-checked (access-restricted-item
+//       must be absent/false) before its file is picked.
+// The file picker takes EPUB, then PDF (Text or Image Container),
+// then DjVuTXT — and NEVER an LCP Encrypted PDF (borrow-only
+// items carry one; see pickIaFile). Items with no downloadable
+// file are dropped, which is also the junk filter: a mis-filed
+// tool binary has no book file.
+// Contact UA: IA asks heavy users to identify themselves.
+export const IA_UA = "RliBook/1.0 (https://rlibook.tech; contact: send@rlibook.tech)";
+export const IA_SEARCH_URL = "https://archive.org/advancedsearch.php";
+export const IA_METADATA_URL = "https://archive.org/metadata/";
+export const IA_DOWNLOAD_URL = "https://archive.org/download/";
+
+/** Pick the downloadable file for one IA item. Order: EPUB, then
+ *  PDF (Text or Image Container), then DjVuTXT. NEVER an LCP
+ *  Encrypted PDF (format "LCP Encrypted PDF") — it is not
+ *  downloadable. Returns { name, format, mime } or null. */
+export function pickIaFile(files) {
+  if (!Array.isArray(files)) return null;
+  const named = (f) => f && typeof f.name === "string" && f.name.length > 0;
+  const epub = files.find((f) => named(f) && /\.epub$/i.test(f.name) && f.format === "EPUB");
+  if (epub) return { name: epub.name, format: "epub", mime: "application/epub+zip" };
+  const pdf = files.find((f) => named(f) && /\.pdf$/i.test(f.name)
+    && (f.format === "Text PDF" || f.format === "Image Container PDF"));
+  if (pdf) return { name: pdf.name, format: "pdf", mime: "application/pdf" };
+  const txt = files.find((f) => named(f) && /_djvu\.txt$/i.test(f.name) && f.format === "DjVuTXT");
+  if (txt) return { name: txt.name, format: "txt", mime: "text/plain" };
+  return null;
+}
+
+/** A title worth offering: exists, >= 2 chars, carries at least
+ *  one Arabic or Latin letter (drops numeric junk like "1"). */
+export function iaTitleOk(title) {
+  const t = String(title || "").trim();
+  return t.length >= 2 && /[A-Za-z\u0600-\u06FF]/.test(t);
+}
+
+/** Search Internet Archive for PUBLIC Arabic texts matching the
+ *  needle. Two hops: advancedsearch (public-only query) then one
+ *  metadata fetch per hit (second public check + file pick).
+ *  Fail-open: any error returns []. Returns [{ t, a, i, m }] in
+ *  the static-index shape (i = the direct download URL). */
+export async function searchInternetArchive(needle, fetchImpl = fetch, maxResults = 10) {
+  const clean = String(needle || "").replace(/["()*?:]/g, " ").replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const q = `language:(ara) AND mediatype:(texts) AND NOT access-restricted-item:(true) AND (title:("${clean}") OR creator:("${clean}"))`;
+  const url = new URL(IA_SEARCH_URL);
+  url.searchParams.set("q", q);
+  url.searchParams.append("fl[]", "identifier");
+  url.searchParams.append("fl[]", "title");
+  url.searchParams.append("fl[]", "creator");
+  url.searchParams.set("rows", String(maxResults));
+  url.searchParams.set("output", "json");
+  let res;
+  try {
+    res = await fetchImpl(url.toString(), {
+      headers: { "user-agent": IA_UA, accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch { return []; }
+  if (!res || !res.ok) return [];
+  let data;
+  try { data = await res.json(); } catch { return []; }
+  const docs = (data && data.response && data.response.docs) || [];
+  // One metadata fetch per hit, in parallel; each is independent,
+  // so one failure drops one book, never the rest.
+  const settled = await Promise.allSettled(docs.slice(0, maxResults).map(async (d) => {
+    const id = d && typeof d.identifier === "string" ? d.identifier : "";
+    if (!id || !iaTitleOk(d.title)) return null;
+    let meta;
+    try {
+      const mres = await fetchImpl(IA_METADATA_URL + encodeURIComponent(id), {
+        headers: { "user-agent": IA_UA, accept: "application/json" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!mres || !mres.ok) return null;
+      meta = await mres.json();
+    } catch { return null; }
+    const m = (meta && meta.metadata) || {};
+    // Second public check at the item level (the query already
+    // excludes restricted items; a stale index entry is caught here).
+    if (m["access-restricted-item"] === true || m["access-restricted-item"] === "true") return null;
+    const file = pickIaFile(meta.files);
+    if (!file) return null;
+    const creator = Array.isArray(d.creator) ? d.creator[0] : d.creator;
+    return {
+      t: String(d.title).trim(),
+      a: creator ? String(creator).trim() : "",
+      i: IA_DOWNLOAD_URL + encodeURIComponent(id) + "/" + encodeURIComponent(file.name),
+      m: file.mime,
+    };
+  }));
+  const out = [];
+  for (const s of settled) {
+    if (s.status === "fulfilled" && s.value) out.push(s.value);
+  }
+  return out;
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   if (context.request.method !== "GET") {
@@ -120,10 +231,23 @@ export async function onRequest(context) {
     // Same kind="drive" branch below builds the uc download link
     // from the Drive file id (b.i).
     {slug: "drive", label: "مكتبات Drive", kind: "drive"},
+    // Live backends (fail-open — a dead upstream skips, never 500s).
+    // SOURCE 1: Internet Archive, Arabic public texts only.
+    {slug: "ia", label: "Internet Archive", kind: "ia", live: true},
   ];
   const needle = q.toLowerCase();
   const hits = [];
   for (const lib of LIBS) {
+    if (lib.live) {
+      // Live backend: fail-open by design (see searchInternetArchive).
+      const live = lib.slug === "ia" ? await searchInternetArchive(q, fetch) : [];
+      for (const b of live) {
+        hits.push({lib, b});
+        if (hits.length >= 100) break;
+      }
+      if (hits.length >= 100) break;
+      continue;
+    }
     // A missing or malformed index is a 500 naming the failed index —
     // never an uncaught throw (a bare 500 from the runtime) and never
     // partial results presented as complete. A library the pre-filter
@@ -154,6 +278,10 @@ export async function onRequest(context) {
     } else if (lib.kind === "hindawi") {
       id = "urn:hindawi:" + b.i;
       href = "https://www.hindawi.org/books/" + b.i + ".epub";
+    } else if (lib.kind === "ia") {
+      // IA: the id IS the direct download URL (same shape as DOAB).
+      id = "urn:ia:" + b.i;
+      href = b.i;
     } else {
       id = "urn:doab:" + b.i;
       href = b.i;

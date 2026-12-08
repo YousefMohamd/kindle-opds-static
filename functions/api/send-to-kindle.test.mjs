@@ -224,6 +224,8 @@ check("resolveAcquisitionUrl bad drive id", resolveAcquisitionUrl("khazendar", "
 // id resolves through the same kind="drive" branch as the static libs.
 check("resolveAcquisitionUrl lib=drive", resolveAcquisitionUrl("drive", "1I7rOn96NuAgIUQBdCjmGcZnM3BCwH6uX")
   === "https://drive.google.com/uc?id=1I7rOn96NuAgIUQBdCjmGcZnM3BCwH6uX&export=download");
+check("resolveAcquisitionUrl ia (SOURCE 1): id IS the archive.org URL", resolveAcquisitionUrl("ia", "https://archive.org/download/Alf-Layla-Cairo/x.pdf")
+  === "https://archive.org/download/Alf-Layla-Cairo/x.pdf");
 check("resolveAcquisitionUrl lib=drive bad id", resolveAcquisitionUrl("drive", "a b") === null);
 check("safeFilename lib=drive stamps drive", safeFilename("نزهة الزمان", "drive", "1I7rOn96NuAgIUQBdCjmGcZnM3BCwH6uX", "pdf") === "نزهة_الزمان_RliBook_drive.pdf");
 check("resolveAcquisitionUrl bad hindawi id", resolveAcquisitionUrl("hindawi", "abc") === null);

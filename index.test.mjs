@@ -93,9 +93,10 @@ check("5d runSearch populates lastBooks and shows the bar when a non-flagged boo
   && runSearch.includes("bookActionUrls(opds[oi], false)")
   && runSearch.includes("actionBar.hidden = !lastBooks.some(function (b) { return !b.flagged; });"));
 check("5e parseOpds captures entry id + library slug for delivery URLs",
-  html.includes('rawId = text("id").replace(/^urn:(drive|hindawi|doab):/, "")')
+  html.includes('rawId = text("id").replace(/^urn:(drive|hindawi|doab|ia):/, "")')
   && html.includes("function opdsSlug(label)")
-  && html.includes('"خازندار": "khazendar"'));
+  && html.includes('"خازندار": "khazendar"')
+  && html.includes('"Internet Archive": "ia"'));
 check("5f download/email pick URLs use the existing paths (/kindle/get, /api/send-to-kindle)",
   html.includes('u.get = "/kindle/get?" + q;')
   && html.includes('u.send = "/api/send-to-kindle?" + q'));
@@ -191,9 +192,9 @@ check("10b admin link is revealed only by the owner probe (no password/hash in c
 check("10c how-to card exists with the four KOReader step images",
   html.includes('id="howto"')
   && html.includes("كيف تستخدم RliBook؟")
-  && html.includes('src="/images/koreader/step-1.png"')
-  && html.includes('src="/images/koreader/step-2.png"')
-  && html.includes('src="/images/koreader/step-3.png"')
+  && html.includes('src="/images/koreader/step-1.jpg"')
+  && html.includes('src="/images/koreader/step-2.jpg"')
+  && html.includes('src="/images/koreader/step-3.jpg"')
   && html.includes('src="/images/koreader/step-4.png"'));
 check("10d how-to card is linked from the sections card",
   html.includes('href="#howto"'));

@@ -164,6 +164,13 @@ const LIBS = {
   // no new fetch path is needed — the file comes straight from
   // Drive, with the same magic-bytes + HTML-rejection guards.
   drive: { kind: "drive", label: "مكتبة Drive" },
+  // Live OPDS sources (2026-12-08): the id IS the direct file URL
+  // (same shape as DOAB) — the fallback branch of
+  // resolveAcquisitionUrl already returns it as-is, so these
+  // entries unlock email/download for them with no new fetch path.
+  // The public-only gate lives in the search backend
+  // (functions/opds/search.js), not here.
+  ia: { kind: "ia", label: "Internet Archive" },
 };
 
 const FORMAT_MIME = {
