@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-08",
-  "generated_at": "2026-12-08T10:14:10.247847+00:00",
+  "generated_at": "2026-12-08T10:24:04.981941+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 42,
+      "entries": 51,
       "detail": ""
     },
     {
@@ -69,6 +69,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الأهرام+",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135988",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135988,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الجمهورية",
       "country": "EG",
       "country_name": "مصر",
@@ -80,6 +93,19 @@
       "handle": "arabJournalism",
       "post_id": 253295,
       "source": "arabJournalism"
+    },
+    {
+      "name": "الشروق",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135980",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135980,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "القاهرة",
@@ -108,6 +134,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "المصرى اليوم",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135984",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135984,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "المصري اليوم",
       "country": "EG",
       "country_name": "مصر",
@@ -132,6 +171,19 @@
       "handle": "arabJournalism",
       "post_id": 253299,
       "source": "arabJournalism"
+    },
+    {
+      "name": "علم النفس السياسي",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135983",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135983,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
   ],
   "other": [
@@ -1090,7 +1142,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 8
+      "count": 12
     },
     {
       "code": "SA",
