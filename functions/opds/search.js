@@ -209,6 +209,90 @@ export async function searchInternetArchive(needle, fetchImpl = fetch, maxResult
   return out;
 }
 
+// SOURCE 2 — Open Library (search layer over the IA files).
+// OL is metadata, not a file host: the downloadable file for a
+// hit is the public IA scan behind it. The public gate has TWO
+// layers, because a borrow-only item must never be offered as
+// downloadable:
+//   (1) only docs with public_scan_b=true AND ebook_access="public"
+//       AND an IA identifier are kept (borrow-only / printdisabled
+//       items are dropped before any metadata fetch);
+//   (2) each kept hit's IA metadata is re-checked (the same
+//       access-restricted check + file pick as SOURCE 1) before
+//       its file is picked.
+// OL search by Arabic script is weak (verified 2026-12-08: "أدب
+// عربي" returns a handful of hits); transliterated queries work
+// better — the needle is passed as-is, no rewriting. Rate limit:
+// 1 req/s anonymous (3/s with an identified UA + contact); one
+// search call per RliBook search, no bulk indexing from the live
+// API (the monthly dumps are the bulk path, not this endpoint).
+export const OL_UA = "RliBook/1.0 (https://rlibook.tech; contact: send@rlibook.tech)";
+export const OL_SEARCH_URL = "https://openlibrary.org/search.json";
+
+/** Search Open Library for PUBLIC downloadable books matching the
+ *  needle. Two hops: search.json (public-only filter) then one IA
+ *  metadata fetch per hit (second public check + file pick, same
+ *  as SOURCE 1). Fail-open: any error returns []. Returns
+ *  [{ t, a, i, m }] in the static-index shape (i = the direct
+ *  download URL). */
+export async function searchOpenLibrary(needle, fetchImpl = fetch, maxResults = 10) {
+  const clean = String(needle || "").trim();
+  if (!clean) return [];
+  const url = new URL(OL_SEARCH_URL);
+  url.searchParams.set("q", clean);
+  url.searchParams.set("fields", "title,author_name,ia,public_scan_b,ebook_access");
+  url.searchParams.set("limit", String(maxResults));
+  let res;
+  try {
+    res = await fetchImpl(url.toString(), {
+      headers: { "user-agent": OL_UA, accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch { return []; }
+  if (!res || !res.ok) return [];
+  let data;
+  try { data = await res.json(); } catch { return []; }
+  const docs = (data && data.docs) || [];
+  // One metadata fetch per kept hit, in parallel; each is
+  // independent, so one failure drops one book, never the rest.
+  const settled = await Promise.allSettled(docs.slice(0, maxResults).map(async (d) => {
+    const iaRaw = d && d.ia;
+    const ia = typeof iaRaw === "string" ? iaRaw : (Array.isArray(iaRaw) ? iaRaw[0] : "");
+    if (!ia) return null;
+    // First public gate: only public scans, public access.
+    if (d.public_scan_b !== true) return null;
+    if (d.ebook_access !== "public") return null;
+    const title = d && typeof d.title === "string" ? d.title : "";
+    if (!iaTitleOk(title)) return null;
+    let meta;
+    try {
+      const mres = await fetchImpl(IA_METADATA_URL + encodeURIComponent(ia), {
+        headers: { "user-agent": OL_UA, accept: "application/json" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!mres || !mres.ok) return null;
+      meta = await mres.json();
+    } catch { return null; }
+    const m = (meta && meta.metadata) || {};
+    // Second public check at the item level (same as SOURCE 1).
+    if (m["access-restricted-item"] === true || m["access-restricted-item"] === "true") return null;
+    const file = pickIaFile(meta.files);
+    if (!file) return null;
+    const author = Array.isArray(d.author_name) ? d.author_name[0] : d.author_name;
+    return {
+      t: String(title).trim(),
+      a: author ? String(author).trim() : "",
+      i: IA_DOWNLOAD_URL + encodeURIComponent(ia) + "/" + encodeURIComponent(file.name),
+      m: file.mime,
+    };
+  }));
+  const out = [];
+  for (const s of settled) {
+    if (s.status === "fulfilled" && s.value) out.push(s.value);
+  }
+  return out;
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   if (context.request.method !== "GET") {
@@ -234,13 +318,16 @@ export async function onRequest(context) {
     // Live backends (fail-open — a dead upstream skips, never 500s).
     // SOURCE 1: Internet Archive, Arabic public texts only.
     {slug: "ia", label: "Internet Archive", kind: "ia", live: true},
+    // SOURCE 2: Open Library — search layer over the IA files.
+    {slug: "ol", label: "Open Library", kind: "ol", live: true},
   ];
   const needle = q.toLowerCase();
   const hits = [];
   for (const lib of LIBS) {
     if (lib.live) {
       // Live backend: fail-open by design (see searchInternetArchive).
-      const live = lib.slug === "ia" ? await searchInternetArchive(q, fetch) : [];
+      const live = lib.slug === "ia" ? await searchInternetArchive(q, fetch)
+        : lib.slug === "ol" ? await searchOpenLibrary(q, fetch) : [];
       for (const b of live) {
         hits.push({lib, b});
         if (hits.length >= 100) break;
@@ -281,6 +368,10 @@ export async function onRequest(context) {
     } else if (lib.kind === "ia") {
       // IA: the id IS the direct download URL (same shape as DOAB).
       id = "urn:ia:" + b.i;
+      href = b.i;
+    } else if (lib.kind === "ol") {
+      // OL: the id IS the direct download URL (same shape as IA/DOAB).
+      id = "urn:ol:" + b.i;
       href = b.i;
     } else {
       id = "urn:doab:" + b.i;

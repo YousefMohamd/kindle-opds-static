@@ -226,6 +226,8 @@ check("resolveAcquisitionUrl lib=drive", resolveAcquisitionUrl("drive", "1I7rOn9
   === "https://drive.google.com/uc?id=1I7rOn96NuAgIUQBdCjmGcZnM3BCwH6uX&export=download");
 check("resolveAcquisitionUrl ia (SOURCE 1): id IS the archive.org URL", resolveAcquisitionUrl("ia", "https://archive.org/download/Alf-Layla-Cairo/x.pdf")
   === "https://archive.org/download/Alf-Layla-Cairo/x.pdf");
+check("resolveAcquisitionUrl ol (SOURCE 2): id IS the archive.org URL", resolveAcquisitionUrl("ol", "https://archive.org/download/miramar00mahf/miramar00mahf_epub.epub")
+  === "https://archive.org/download/miramar00mahf/miramar00mahf_epub.epub");
 check("resolveAcquisitionUrl lib=drive bad id", resolveAcquisitionUrl("drive", "a b") === null);
 check("safeFilename lib=drive stamps drive", safeFilename("نزهة الزمان", "drive", "1I7rOn96NuAgIUQBdCjmGcZnM3BCwH6uX", "pdf") === "نزهة_الزمان_RliBook_drive.pdf");
 check("resolveAcquisitionUrl bad hindawi id", resolveAcquisitionUrl("hindawi", "abc") === null);

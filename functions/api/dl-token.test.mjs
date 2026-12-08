@@ -244,6 +244,24 @@ console.log("2. OPDS acceptance + validation:");
   check("2a-ia resolveOpdsAcquisitionUrl bad id -> null",
     resolveOpdsAcquisitionUrl("ia", "not a url") === null);
 }
+// 2a-ol. lib=ol (SOURCE 2, 2026-12-08): the id IS the direct
+// archive.org file URL — the mint + /k/ short link resolve it
+// as-is (same shape as IA/DOAB), no new fetch path.
+{
+  const kv = makeKv();
+  const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
+  const OL_URL = "https://archive.org/download/miramar00mahf/miramar00mahf_epub.epub";
+  const r = await call({ lib: "ol", id: OL_URL, f: "epub" }, env, "10.0.0.12");
+  check("2a-ol lib=ol mints: 200 ok", r.status === 200 && r.body.ok === true, "status " + r.status);
+  check("2a-ol url is null (OPDS: no proxy URL; the short link is the path)",
+    r.body.url === null, "url=" + r.body.url);
+  check("2a-ol short resolves to the archive.org download URL",
+    (await resolveShortLink(env, r.body.short.slice(3)))?.url === OL_URL);
+  check("2a-ol resolveOpdsAcquisitionUrl ol -> the URL as-is",
+    resolveOpdsAcquisitionUrl("ol", OL_URL) === OL_URL);
+  check("2a-ol resolveOpdsAcquisitionUrl bad id -> null",
+    resolveOpdsAcquisitionUrl("ol", "not a url") === null);
+}
 {
   const env = { RLIBOOK_KV: makeKv(), PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const badLib = await call({ lib: "nope", id: "1234567890", f: "epub" }, env, "10.0.0.2");

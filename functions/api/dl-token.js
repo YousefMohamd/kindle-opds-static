@@ -196,6 +196,7 @@ export const OPDS_LIBS = {
   // them with no new fetch path. The public-only gate lives in the
   // search backend (functions/opds/search.js), not here.
   ia: { kind: "ia", label: "Internet Archive" },
+  ol: { kind: "ol", label: "Open Library" },
 };
 
 function opdsIdOk(kind, id) {

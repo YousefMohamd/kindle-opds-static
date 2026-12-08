@@ -171,6 +171,7 @@ const LIBS = {
   // The public-only gate lives in the search backend
   // (functions/opds/search.js), not here.
   ia: { kind: "ia", label: "Internet Archive" },
+  ol: { kind: "ol", label: "Open Library" },
 };
 
 const FORMAT_MIME = {

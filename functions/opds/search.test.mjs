@@ -14,7 +14,7 @@
 // No network, no production D1/KV, no deploy. Exit 0 = all pass.
 
 import { readFileSync } from "node:fs";
-import { onRequest as combinedSearch, loadSearchIndex, indexTextMayContain, searchInternetArchive, pickIaFile, iaTitleOk } from "./search.js";
+import { onRequest as combinedSearch, loadSearchIndex, indexTextMayContain, searchInternetArchive, searchOpenLibrary, pickIaFile, iaTitleOk } from "./search.js";
 import { onRequest as khazendarSearch } from "../khazendar/opds/search.js";
 import { onRequest as quransFeed } from "./qurans.js";
 import { onRequest as quransApi } from "../api/qurans.js";
@@ -360,6 +360,102 @@ async function call(fn, method, path, env = {}) {
       r2.status === 200 && !r2.body.includes("archive.org/download/"),
       `status=${r2.status}`);
     iaFail = false;
+  } finally {
+    globalThis.fetch = savedFetch;
+  }
+}
+
+// 6. SOURCE 2 — Open Library (search layer over the IA files).
+// Fixtures mirror the live API shapes (verified 2026-12-08:
+// search.json for "naguib mahfouz" — public_scan_b /
+// ebook_access / ia — plus IA metadata for the kept hit).
+{
+  const OL_META = {
+    "miramar00mahf": {
+      metadata: { mediatype: "texts", language: "ara" },
+      files: [
+        { name: "miramar00mahf_epub.epub", format: "EPUB" },
+        { name: "miramar00mahf_text.pdf", format: "Text PDF" },
+      ],
+    },
+    "restricted-ol": {
+      metadata: { mediatype: "texts", language: "ara", "access-restricted-item": "true" },
+      files: [{ name: "restricted-ol.pdf", format: "Text PDF" }],
+    },
+    "nofile-ol": {
+      metadata: { mediatype: "texts", language: "ara" },
+      files: [{ name: "nofile-ol_thumb.jpg", format: "Item Tile" }],
+    },
+  };
+  const OL_DOCS = [
+    { key: "/works/OL123W", title: "ميرامار", author_name: ["نجيب محفوظ"], ia: ["miramar00mahf"], public_scan_b: true, ebook_access: "public" },
+    { key: "/works/OL124W", title: "كتاب مستعار", author_name: ["مؤلف"], ia: ["borrowed-ol"], public_scan_b: false, ebook_access: "borrowable" },
+    { key: "/works/OL125W", title: "بلا ملف", author_name: ["كاتب"], public_scan_b: true, ebook_access: "public" },
+    { key: "/works/OL126W", title: "كتاب مقيد", author_name: ["مؤلف"], ia: ["restricted-ol"], public_scan_b: true, ebook_access: "public" },
+    { key: "/works/OL127W", title: "بلا ملف قابل للتنزيل", author_name: ["كاتب"], ia: ["nofile-ol"], public_scan_b: true, ebook_access: "public" },
+    { key: "/works/OL128W", title: "1", author_name: ["كاتب"], ia: ["numeric-ol"], public_scan_b: true, ebook_access: "public" },
+  ];
+  let olSearchUrl = "";
+  let olFail = false;
+  const olFetch = async (u, opts) => {
+    const url = new URL(u);
+    if (url.hostname === "openlibrary.org" && url.pathname === "/search.json") {
+      olSearchUrl = u;
+      if (olFail) return new Response("upstream down", { status: 500 });
+      return new Response(JSON.stringify({ numFound: OL_DOCS.length, docs: OL_DOCS }),
+        { headers: { "content-type": "application/json" } });
+    }
+    if (url.hostname === "archive.org" && url.pathname === "/advancedsearch.php") {
+      // The IA live backend is not under test here — keep it quiet.
+      return new Response("upstream down", { status: 500 });
+    }
+    if (url.hostname === "archive.org" && url.pathname.startsWith("/metadata/")) {
+      const id = decodeURIComponent(url.pathname.slice("/metadata/".length));
+      const meta = OL_META[id];
+      if (!meta) return new Response("not found", { status: 404 });
+      return new Response(JSON.stringify(meta), { headers: { "content-type": "application/json" } });
+    }
+    return realFetch(u, opts);
+  };
+  // The static-index mock from the top of the file does not know
+  // openlibrary.org; compose: OL + IA-metadata routes first,
+  // static indexes second.
+  const savedFetch = globalThis.fetch;
+  globalThis.fetch = async (u, opts) => {
+    const url = new URL(u);
+    if (url.hostname === "openlibrary.org" || url.hostname === "archive.org") return olFetch(u, opts);
+    return savedFetch(u, opts);
+  };
+  try {
+    // 6a. Unit: searchOpenLibrary — public gate, both layers.
+    const found = await searchOpenLibrary("ميرامار", globalThis.fetch);
+    check("6 searchOpenLibrary: public book with EPUB found",
+      found.length === 1 && found[0].t === "ميرامار"
+        && found[0].a === "نجيب محفوظ"
+        && found[0].i === "https://archive.org/download/miramar00mahf/miramar00mahf_epub.epub"
+        && found[0].m === "application/epub+zip",
+      JSON.stringify(found.map((b) => b.t)));
+    check("6 searchOpenLibrary: borrow-only + no-ia + restricted + no-file + numeric dropped",
+      !found.some((b) => ["كتاب مستعار", "بلا ملف", "كتاب مقيد", "بلا ملف قابل للتنزيل", "1"].includes(b.t)),
+      JSON.stringify(found.map((b) => b.t)));
+    check("6 searchOpenLibrary: query asks for the public fields",
+      olSearchUrl.includes("public_scan_b") && olSearchUrl.includes("ebook_access"),
+      olSearchUrl.slice(0, 160));
+    // 6b. Combined feed: OL entries appear with urn:ol: + direct href.
+    const r = await call(combinedSearch, "GET", "/opds/search?q=" + encodeURIComponent("ميرامار"));
+    check("6 combined search: 200 + OL entry (urn:ol: + archive.org href + category)",
+      r.status === 200 && r.body.includes("urn:ol:https://archive.org/download/miramar00mahf/")
+        && r.body.includes("archive.org/download/miramar00mahf/")
+        && r.body.includes('term="Open Library"'),
+      `status=${r.status}`);
+    // 6c. Fail-open: OL upstream 500 -> search still 200, static
+    // results intact, no OL entries, never a 500.
+    olFail = true;
+    const r2 = await call(combinedSearch, "GET", "/opds/search?q=" + encodeURIComponent("ميرامار"));
+    check("6 fail-open: OL down -> 200, static results only, no OL entries",
+      r2.status === 200 && !r2.body.includes("urn:ol:"),
+      `status=${r2.status}`);
+    olFail = false;
   } finally {
     globalThis.fetch = savedFetch;
   }
