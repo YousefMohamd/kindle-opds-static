@@ -1,3 +1,5 @@
+import { isExemptFingerprint } from "./exemptions.js";
+
 // Cloudflare Pages Function: Block 2 download-token issuer (RliBook).
 // Route: GET /api/dl-token?h=<handle>&p=<post_id>&f=<format>
 //        (Telegram books, legacy form — no lib needed)
@@ -81,6 +83,10 @@
 //     (server-side KV registry `fp:<fp>`) to RLIBOOK_OWNER_ID
 //     skips all three counters — the owner has no mint limit. A
 //     client-sent isOwner flag is never trusted.
+//   * Per-user exemption (item 1c): a fingerprint with a live
+//     `exemptions` grant for service "download" (or scope "all")
+//     skips the counters the same way. Stored by the bot owner,
+//     resolved through the same registry, never a client claim.
 //   The download cap is 5 books/day per user (2026-11-16: the
 //   primary Kindle path is now Send-to-Kindle by email, which is
 //   unlimited; the download path is the secondary route for
@@ -148,7 +154,9 @@
 //                gate), hidden keys `hidden:<handle>:<post_id>`
 //                (owner /hide only — never set by user reports),
 //                mint counters `dlt:*:<YYYY-MM-DD>`,
-//                short links `k:<code>`.
+//                short links `k:<code>`, and the per-user exemption
+//                list `exemptions` (read-only here — see
+//                ./exemptions.js; the bot writes it).
 //
 // Free-tier friendly: 1 KV get for the hidden check + up to 2
 // counter ops + 1 short-link write per mint, no catalog fetch, no
@@ -865,7 +873,7 @@ export async function mintTokenForBook(env, book, opts = {}) {
   // own books (opts.own): your own file costs no quota — and for
   // the owner (ownerMint below): the owner's own mints cost no
   // quota either. The hidden / private-library gates above still
-  // ran first, so neither exemption can mint a hidden book.
+  // ran first, so no exemption can mint a hidden book.
   // E_LIMIT Option A: a service-key mint (opts.service) skips the
   // IP counter only — the per-user cap below still binds, so one
   // identity can never mint unboundedly. The svc observability
@@ -876,8 +884,17 @@ export async function mintTokenForBook(env, book, opts = {}) {
   // Owner exemption (2026-12-05): the owner's fingerprint (proved
   // server-side via the KV registry — isOwnerFingerprint, never a
   // client claim) skips the daily counters entirely.
+  // Exemption (item 1c): a live KV "exemptions" grant for this
+  // fingerprint, scope "download" or "all", skips the counters too.
+  // The bot owner writes the grant; the fingerprint resolves to a
+  // tg id through the same server-side registry, so it is never a
+  // client claim. No KV, an unknown fp, an expired or revoked
+  // grant, and any KV error all read false: a broken store exempts
+  // nobody. Both checks sit after the hidden and private-library
+  // gates, which still refuse first.
   const ownerMint = await isOwnerFingerprint(env, opts.fp);
-  if (!own && !ownerMint && env.RLIBOOK_KV) {
+  const exemptMint = await isExemptFingerprint(env, opts.fp, "download");
+  if (!own && !ownerMint && !exemptMint && env.RLIBOOK_KV) {
     const ip = sanitizeIp(opts.ip);
     try {
       if (!service) {

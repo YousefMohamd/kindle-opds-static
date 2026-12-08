@@ -58,6 +58,12 @@
 //      counters (8 mints ok, no dlt: keys written); another user's
 //      fp or an unknown fp stays capped; the hidden gate still
 //      refuses the owner.
+//  14. Per-user exemption (item 1c, 2026-12-08): a fingerprint with
+//      a live KV "exemptions" grant (scope "download" or "all")
+//      skips the mint counters exactly like the owner; a grant for
+//      another service, an expired or revoked grant, and a corrupt
+//      exemptions store all stay capped; the hidden gate still
+//      refuses an exempt mint.
 // Exit 0 = all pass; non-zero = failure. No network, no production
 // KV, no deploy. The signing key below is FAKE test data.
 
@@ -93,6 +99,7 @@ import {
   issueShortLink,
   verifyDownloadToken,
 } from "./dl-token.js";
+import { isExemptFingerprint } from "./exemptions.js";
 
 let pass = 0;
 let fail = 0;
@@ -543,7 +550,7 @@ const OTHER_ID_5E = 888002;
     const r = await call({ lib: "hindawi", id: "13028368", f: "epub", fp: OTHER_FP_5E }, env, "10.0.3.6");
     statuses.push(r.status);
   }
-  check("5f fp of another user: 5 mints ok, 6th -> 429",
+  check("5e fp of another user: 5 mints ok, 6th -> 429",
     statuses.slice(0, 5).every((s) => s === 200) && statuses[5] === 429,
     JSON.stringify(statuses));
 }
@@ -556,7 +563,7 @@ const OTHER_ID_5E = 888002;
     const r = await call({ lib: "hindawi", id: "13028368", f: "epub", fp: "FORGEDFP00000000000001" }, env, "10.0.3.7");
     statuses.push(r.status);
   }
-  check("5f unknown fp: 5 mints ok, 6th -> 429 (no impersonation)",
+  check("5e unknown fp: 5 mints ok, 6th -> 429 (no impersonation)",
     statuses.slice(0, 5).every((s) => s === 200) && statuses[5] === 429,
     JSON.stringify(statuses));
 }
@@ -569,8 +576,120 @@ const OTHER_ID_5E = 888002;
   });
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY, RLIBOOK_OWNER_ID: String(OWNER_5E) };
   const r = await call({ h: "kotobkhana", p: "7559", f: "epub", fp: OWNER_FP }, env, "10.0.3.8");
-  check("5f owner + hidden book -> 403 hidden (gate still applies)",
+  check("5e owner + hidden book -> 403 hidden (gate still applies)",
     r.status === 403 && r.body && r.body.error === "hidden", "status " + r.status);
+}
+
+// ================= 5f. Per-user exemption mint cap (item 1c) ==========
+// A fingerprint with a live KV "exemptions" grant (scope "download"
+// or "all") skips the mint counters exactly like the owner exemption:
+// 8 mints in a row from one IP + one fp all 200, no dlt: counter
+// written. Any grant that does not cover "download", an expired or
+// revoked grant, and a corrupt exemptions store all stay capped.
+// The hidden gate still refuses an exempt mint — the exemption is
+// checked AFTER the hidden / private-library gates, like ownerMint.
+console.log("5f. Per-user exemption:");
+const EXEMPT_FP_5F = "EXEMPTFP00000000000001";
+const EXEMPT_ID_5F = 777001;
+const grant5f = (over = {}) => ({
+  id: "ex-5f-1", tgId: EXEMPT_ID_5F, scope: ["download"],
+  until: null, active: true, addedBy: 111222333, note: "",
+  createdAt: "2026-12-08T00:00:00Z", ...over,
+});
+const exEnv5f = (kv) => ({
+  RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY,
+  RLIBOOK_OWNER_ID: String(OWNER_5E),
+});
+const exKv5f = (grant) => makeKv({
+  ["fp:" + EXEMPT_FP_5F]: JSON.stringify({ tg_id: EXEMPT_ID_5F }),
+  exemptions: JSON.stringify(grant === undefined ? [] : [grant]),
+});
+async function mintMany5f(env, ip, n = 8) {
+  const statuses = [];
+  for (let i = 0; i < n; i++) {
+    const r = await call({ lib: "hindawi", id: "13028368", f: "epub", fp: EXEMPT_FP_5F }, env, ip);
+    statuses.push(r.status);
+  }
+  return statuses;
+}
+{
+  // scope ["download"]: 8 mints ok, no counters written.
+  const kv = exKv5f(grant5f());
+  const statuses = await mintMany5f(exEnv5f(kv), "10.0.5.1");
+  check("5f exempt fp scope download: 8 mints ok, no cap",
+    statuses.every((s) => s === 200), JSON.stringify(statuses));
+  check("5f exempt mints write no dlt: counters",
+    [...kv.map.keys()].every((k) => !k.startsWith("dlt:")), [...kv.map.keys()].join(","));
+}
+{
+  // scope "all": same as ["download"].
+  const kv = exKv5f(grant5f({ scope: "all" }));
+  const statuses = await mintMany5f(exEnv5f(kv), "10.0.5.2");
+  check("5f exempt fp scope all: 8 mints ok, no cap",
+    statuses.every((s) => s === 200), JSON.stringify(statuses));
+  check("5f exempt scope-all mints write no dlt: counters",
+    [...kv.map.keys()].every((k) => !k.startsWith("dlt:")), [...kv.map.keys()].join(","));
+}
+{
+  // scope ["email"] only: does NOT cover download — still capped.
+  const kv = exKv5f(grant5f({ scope: ["email"] }));
+  const statuses = await mintMany5f(exEnv5f(kv), "10.0.5.3", 6);
+  check("5f exempt fp scope email-only: 5 mints ok, 6th -> 429",
+    statuses.slice(0, 5).every((s) => s === 200) && statuses[5] === 429,
+    JSON.stringify(statuses));
+}
+{
+  // Expired grant (until in the past): capped.
+  const kv = exKv5f(grant5f({ until: "2020-01-01T00:00:00Z" }));
+  const statuses = await mintMany5f(exEnv5f(kv), "10.0.5.4", 6);
+  check("5f expired exemption: 5 mints ok, 6th -> 429",
+    statuses.slice(0, 5).every((s) => s === 200) && statuses[5] === 429,
+    JSON.stringify(statuses));
+}
+{
+  // Revoked grant (active false): capped.
+  const kv = exKv5f(grant5f({ active: false }));
+  const statuses = await mintMany5f(exEnv5f(kv), "10.0.5.5", 6);
+  check("5f revoked exemption: 5 mints ok, 6th -> 429",
+    statuses.slice(0, 5).every((s) => s === 200) && statuses[5] === 429,
+    JSON.stringify(statuses));
+}
+{
+  // Corrupt "exemptions" JSON in KV: mints normally capped, no crash.
+  const kv = makeKv({
+    ["fp:" + EXEMPT_FP_5F]: JSON.stringify({ tg_id: EXEMPT_ID_5F }),
+    exemptions: "{not json",
+  });
+  const statuses = await mintMany5f(exEnv5f(kv), "10.0.5.6", 6);
+  check("5f corrupt exemptions JSON: 5 mints ok, 6th -> 429, no crash",
+    statuses.slice(0, 5).every((s) => s === 200) && statuses[5] === 429,
+    JSON.stringify(statuses));
+}
+{
+  // Exempt fp + hidden book: the hidden gate still refuses (403).
+  const kv = makeKv({
+    ["fp:" + EXEMPT_FP_5F]: JSON.stringify({ tg_id: EXEMPT_ID_5F }),
+    exemptions: JSON.stringify([grant5f()]),
+    "hidden:kotobkhana:7559": "1",
+  });
+  const r = await call({ h: "kotobkhana", p: "7559", f: "epub", fp: EXEMPT_FP_5F }, exEnv5f(kv), "10.0.5.7");
+  check("5f exempt fp + hidden book -> 403 hidden (gate still applies)",
+    r.status === 403 && r.body && r.body.error === "hidden", "status " + r.status);
+}
+{
+  // isExemptFingerprint unit checks (direct, no mint).
+  const kv = exKv5f(grant5f());
+  const env = exEnv5f(kv);
+  check("5f isExemptFingerprint: exempt fp + download -> true",
+    (await isExemptFingerprint(env, EXEMPT_FP_5F, "download")) === true);
+  check("5f isExemptFingerprint: exempt fp + email -> false",
+    (await isExemptFingerprint(env, EXEMPT_FP_5F, "email")) === false);
+  check("5f isExemptFingerprint: fp with no exemption -> false",
+    (await isExemptFingerprint(exEnv5f(exKv5f(undefined)), EXEMPT_FP_5F, "download")) === false);
+  check("5f isExemptFingerprint: unknown fp -> false",
+    (await isExemptFingerprint(env, "UNKNOWNFP0000000000001", "download")) === false);
+  check("5f isExemptFingerprint: no KV binding -> false",
+    (await isExemptFingerprint({}, EXEMPT_FP_5F, "download")) === false);
 }
 
 // ================= 6. config / no-KV =================================
