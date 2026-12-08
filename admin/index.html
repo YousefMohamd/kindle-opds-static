@@ -5,14 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الإدارة — RliBook</title>
 <!--
-  RliBook admin hub (§23a, 2026-12-06) — ONE window for the owner:
-  the Drive monitor + the reports, nothing else. Owner-only, gated
-  TWICE: this page shows the links only when the owner-status probe
-  answers authed:true (the rlb_mon session cookie, set by the
-  monitor login), and every linked surface re-checks the same
-  cookie server-side — hiding the links is presentation, the
-  password gate is the enforcement. No device/reader name appears
-  anywhere on this page (reader-neutral by the 2026-12-06 boundary).
+  RliBook admin hub — ONE window for the owner: the monitor, the
+  Drive libraries, the reports, and the public library list.
+  Owner-only, gated TWICE: this page shows the cards only when the
+  owner-status probe answers 200 (fingerprint OR the rlb_mon
+  session cookie), and every linked surface re-checks a credential
+  server-side — hiding the cards is presentation, the gate is the
+  enforcement. No device/reader name appears anywhere on this page
+  (reader-neutral by the 2026-12-06 boundary).
+
+  MONITOR CARD (item 1a, 2026-12-08). The monitor is /admin/monitor,
+  first card, with a live health badge. The badge is the reason
+  this card is first: the owner opens /admin/ and sees, before
+  clicking anything, whether every registered target is up. The
+  word «المراقبة» no longer belongs to the Drive card — it was
+  spent on a library-approval screen, which is exactly why the
+  monitor could not be found.
+
+  The badge data arrives with the probe: /api/monitor/health is
+  fetched ONCE, its 200 opens the hub, and the same body fills the
+  badge. An anonymous visitor gets a non-200 and sees the login
+  form; no Worker read is made from this page beyond that one
+  response. The badge fails to «—» on any error, never to green.
 
   DNS — the remaining step to serve this hub as admin.rlibook.tech
   (NOT done from code; needs the Cloudflare dashboard):
@@ -22,27 +36,35 @@
        automatically — no manual CNAME.)
     2. Wait for the domain status to become Active (usually minutes).
     3. Open https://admin.rlibook.tech/ — this same page, served
-       under the admin subdomain. The monitor + reports work there
-       unchanged (same Pages project, same Functions, same cookie).
+       under the admin subdomain. The monitor + libraries + reports
+       work there unchanged (same Pages project, same Functions).
   Until then the hub works at https://rlibook.tech/admin/ — the
-  subdomain only changes the address, never the behaviour.
+  subdomain only changes the address, never the behaviour, and it
+  is not a security boundary: the page is gate-checked either way.
 -->
 <style>body{font-family:system-ui,Tahoma,sans-serif;max-width:760px;margin:0 auto;padding:1rem;line-height:1.7;color:#1C2826;background:#DFF1F4}
 h1{font-size:1.4rem}a{color:#0b5cad}.btn{display:inline-block;padding:.4rem .9rem;margin:.2rem;border-radius:6px;background:#44667b;color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer;font-size:1rem}
+.btn.secondary{background:#7b8f9a}
 .card{border:1px solid #C4E0EB;border-radius:8px;background:#fff;padding:.8rem 1rem;margin:.8rem 0}
-.meta{color:#555;font-size:.9rem}.note{color:#555;font-size:.9rem}</style>
+.meta{color:#555;font-size:.9rem}.note{color:#555;font-size:.9rem}
+.pill{display:inline-block;border-radius:20px;padding:2px 10px;font-size:.8rem;font-weight:700;margin-inline-start:.4rem}
+.pill.up{background:#e2f3e5;color:#14532d}.pill.degraded{background:#fef3c7;color:#92400e}
+.pill.down{background:#fbe3e3;color:#8b1a1a}.pill.unknown{background:#eee;color:#555}</style>
 </head>
 <body>
 <h1>إدارة RliBook</h1>
 <div id="admin-body">
-  <p class="note">جارٍ التحقق…</p>
-</div>
+  <p class="note">جارٍ التحقق…</p></
+div>
 <p class="note"><a href="/">← الرئيسية</a></p>
 <script>
 "use strict";
-// Owner-status probe: GET /libraries-monitor?check=1 answers a bare
-// {"authed":bool}. The cookie is HttpOnly so page JS never sees it;
-// fail closed (any error -> the login form, never the links).
+// Owner-status probe: GET /api/monitor/health. A 200 body carries the
+// Worker's health picture, so the login check and the badge data arrive
+// in one response. A non-200 (403/503) means neither gate passed — the
+// login form, never the cards. Both cookies (rlb_fp, rlb_mon) are
+// HttpOnly and ride automatically, so page JS never sees a value; on
+// any error this falls closed to the login form.
 var body = document.getElementById("admin-body");
 function esc(s) {
   return String(s == null ? "" : s)
@@ -57,8 +79,12 @@ function loginHtml() {
     + "<p class=\"note\">كلمة المرور مضبوطة في لوحة Pages (متغيرات بيئة الإنتاج — MONITOR_PASSWORD). لو نسيتها، غيّرها من هناك وأعد النشر.</p></div>";
 }
 function hubHtml() {
-  return "<div class=\"card\"><h2>المراقبة</h2>"
-    + "<p><a class=\"btn\" href=\"/libraries-monitor\">مكتبات Drive — المراقبة</a></p>"
+  return "<div class=\"card\"><h2>🖥️ المونيتور — صحة الخدمات واللوجات<span id=\"mon-badge\" class=\"pill unknown\">…</span></h2>"
+    + "<p><a class=\"btn\" href=\"/admin/monitor\">افتح المونيتور</a></p>"
+    + "<p class=\"note\">حالة كل خدمة مراقبة، وآخر فحص لكل هدف، ولوجات اليوم "
+    + "بالفلترة والبحث، مع قائمة المراجعة والإعفاءات.</p></div>"
+    + "<div class=\"card\"><h2>مكتبات Drive</h2>"
+    + "<p><a class=\"btn\" href=\"/libraries-monitor\">الموافقة على المكتبات</a></p>"
     + "<p class=\"note\">الموافقة على نشر مكتبة أو رفضها، وحالة كل مكتبة وعدد كتبها.</p></div>"
     + "<div class=\"card\"><h2>التقارير</h2>"
     + "<p><a class=\"btn\" href=\"/admin/reports\">تقارير الإبلاغ</a></p>"
@@ -68,9 +94,50 @@ function hubHtml() {
     + "<a class=\"btn\" href=\"/api/drive-libraries\">قائمة Drive (JSON)</a></p>"
     + "<p class=\"note\">العرض العام للمكتبات — كما يراها أي زائر.</p></div>";
 }
-fetch("/libraries-monitor?check=1").then(function (r) { return r.json(); }).then(function (d) {
-  body.innerHTML = (d && d.authed) ? hubHtml() : loginHtml();
-}).catch(function () { body.innerHTML = loginHtml(); });
+// Same rule as /admin/monitor: any down wins, then any degraded,
+// then all-up, else unknown. A failed fetch stays unknown — the
+// badge never turns green on an error.
+function worstHealth(targets) {
+  if (!targets || targets.length === 0) return "unknown";
+  var i;
+  for (i = 0; i < targets.length; i++) if (targets[i].health === "down") return "down";
+  for (i = 0; i < targets.length; i++) if (targets[i].health === "degraded") return "degraded";
+  for (i = 0; i < targets.length; i++) if (targets[i].health !== "up") return "unknown";
+  return "up";
+}
+var BADGE = {
+  up: "كل الخدمات تعمل", degraded: "خدمة متدهورة",
+  down: "خدمة متوقفة", unknown: "—"
+};
+// Badge from the same response that opened the hub: the probe is
+// /api/monitor/health, so the badge never costs a second request,
+// and the two gates (fingerprint OR session) are the exact gate
+// the badge path uses — no third credential, no drift.
+function applyBadge(d) {
+  var el = document.getElementById("mon-badge");
+  if (!el) return;
+  var ok = d && d.ok !== false;
+  var w = ok ? worstHealth(d.targets || []) : "unknown";
+  el.className = "pill " + w;
+  el.textContent = BADGE[w] || "—";
+  el.title = ok ? "" : "تعذّرت قراءة الصحة";
+}
+// Probe = the health endpoint, not /libraries-monitor?check=1.
+// A 200 body carries {ok:true, targets:[...], ...} from the Worker,
+// so the badge data rides free. A 403/503 means neither gate passed
+// — render the login form, no Worker read from this page beyond
+// that response. Anything else (network failure) is also the login
+// form, never a green badge.
+fetch("/api/monitor/health", { headers: { accept: "application/json" } })
+  .then(function (r) {
+    return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+  })
+  .then(function (out) {
+    if (!out.ok) { body.innerHTML = loginHtml(); return; }
+    body.innerHTML = hubHtml();
+    applyBadge(out.d);
+  })
+  .catch(function () { body.innerHTML = loginHtml(); });
 </script>
-</body>
-</html>
+</body></
+html>
