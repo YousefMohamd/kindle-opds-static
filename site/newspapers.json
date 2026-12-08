@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-08",
-  "generated_at": "2026-12-08T06:04:13.092026+00:00",
+  "generated_at": "2026-12-08T06:24:07.698421+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 1,
+      "entries": 5,
       "detail": ""
     },
     {
@@ -227,6 +227,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الشرق الأوسط",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/arabJournalism/253230",
+      "handle": "arabJournalism",
+      "post_id": 253230,
+      "source": "arabJournalism"
+    },
+    {
       "name": "العرب",
       "country": "GB",
       "country_name": "لندن",
@@ -234,10 +247,10 @@
       "region": "london",
       "edition": "morning",
       "date": "2026-12-08",
-      "url": "https://t.me/Arabic_News_Papers/135942",
-      "handle": "Arabic_News_Papers",
-      "post_id": 135942,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253231",
+      "handle": "arabJournalism",
+      "post_id": 253231,
+      "source": "arabJournalism"
     },
     {
       "name": "العربى الجديد",
@@ -253,6 +266,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "العربي الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/arabJournalism/253229",
+      "handle": "arabJournalism",
+      "post_id": 253229,
+      "source": "arabJournalism"
+    },
+    {
       "name": "القدس",
       "country": "GB",
       "country_name": "لندن",
@@ -264,6 +290,19 @@
       "handle": "Arabic_News_Papers",
       "post_id": 135944,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "القدس العربي",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/arabJournalism/253232",
+      "handle": "arabJournalism",
+      "post_id": 253232,
+      "source": "arabJournalism"
     },
     {
       "name": "الرأي",
@@ -399,7 +438,7 @@
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
-      "count": 3
+      "count": 6
     },
     {
       "code": "LB",
@@ -430,6 +469,16 @@
     "الشاهد"
   ],
   "dropped": [
+    {
+      "name": "🇬🇧",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "08 Dec 2026",
+      "reason": "bare_date",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇵🇸",
       "reason": "flag_or_emoji_only",
@@ -491,11 +540,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇬🇧",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "07 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
@@ -507,11 +551,6 @@
     },
     {
       "name": "05 Dec 2026",
-      "reason": "bare_date",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "Friday 04 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
     },
