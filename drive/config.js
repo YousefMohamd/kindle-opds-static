@@ -12,5 +12,5 @@
 //   Pages variable (the server needs it for the code exchange).
 //   Empty = the Google button shows "Google login is not set up yet".
 window.RLIBOOK_DRIVE_CONFIG = {
-  GOOGLE_CLIENT_ID: "",
+  GOOGLE_CLIENT_ID: "880774488931-3htqvtuuvukqsujkan6212bfacst0lf6.apps.googleusercontent.com",
 };
