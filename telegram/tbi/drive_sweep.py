@@ -483,9 +483,26 @@ def apply_marker(registry: dict, marker: dict) -> dict:
 
 
 def _d1_rows_from_json(data) -> list | None:
-    """Unwrap a wrangler --json SELECT result (or a bare list)."""
+    """Unwrap a wrangler --json SELECT result (or a bare list).
+
+    wrangler d1 execute --json returns a top-level ARRAY of result
+    objects — [{"results": [...], "success": true, "meta": {...}}] —
+    NOT the rows themselves. Returning that array as-is makes every
+    caller see one row with folder_id "" (the empty-string key), so
+    the D1-authoritative plan mis-reads every indexed folder as
+    registry-only (live run 48130495360: "2 registry-only, 0 to sync"
+    while Oriental Music IS indexed). Unwrap the "results" lists.
+    """
     if isinstance(data, list):
-        return data
+        rows = []
+        for item in data:
+            if isinstance(item, dict) and isinstance(item.get("results"), list):
+                rows.extend(item["results"])
+            elif isinstance(item, list):
+                rows.extend(item)
+            elif isinstance(item, dict) and item.get("folder_id"):
+                rows.append(item)
+        return rows
     if isinstance(data, dict):
         for key in ("results", "result", "rows"):
             v = data.get(key)

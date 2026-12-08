@@ -124,6 +124,64 @@ def test_sync_registry_from_d1_rows_cli(monkeypatch, tmp_path):
     assert data["libraries"][0]["title"] == "Fresh"
 
 
+def test_d1_rows_unwraps_wrangler_array_shape():
+    """wrangler d1 execute --json returns a top-level ARRAY of result
+    objects: [{"results": [...], "success": true, "meta": {...}}].
+    The old code returned that array as-is, so every caller saw one
+    row with folder_id "" — live run 48130495360 mis-read Oriental
+    Music as registry-only ("2 registry-only, 0 to sync")."""
+    from drive_sweep import _d1_rows_from_json
+    wrangler_shape = [{"results": [
+        {"folder_id": F_A, "title": "Indexed", "added_by": "111",
+         "added_at": "2026-11-26", "status": "active",
+         "submitter_tg_id": 111, "visibility": "public"}],
+        "success": True, "meta": {"served_by": "v3-prod"}}]
+    rows = _d1_rows_from_json(wrangler_shape)
+    assert rows == [{"folder_id": F_A, "title": "Indexed", "added_by": "111",
+                     "added_at": "2026-11-26", "status": "active",
+                     "submitter_tg_id": 111, "visibility": "public"}]
+    # The bare-list and dict shapes still work.
+    assert _d1_rows_from_json([{"folder_id": F_A}]) == [{"folder_id": F_A}]
+    assert _d1_rows_from_json({"results": [{"folder_id": F_A}]}) == [
+        {"folder_id": F_A}]
+
+
+def test_plan_cli_d1_rows_wrangler_shape_keeps_indexed_sync(monkeypatch, tmp_path):
+    """With the real wrangler --json shape, an indexed folder stays
+    skipped_indexed and its sync_requested lands in to_sync (the bug
+    made it skipped_sync_unindexed and inflated registry-only)."""
+    import sys
+    subs = tmp_path / "subs.json"
+    subs.write_text(json.dumps([
+        # Newest first (the KV log's own order): the sync_requested
+        # (Dec 4) is newer than the pending_index (Nov 26), so
+        # newest-wins picks it.
+        _sub(F_A, "sync_requested", ts="2026-12-04T10:00:00Z"),
+        _sub(F_A, "pending_index"),
+        _sub(F_B, "pending_index"),
+    ]), encoding="utf-8")
+    reg = tmp_path / "drive-libraries.json"
+    reg.write_text(json.dumps({"libraries": [
+        {"folder_id": F_A, "title": "Indexed", "visibility": "public"},
+        {"folder_id": F_B, "title": "Stale", "visibility": "private"}]}),
+        encoding="utf-8")
+    rows = tmp_path / "rows.json"
+    rows.write_text(json.dumps([{"results": [
+        {"folder_id": F_A, "title": "Indexed", "added_by": "111",
+         "added_at": "2026-11-26", "status": "active",
+         "submitter_tg_id": 111, "visibility": "public"}],
+        "success": True, "meta": {}}]), encoding="utf-8")
+    out = tmp_path / "plan.json"
+    monkeypatch.setattr(sys, "argv", ["drive_sweep.py", "--plan",
+        "--submissions", str(subs), "--registry", str(reg),
+        "--d1-rows", str(rows), "--out", str(out)])
+    assert drive_sweep.main() == 0
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert [t["folder_id"] for t in plan["to_index"]] == [F_B]
+    assert plan["skipped_indexed"] == [F_A]
+    assert [t["folder_id"] for t in plan["to_sync"]] == [F_A]
+
+
 def test_sync_registry_marker_fallback_cli(monkeypatch, tmp_path):
     import sys
     reg = tmp_path / "drive-libraries.json"
