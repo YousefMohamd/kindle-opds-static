@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-08",
-  "generated_at": "2026-12-08T07:44:17.692637+00:00",
+  "generated_at": "2026-12-08T07:54:05.989085+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 36,
+      "entries": 39,
       "detail": ""
     },
     {
@@ -960,6 +960,11 @@
       "name": "05 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
+    },
+    {
+      "name": "😄😁😄  صحف الاردن  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "😄😁😄  صحف السعودية  😄😁😁",
