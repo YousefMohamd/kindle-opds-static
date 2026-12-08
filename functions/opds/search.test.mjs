@@ -494,6 +494,15 @@ async function call(fn, method, path, env = {}) {
 <link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB3 (E-readers incl. Send-to-Kindle)" length="24864457" href="https://www.gutenberg.org/ebooks/1342.epub3.images"/>
 <link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB (older e-readers)" length="24876678" href="https://www.gutenberg.org/ebooks/1342.epub.images"/>
 </entry></feed>`;
+  // Small book (#11, Alice): every EPUB is small, so EPUB3 wins.
+  const GB_BOOK_SMALL = `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+<title>Alice's Adventures in Wonderland by Lewis Carroll</title>
+<entry><title>Alice's Adventures in Wonderland</title>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB (older e-readers, no images)" length="133000" href="https://www.gutenberg.org/ebooks/11.epub.noimages"/>
+<link type="application/x-mobipocket-ebook" rel="http://opds-spec.org/acquisition" title="Kindle (no images)" length="150000" href="https://www.gutenberg.org/ebooks/11.kindle.noimages"/>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB3 (E-readers incl. Send-to-Kindle)" length="184000" href="https://www.gutenberg.org/ebooks/11.epub3.images"/>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB (older e-readers)" length="183000" href="https://www.gutenberg.org/ebooks/11.epub.images"/>
+</entry></feed>`;
   const GB_BOOK_NOEPUB = `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
 <title>Book Without Epub</title>
 <entry><title>Book Without Epub</title>
@@ -533,24 +542,26 @@ async function call(fn, method, path, env = {}) {
       JSON.stringify(parsed.map((p) => p.title)));
     check("7 parseGbSearchEntries: feed-level title never picked up",
       !parsed.some((p) => p.title === "All Books"));
-    check("7 pickGbEpub: EPUB3-with-images preferred over EPUB/MOBI",
-      pickGbEpub(GB_BOOK_1342) === "https://www.gutenberg.org/ebooks/1342.epub3.images");
+    check("7 pickGbEpub: EPUB3-with-images preferred when small",
+      pickGbEpub(GB_BOOK_SMALL) === "https://www.gutenberg.org/ebooks/11.epub3.images");
+    check("7 pickGbEpub: oversized EPUB3 (24.8 MB) loses to small noimages (Varnish 503)",
+      pickGbEpub(GB_BOOK_1342) === "https://www.gutenberg.org/ebooks/1342.epub.noimages");
     check("7 pickGbEpub: MOBI-only page -> null (never offer MOBI)",
       pickGbEpub(GB_BOOK_NOEPUB) === null);
     check("7 pickGbEpub: non-string -> null", pickGbEpub(null) === null);
     // 7b. Unit: searchGutenberg — EPUB book found, no-EPUB dropped.
     const found = await searchGutenberg("pride and prejudice", globalThis.fetch);
-    check("7 searchGutenberg: public book with EPUB3 found",
+    check("7 searchGutenberg: public book found (noimages — its EPUB3 is oversized)",
       found.length === 1 && found[0].t === "Pride and Prejudice"
         && found[0].a === "Jane Austen"
-        && found[0].i === "https://www.gutenberg.org/ebooks/1342.epub3.images"
+        && found[0].i === "https://www.gutenberg.org/ebooks/1342.epub.noimages"
         && found[0].m === "application/epub+zip",
       JSON.stringify(found.map((b) => b.t)));
     // 7c. Combined feed: Gutenberg entries with urn:gutenberg:.
     const r = await call(combinedSearch, "GET", "/opds/search?q=" + encodeURIComponent("pride and prejudice"));
     check("7 combined search: 200 + Gutenberg entry (urn:gutenberg: + gutenberg.org href + category)",
-      r.status === 200 && r.body.includes("urn:gutenberg:https://www.gutenberg.org/ebooks/1342.epub3.images")
-        && r.body.includes("gutenberg.org/ebooks/1342.epub3.images")
+      r.status === 200 && r.body.includes("urn:gutenberg:https://www.gutenberg.org/ebooks/1342.epub.noimages")
+        && r.body.includes("gutenberg.org/ebooks/1342.epub.noimages")
         && r.body.includes('term="Project Gutenberg"'),
       `status=${r.status}`);
     // 7d. Fail-open: Gutenberg upstream 500 -> 200, no Gutenberg entries.

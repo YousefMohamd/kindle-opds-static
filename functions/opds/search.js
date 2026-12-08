@@ -337,7 +337,15 @@ export function parseGbSearchEntries(feedXml) {
 /** Pick the EPUB acquisition href from a Gutenberg per-book OPDS
  *  page. Prefers EPUB3 with images (labelled "E-readers incl.
  *  Send-to-Kindle"), then EPUB with images, then EPUB without
- *  images. Returns null when no EPUB acquisition link exists. */
+ *  images — but only while the file is small enough to serve:
+ *  Gutenberg's Varnish cache refuses very large objects
+ *  (verified 2026-12-08: the 24.8 MB EPUB3 of #1342 returns 503
+ *  "Response object too large", while the 609 KB noimages EPUB
+ *  and the 184 KB EPUB3 of #11 download fine). So an EPUB over
+ *  10 MB loses to the smaller noimages file, which always
+ *  downloads; the exact Varnish cutoff (between ~1 MB and
+ *  ~25 MB) was not mapped — 10 MB is a conservative margin.
+ *  Returns null when no EPUB acquisition link exists. */
 export function pickGbEpub(opdsXml) {
   if (typeof opdsXml !== "string") return null;
   const links = [];
@@ -345,13 +353,18 @@ export function pickGbEpub(opdsXml) {
     const tag = m[0];
     if (!tag.includes('type="application/epub+zip"')) continue;
     const href = /href="([^"]+)"/.exec(tag);
-    if (href) links.push(href[1]);
+    if (!href) continue;
+    const len = /length="(\d+)"/.exec(tag);
+    links.push({ href: href[1], length: len ? Number(len[1]) : Infinity });
   }
   if (!links.length) return null;
+  const MAX_SERVED = 10 * 1024 * 1024;
   const rank = (u) =>
     u.includes(".epub3.images") ? 0 : u.includes(".epub.images") ? 1 : u.includes(".epub.noimages") ? 2 : 3;
-  links.sort((a, b) => rank(a) - rank(b));
-  return links[0];
+  const small = links.filter((l) => l.length <= MAX_SERVED);
+  const pool = small.length ? small : links;
+  pool.sort((a, b) => rank(a.href) - rank(b.href) || a.length - b.length);
+  return pool[0].href;
 }
 
 /** Search Project Gutenberg for books matching the needle.
