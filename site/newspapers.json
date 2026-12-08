@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-08",
-  "generated_at": "2026-12-08T05:04:25.482959+00:00",
+  "generated_at": "2026-12-08T05:14:14.724155+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 10,
+      "entries": 13,
       "detail": ""
     },
     {
@@ -81,6 +81,45 @@
       "url": "https://t.me/Arabic_News_Papers/135931",
       "handle": "Arabic_News_Papers",
       "post_id": 135931,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "العرب",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135942",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135942,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "العربى الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135943",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135943,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "القدس",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-08",
+      "url": "https://t.me/Arabic_News_Papers/135944",
+      "handle": "Arabic_News_Papers",
+      "post_id": 135944,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -186,6 +225,12 @@
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
+      "count": 3
+    },
+    {
+      "code": "GB",
+      "name": "لندن",
+      "flag": "🇬🇧",
       "count": 3
     },
     {
