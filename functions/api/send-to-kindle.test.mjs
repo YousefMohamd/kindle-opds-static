@@ -228,6 +228,10 @@ check("resolveAcquisitionUrl ia (SOURCE 1): id IS the archive.org URL", resolveA
   === "https://archive.org/download/Alf-Layla-Cairo/x.pdf");
 check("resolveAcquisitionUrl ol (SOURCE 2): id IS the archive.org URL", resolveAcquisitionUrl("ol", "https://archive.org/download/miramar00mahf/miramar00mahf_epub.epub")
   === "https://archive.org/download/miramar00mahf/miramar00mahf_epub.epub");
+check("resolveAcquisitionUrl gutenberg (SOURCE 3): id IS the gutenberg.org URL", resolveAcquisitionUrl("gutenberg", "https://www.gutenberg.org/ebooks/1342.epub3.images")
+  === "https://www.gutenberg.org/ebooks/1342.epub3.images");
+check("resolveAcquisitionUrl wsar (SOURCE 4): id IS the ws-export URL", resolveAcquisitionUrl("wsar", "https://ws-export.wmcloud.org/?format=epub&lang=ar&page=Test_Book")
+  === "https://ws-export.wmcloud.org/?format=epub&lang=ar&page=Test_Book");
 check("resolveAcquisitionUrl lib=drive bad id", resolveAcquisitionUrl("drive", "a b") === null);
 check("safeFilename lib=drive stamps drive", safeFilename("نزهة الزمان", "drive", "1I7rOn96NuAgIUQBdCjmGcZnM3BCwH6uX", "pdf") === "نزهة_الزمان_RliBook_drive.pdf");
 check("resolveAcquisitionUrl bad hindawi id", resolveAcquisitionUrl("hindawi", "abc") === null);

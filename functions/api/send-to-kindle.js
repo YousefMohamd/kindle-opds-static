@@ -172,6 +172,8 @@ const LIBS = {
   // (functions/opds/search.js), not here.
   ia: { kind: "ia", label: "Internet Archive" },
   ol: { kind: "ol", label: "Open Library" },
+  gutenberg: { kind: "gutenberg", label: "Project Gutenberg" },
+  wsar: { kind: "wsar", label: "Wikisource (Arabic)" },
 };
 
 const FORMAT_MIME = {

@@ -93,11 +93,13 @@ check("5d runSearch populates lastBooks and shows the bar when a non-flagged boo
   && runSearch.includes("bookActionUrls(opds[oi], false)")
   && runSearch.includes("actionBar.hidden = !lastBooks.some(function (b) { return !b.flagged; });"));
 check("5e parseOpds captures entry id + library slug for delivery URLs",
-  html.includes('rawId = text("id").replace(/^urn:(drive|hindawi|doab|ia|ol):/, "")')
+  html.includes('rawId = text("id").replace(/^urn:(drive|hindawi|doab|ia|ol|gutenberg|wsar):/, "")')
   && html.includes("function opdsSlug(label)")
   && html.includes('"خازندار": "khazendar"')
   && html.includes('"Internet Archive": "ia"')
-  && html.includes('"Open Library": "ol"'));
+  && html.includes('"Open Library": "ol"')
+  && html.includes('"Project Gutenberg": "gutenberg"')
+  && html.includes('"Wikisource (Arabic)": "wsar"'));
 check("5f download/email pick URLs use the existing paths (/kindle/get, /api/send-to-kindle)",
   html.includes('u.get = "/kindle/get?" + q;')
   && html.includes('u.send = "/api/send-to-kindle?" + q'));

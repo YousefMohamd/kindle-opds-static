@@ -126,7 +126,7 @@ const OSD_CT = "application/opensearchdescription+xml; charset=utf-8";
 // Same fingerprint shape as the bot (src/catalog.ts isFingerprint).
 const FP_RE = /^[A-Za-z0-9_-]{22}$/;
 
-// The seven libraries, Arabic-first — same titles, ids, hrefs, counts and
+// The eight libraries, Arabic-first — same titles, ids, hrefs, counts and
 // updated dates as the combined catalog (index.xml). Counts are from the
 // 2026-11-03/05 snapshot; refresh them when the catalog snapshot is rebuilt.
 // The Drive entry is the FALLBACK: when D1 is reachable the root lists
@@ -141,6 +141,10 @@ const LIBRARIES = [
   { title: "مكتبة صفحات - هنداوي", id: "urn:static:libraries:hindawi", href: "/hindawi/index.xml", content: "1745 book", updated: "2026-11-05T00:00:00Z" },
   { title: "DOAB", id: "urn:static:libraries:doab", href: "/doab/index.xml", content: "841 book", updated: "2026-11-05T00:00:00Z" },
   { title: "Wikisource (English)", id: "urn:static:libraries:wikisource", href: "https://ws-export.wmcloud.org/opds/en/Ready_for_export.xml", content: "OPDS catalog", updated: "2026-11-05T00:00:00Z" },
+  // SOURCE 3 (2026-12-08): Project Gutenberg as an external OPDS root
+  // (browse-all + search; same shape as the Wikisource root above).
+  // Its books are also searchable via /opds/search (SOURCE 3).
+  { title: "Project Gutenberg", id: "urn:static:libraries:gutenberg", href: "https://www.gutenberg.org/ebooks/search.opds/", content: "OPDS catalog", updated: "2026-12-08T00:00:00Z" },
   { title: "مكتبات Drive", id: "urn:static:libraries:drive", href: "/drive/index.xml", content: "397 book", updated: "2026-11-26T00:00:00Z" },
 ];
 

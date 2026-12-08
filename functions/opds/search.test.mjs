@@ -14,7 +14,7 @@
 // No network, no production D1/KV, no deploy. Exit 0 = all pass.
 
 import { readFileSync } from "node:fs";
-import { onRequest as combinedSearch, loadSearchIndex, indexTextMayContain, searchInternetArchive, searchOpenLibrary, pickIaFile, iaTitleOk } from "./search.js";
+import { onRequest as combinedSearch, loadSearchIndex, indexTextMayContain, searchInternetArchive, searchOpenLibrary, searchGutenberg, searchWikisourceAr, parseGbSearchEntries, pickGbEpub, pickIaFile, iaTitleOk } from "./search.js";
 import { onRequest as khazendarSearch } from "../khazendar/opds/search.js";
 import { onRequest as quransFeed } from "./qurans.js";
 import { onRequest as quransApi } from "../api/qurans.js";
@@ -456,6 +456,170 @@ async function call(fn, method, path, env = {}) {
       r2.status === 200 && !r2.body.includes("urn:ol:"),
       `status=${r2.status}`);
     olFail = false;
+  } finally {
+    globalThis.fetch = savedFetch;
+  }
+}
+
+// 7. SOURCE 3 — Project Gutenberg (OPDS search feed).
+// Fixtures mirror the live feed shapes (verified 2026-12-08:
+// search.opds/?query=pride and prejudice -> 11 entries, #1342
+// first; /ebooks/1342.opds lists EPUB3/EPUB/Kindle links).
+{
+  const GB_FEED = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+<id>http://www.gutenberg.org/ebooks/search.opds/</id>
+<updated>2026-12-08T21:43:27Z</updated>
+<title>All Books</title>
+<entry>
+<updated>2026-12-08T21:42:14Z</updated>
+<id>https://www.gutenberg.org/ebooks/1342.opds</id>
+<title>Pride and Prejudice</title>
+<content type="text">Jane Austen</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/1342.opds"/>
+</entry>
+<entry>
+<updated>2026-12-08T21:42:14Z</updated>
+<id>https://www.gutenberg.org/ebooks/99999.opds</id>
+<title>Book Without Epub</title>
+<content type="text">Some Author</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/99999.opds"/>
+</entry>
+</feed>`;
+  const GB_BOOK_1342 = `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+<title>Pride and Prejudice by Jane Austen</title>
+<entry><title>Pride and Prejudice</title>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB (older e-readers, no images)" length="609138" href="https://www.gutenberg.org/ebooks/1342.epub.noimages"/>
+<link type="application/x-mobipocket-ebook" rel="http://opds-spec.org/acquisition" title="Kindle (no images)" length="540013" href="https://www.gutenberg.org/ebooks/1342.kindle.noimages"/>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB3 (E-readers incl. Send-to-Kindle)" length="24864457" href="https://www.gutenberg.org/ebooks/1342.epub3.images"/>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB (older e-readers)" length="24876678" href="https://www.gutenberg.org/ebooks/1342.epub.images"/>
+</entry></feed>`;
+  const GB_BOOK_NOEPUB = `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+<title>Book Without Epub</title>
+<entry><title>Book Without Epub</title>
+<link type="application/x-mobipocket-ebook" rel="http://opds-spec.org/acquisition" title="Kindle" length="540013" href="https://www.gutenberg.org/ebooks/99999.kindle.noimages"/>
+</entry></feed>`;
+  let gbFail = false;
+  const gbFetch = async (u, opts) => {
+    const url = new URL(u);
+    if (url.hostname === "www.gutenberg.org" && url.pathname === "/ebooks/search.opds/") {
+      if (gbFail) return new Response("upstream down", { status: 500 });
+      return new Response(GB_FEED, { headers: { "content-type": "application/atom+xml" } });
+    }
+    if (url.hostname === "www.gutenberg.org" && url.pathname === "/ebooks/1342.opds") {
+      return new Response(GB_BOOK_1342, { headers: { "content-type": "application/atom+xml" } });
+    }
+    if (url.hostname === "www.gutenberg.org" && url.pathname === "/ebooks/99999.opds") {
+      return new Response(GB_BOOK_NOEPUB, { headers: { "content-type": "application/atom+xml" } });
+    }
+    if (["archive.org", "openlibrary.org", "ar.wikisource.org"].includes(url.hostname)) {
+      // The other live backends are not under test here — keep them quiet.
+      return new Response("upstream down", { status: 500 });
+    }
+    return realFetch(u, opts);
+  };
+  const savedFetch = globalThis.fetch;
+  globalThis.fetch = async (u, opts) => {
+    const url = new URL(u);
+    if (url.hostname === "www.gutenberg.org" || ["archive.org", "openlibrary.org", "ar.wikisource.org"].includes(url.hostname)) return gbFetch(u, opts);
+    return savedFetch(u, opts);
+  };
+  try {
+    // 7a. Unit: feed parser + EPUB picker.
+    const parsed = parseGbSearchEntries(GB_FEED);
+    check("7 parseGbSearchEntries: 2 entries with title/author/bookHref",
+      parsed.length === 2 && parsed[0].title === "Pride and Prejudice"
+        && parsed[0].author === "Jane Austen" && parsed[0].bookHref === "/ebooks/1342.opds",
+      JSON.stringify(parsed.map((p) => p.title)));
+    check("7 parseGbSearchEntries: feed-level title never picked up",
+      !parsed.some((p) => p.title === "All Books"));
+    check("7 pickGbEpub: EPUB3-with-images preferred over EPUB/MOBI",
+      pickGbEpub(GB_BOOK_1342) === "https://www.gutenberg.org/ebooks/1342.epub3.images");
+    check("7 pickGbEpub: MOBI-only page -> null (never offer MOBI)",
+      pickGbEpub(GB_BOOK_NOEPUB) === null);
+    check("7 pickGbEpub: non-string -> null", pickGbEpub(null) === null);
+    // 7b. Unit: searchGutenberg — EPUB book found, no-EPUB dropped.
+    const found = await searchGutenberg("pride and prejudice", globalThis.fetch);
+    check("7 searchGutenberg: public book with EPUB3 found",
+      found.length === 1 && found[0].t === "Pride and Prejudice"
+        && found[0].a === "Jane Austen"
+        && found[0].i === "https://www.gutenberg.org/ebooks/1342.epub3.images"
+        && found[0].m === "application/epub+zip",
+      JSON.stringify(found.map((b) => b.t)));
+    // 7c. Combined feed: Gutenberg entries with urn:gutenberg:.
+    const r = await call(combinedSearch, "GET", "/opds/search?q=" + encodeURIComponent("pride and prejudice"));
+    check("7 combined search: 200 + Gutenberg entry (urn:gutenberg: + gutenberg.org href + category)",
+      r.status === 200 && r.body.includes("urn:gutenberg:https://www.gutenberg.org/ebooks/1342.epub3.images")
+        && r.body.includes("gutenberg.org/ebooks/1342.epub3.images")
+        && r.body.includes('term="Project Gutenberg"'),
+      `status=${r.status}`);
+    // 7d. Fail-open: Gutenberg upstream 500 -> 200, no Gutenberg entries.
+    gbFail = true;
+    const r2 = await call(combinedSearch, "GET", "/opds/search?q=" + encodeURIComponent("pride and prejudice"));
+    check("7 fail-open: Gutenberg down -> 200, static results only, no Gutenberg entries",
+      r2.status === 200 && !r2.body.includes("urn:gutenberg:"),
+      `status=${r2.status}`);
+    gbFail = false;
+  } finally {
+    globalThis.fetch = savedFetch;
+  }
+}
+
+// 8. SOURCE 4 — Wikisource Arabic (MediaWiki search + ws-export).
+// Fixtures mirror the live API shapes (verified 2026-12-08:
+// ar.wikisource.org search for "ألف ليلة وليلة" — main page first,
+// then subpages; ws-export URL -> HTTP 200, 454,483 B valid EPUB).
+{
+  const WS_DOCS = [
+    { ns: 0, title: "ألف ليلة وليلة" },
+    { ns: 0, title: "ألف ليلة وليلة/الجزء الأول" },
+    { ns: 0, title: "كتاب آخر" },
+  ];
+  let wsFail = false;
+  const wsFetch = async (u, opts) => {
+    const url = new URL(u);
+    if (url.hostname === "ar.wikisource.org" && url.pathname === "/w/api.php") {
+      if (wsFail) return new Response("upstream down", { status: 500 });
+      return new Response(JSON.stringify({ query: { search: WS_DOCS } }),
+        { headers: { "content-type": "application/json" } });
+    }
+    if (["archive.org", "openlibrary.org", "www.gutenberg.org"].includes(url.hostname)) {
+      // The other live backends are not under test here — keep them quiet.
+      return new Response("upstream down", { status: 500 });
+    }
+    return realFetch(u, opts);
+  };
+  const savedFetch = globalThis.fetch;
+  globalThis.fetch = async (u, opts) => {
+    const url = new URL(u);
+    if (url.hostname === "ar.wikisource.org" || ["archive.org", "openlibrary.org", "www.gutenberg.org"].includes(url.hostname)) return wsFetch(u, opts);
+    return savedFetch(u, opts);
+  };
+  try {
+    // 8a. Unit: searchWikisourceAr — main pages only, subpages dropped.
+    const found = await searchWikisourceAr("ألف ليلة", globalThis.fetch);
+    check("8 searchWikisourceAr: main pages found with ws-export URLs",
+      found.length === 2 && found[0].t === "ألف ليلة وليلة"
+        && found[0].i === "https://ws-export.wmcloud.org/?format=epub&lang=ar&page=%D8%A3%D9%84%D9%81_%D9%84%D9%8A%D9%84%D8%A9_%D9%88%D9%84%D9%8A%D9%84%D8%A9"
+        && found[0].m === "application/epub+zip",
+      JSON.stringify(found.map((b) => b.t)));
+    check("8 searchWikisourceAr: subpage dropped (exports one part only)",
+      !found.some((b) => b.t.includes("/")),
+      JSON.stringify(found.map((b) => b.t)));
+    // 8b. Combined feed: Wikisource entries with urn:wsar:.
+    const r = await call(combinedSearch, "GET", "/opds/search?q=" + encodeURIComponent("ألف ليلة"));
+    check("8 combined search: 200 + Wikisource entry (urn:wsar: + ws-export href + category)",
+      r.status === 200 && r.body.includes("urn:wsar:https://ws-export.wmcloud.org/?format=epub")
+        && r.body.includes("ws-export.wmcloud.org/?format=epub")
+        && r.body.includes('term="Wikisource (Arabic)"'),
+      `status=${r.status}`);
+    // 8c. Fail-open: Wikisource upstream 500 -> 200, no Wikisource entries.
+    wsFail = true;
+    const r2 = await call(combinedSearch, "GET", "/opds/search?q=" + encodeURIComponent("ألف ليلة"));
+    check("8 fail-open: Wikisource down -> 200, static results only, no Wikisource entries",
+      r2.status === 200 && !r2.body.includes("urn:wsar:"),
+      `status=${r2.status}`);
+    wsFail = false;
   } finally {
     globalThis.fetch = savedFetch;
   }

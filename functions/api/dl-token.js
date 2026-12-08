@@ -197,6 +197,8 @@ export const OPDS_LIBS = {
   // search backend (functions/opds/search.js), not here.
   ia: { kind: "ia", label: "Internet Archive" },
   ol: { kind: "ol", label: "Open Library" },
+  gutenberg: { kind: "gutenberg", label: "Project Gutenberg" },
+  wsar: { kind: "wsar", label: "Wikisource (Arabic)" },
 };
 
 function opdsIdOk(kind, id) {

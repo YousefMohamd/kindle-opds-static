@@ -68,6 +68,8 @@ async function call(env, segs, method = "GET") {
   check("2 unknown fp: 200", r.status === 200, `status=${r.status}`);
   check("2 unknown fp: public libraries listed",
     r.body.includes("khazendar") && r.body.includes("DOAB"));
+  check("2 unknown fp: Project Gutenberg root listed (SOURCE 3, 2026-12-08)",
+    r.body.includes("Project Gutenberg") && r.body.includes("gutenberg.org/ebooks/search.opds/"));
   check("2 unknown fp: not-valid notice shown",
     r.body.includes("not valid") || r.body.includes("مش صحيح"));
   check("2 unknown fp: NO private section",

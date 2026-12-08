@@ -438,9 +438,10 @@ function parseOpds(xmlText) {
     var cat = e.getElementsByTagNameNS("*", "category")[0] ||
             e.getElementsByTagName("category")[0];
     // Entry id is urn:drive:<id> / urn:hindawi:<id> / urn:doab:<url> /
-    // urn:ia:<url> / urn:ol:<url> (see functions/opds/search.js) — the raw id is what the
+    // urn:ia:<url> / urn:ol:<url> / urn:gutenberg:<url> / urn:wsar:<url>
+    // (see functions/opds/search.js) — the raw id is what the
     // delivery endpoints take (lib + id), never the urn itself.
-    var rawId = text("id").replace(/^urn:(drive|hindawi|doab|ia|ol):/, "");
+    var rawId = text("id").replace(/^urn:(drive|hindawi|doab|ia|ol|gutenberg|wsar):/, "");
     var libLabel = cat ? (cat.getAttribute("term") || "") : "";
     out.push({ title: text("title"), author: text("author"),
                library: libLabel, slug: opdsSlug(libLabel),
@@ -456,7 +457,7 @@ function parseOpds(xmlText) {
 function opdsSlug(label) {
   var map = { "خازندار": "khazendar", "مكتبة صحوه": "sahwa",
     "المكتبة الإلكترونية": "electronic", "هنداوي": "hindawi", "DOAB": "doab",
-    "Internet Archive": "ia", "Open Library": "ol" };
+    "Internet Archive": "ia", "Open Library": "ol", "Project Gutenberg": "gutenberg", "Wikisource (Arabic)": "wsar" };
   return map[label] || "";
 }
 

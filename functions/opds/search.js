@@ -293,6 +293,167 @@ export async function searchOpenLibrary(needle, fetchImpl = fetch, maxResults = 
   return out;
 }
 
+// SOURCE 3 — Project Gutenberg (OPDS search feed).
+// Gutendex (the JSON mirror) was measured 2026-12-08 at ~36 s per
+// request from the VM (three requests: ~60 s, 36.2 s, 36.7 s) —
+// far past the 8 s live-search timeout, so it would always
+// fail-open to nothing. Gutenberg's own OPDS search feed answers
+// in ~1 s (verified live: "pride and prejudice" -> 11 entries,
+// #1342 first), same catalog, same books, and its per-book OPDS
+// pages carry the acquisition links — so the search layer uses
+// the OPDS feed directly. Gutendex stays the JSON alternative if
+// the OPDS feed ever sunsets (2027) — the feed root below is the
+// one configurable value. Two hops, like SOURCE 2:
+// search.opds/?query= (entries carry a subsection link to the
+// book's own .opds page) then one fetch per book page to pick the
+// EPUB acquisition link. Gutenberg books are all public domain,
+// so no public gate is needed; the only filter is that a usable
+// EPUB link must exist. MOBI/Kindle formats are never picked
+// (Send-to-Kindle rejects MOBI by email).
+export const GB_UA = "RliBook/1.0 (https://rlibook.tech; contact: send@rlibook.tech)";
+export const GB_SEARCH_URL = "https://www.gutenberg.org/ebooks/search.opds/";
+export const GB_ROOT_URL = "https://www.gutenberg.org/ebooks/search.opds/";
+
+/** Parse Gutenberg search.opds entries: [{ title, author, bookHref }].
+ *  The feed is Atom; each <entry> has <title>, <content type="text">
+ *  (the author) and a subsection <link> to /ebooks/<id>.opds. The
+ *  feed-level <title> ("All Books") sits outside any <entry>, so it
+ *  is never picked up. */
+export function parseGbSearchEntries(feedXml) {
+  if (typeof feedXml !== "string") return [];
+  const out = [];
+  for (const m of feedXml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    const e = m[1];
+    const title = /<title>([^<]*)<\/title>/.exec(e);
+    const author = /<content[^>]*>([^<]*)<\/content>/.exec(e);
+    const sub = /<link[^>]*rel="subsection"[^>]*href="([^"]+)"[^>]*>/.exec(e)
+      || /<link[^>]*href="([^"]+)"[^>]*rel="subsection"[^>]*>/.exec(e);
+    if (!title || !sub) continue;
+    out.push({ title: title[1].trim(), author: author ? author[1].trim() : "", bookHref: sub[1] });
+  }
+  return out;
+}
+
+/** Pick the EPUB acquisition href from a Gutenberg per-book OPDS
+ *  page. Prefers EPUB3 with images (labelled "E-readers incl.
+ *  Send-to-Kindle"), then EPUB with images, then EPUB without
+ *  images. Returns null when no EPUB acquisition link exists. */
+export function pickGbEpub(opdsXml) {
+  if (typeof opdsXml !== "string") return null;
+  const links = [];
+  for (const m of opdsXml.matchAll(/<link\b[^>]*>/g)) {
+    const tag = m[0];
+    if (!tag.includes('type="application/epub+zip"')) continue;
+    const href = /href="([^"]+)"/.exec(tag);
+    if (href) links.push(href[1]);
+  }
+  if (!links.length) return null;
+  const rank = (u) =>
+    u.includes(".epub3.images") ? 0 : u.includes(".epub.images") ? 1 : u.includes(".epub.noimages") ? 2 : 3;
+  links.sort((a, b) => rank(a) - rank(b));
+  return links[0];
+}
+
+/** Search Project Gutenberg for books matching the needle.
+ *  Two hops: search.opds/?query=, then one .opds fetch per hit
+ *  (in parallel; one failure drops one book, never the rest).
+ *  Fail-open: any error returns []. Returns [{ t, a, i, m }] in
+ *  the static-index shape (i = the direct download URL). */
+export async function searchGutenberg(needle, fetchImpl = fetch, maxResults = 10) {
+  const clean = String(needle || "").trim();
+  if (!clean) return [];
+  const url = new URL(GB_SEARCH_URL);
+  url.searchParams.set("query", clean);
+  let res;
+  try {
+    res = await fetchImpl(url.toString(), {
+      headers: { "user-agent": GB_UA, accept: "application/atom+xml" },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch { return []; }
+  if (!res || !res.ok) return [];
+  let xml;
+  try { xml = await res.text(); } catch { return []; }
+  const entries = parseGbSearchEntries(xml).slice(0, maxResults);
+  const settled = await Promise.allSettled(entries.map(async (e) => {
+    const bookUrl = e.bookHref.startsWith("http") ? e.bookHref : "https://www.gutenberg.org" + e.bookHref;
+    let page;
+    try {
+      const pres = await fetchImpl(bookUrl, {
+        headers: { "user-agent": GB_UA, accept: "application/atom+xml" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!pres || !pres.ok) return null;
+      page = await pres.text();
+    } catch { return null; }
+    const href = pickGbEpub(page);
+    if (!href) return null;
+    return { t: e.title, a: e.author, i: href, m: "application/epub+zip" };
+  }));
+  const out = [];
+  for (const s of settled) {
+    if (s.status === "fulfilled" && s.value) out.push(s.value);
+  }
+  return out;
+}
+
+// SOURCE 4 — Wikisource Arabic (MediaWiki search + ws-export).
+// Two different services: the search API finds the book's page
+// title; the EPUB is generated on demand by ws-export from that
+// title (verified live 2026-12-08: "ألف ليلة وليلة" -> HTTP 200,
+// 454,483 B valid EPUB in 2.3 s). No per-hit export check: the
+// title came from the search API, so the page exists, and
+// triggering a full export per hit would cost seconds per book
+// and waste generation work — the URL is offered as-is and the
+// file is fetched when the user taps it. Only top-level pages
+// (no "/" — subpages like "الجزء الأول" export one part only)
+// in the main namespace are kept. Author is empty: the search
+// API returns no author field (the feed omits <author> then).
+export const WS_UA = "RliBook/1.0 (https://rlibook.tech; contact: send@rlibook.tech)";
+export const WS_API_URL = "https://ar.wikisource.org/w/api.php";
+export const WS_EXPORT_URL = "https://ws-export.wmcloud.org/";
+
+/** Search Wikisource Arabic for books matching the needle.
+ *  One hop (search API only). Fail-open: any error returns [].
+ *  Returns [{ t, a, i, m }] (i = the ws-export EPUB URL). */
+export async function searchWikisourceAr(needle, fetchImpl = fetch, maxResults = 10) {
+  const clean = String(needle || "").trim();
+  if (!clean) return [];
+  const url = new URL(WS_API_URL);
+  url.searchParams.set("action", "query");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("list", "search");
+  url.searchParams.set("srsearch", clean);
+  url.searchParams.set("srnamespace", "0");
+  url.searchParams.set("srlimit", String(maxResults));
+  let res;
+  try {
+    res = await fetchImpl(url.toString(), {
+      headers: { "user-agent": WS_UA, accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch { return []; }
+  if (!res || !res.ok) return [];
+  let data;
+  try { data = await res.json(); } catch { return []; }
+  const hits = (data && data.query && data.query.search) || [];
+  const out = [];
+  for (const h of hits) {
+    const title = h && typeof h.title === "string" ? h.title.trim() : "";
+    if (!title || title.includes("/")) continue;
+    if (h.ns !== undefined && h.ns !== 0) continue;
+    const page = encodeURIComponent(title.replace(/ /g, "_"));
+    out.push({
+      t: title,
+      a: "",
+      i: WS_EXPORT_URL + "?format=epub&lang=ar&page=" + page,
+      m: "application/epub+zip",
+    });
+    if (out.length >= maxResults) break;
+  }
+  return out;
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   if (context.request.method !== "GET") {
@@ -320,6 +481,10 @@ export async function onRequest(context) {
     {slug: "ia", label: "Internet Archive", kind: "ia", live: true},
     // SOURCE 2: Open Library — search layer over the IA files.
     {slug: "ol", label: "Open Library", kind: "ol", live: true},
+    // SOURCE 3: Project Gutenberg (English classics, OPDS search).
+    {slug: "gutenberg", label: "Project Gutenberg", kind: "gutenberg", live: true},
+    // SOURCE 4: Wikisource Arabic (heritage texts, ws-export EPUB).
+    {slug: "wsar", label: "Wikisource (Arabic)", kind: "wsar", live: true},
   ];
   const needle = q.toLowerCase();
   const hits = [];
@@ -327,7 +492,9 @@ export async function onRequest(context) {
     if (lib.live) {
       // Live backend: fail-open by design (see searchInternetArchive).
       const live = lib.slug === "ia" ? await searchInternetArchive(q, fetch)
-        : lib.slug === "ol" ? await searchOpenLibrary(q, fetch) : [];
+        : lib.slug === "ol" ? await searchOpenLibrary(q, fetch)
+        : lib.slug === "gutenberg" ? await searchGutenberg(q, fetch)
+        : lib.slug === "wsar" ? await searchWikisourceAr(q, fetch) : [];
       for (const b of live) {
         hits.push({lib, b});
         if (hits.length >= 100) break;
@@ -372,6 +539,14 @@ export async function onRequest(context) {
     } else if (lib.kind === "ol") {
       // OL: the id IS the direct download URL (same shape as IA/DOAB).
       id = "urn:ol:" + b.i;
+      href = b.i;
+    } else if (lib.kind === "gutenberg") {
+      // Gutenberg: the id IS the direct download URL (same shape as IA/OL/DOAB).
+      id = "urn:gutenberg:" + b.i;
+      href = b.i;
+    } else if (lib.kind === "wsar") {
+      // Wikisource Arabic: the id IS the ws-export EPUB URL.
+      id = "urn:wsar:" + b.i;
       href = b.i;
     } else {
       id = "urn:doab:" + b.i;

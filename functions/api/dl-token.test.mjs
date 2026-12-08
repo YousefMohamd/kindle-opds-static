@@ -262,6 +262,42 @@ console.log("2. OPDS acceptance + validation:");
   check("2a-ol resolveOpdsAcquisitionUrl bad id -> null",
     resolveOpdsAcquisitionUrl("ol", "not a url") === null);
 }
+// 2a-gb. lib=gutenberg (SOURCE 3, 2026-12-08): the id IS the direct
+// gutenberg.org EPUB URL — the mint + /k/ short link resolve it
+// as-is (same shape as IA/OL/DOAB), no new fetch path.
+{
+  const kv = makeKv();
+  const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
+  const GB_URL = "https://www.gutenberg.org/ebooks/1342.epub3.images";
+  const r = await call({ lib: "gutenberg", id: GB_URL, f: "epub" }, env, "10.0.0.13");
+  check("2a-gb lib=gutenberg mints: 200 ok", r.status === 200 && r.body.ok === true, "status " + r.status);
+  check("2a-gb url is null (OPDS: no proxy URL; the short link is the path)",
+    r.body.url === null, "url=" + r.body.url);
+  check("2a-gb short resolves to the gutenberg.org EPUB URL",
+    (await resolveShortLink(env, r.body.short.slice(3)))?.url === GB_URL);
+  check("2a-gb resolveOpdsAcquisitionUrl gutenberg -> the URL as-is",
+    resolveOpdsAcquisitionUrl("gutenberg", GB_URL) === GB_URL);
+  check("2a-gb resolveOpdsAcquisitionUrl bad id -> null",
+    resolveOpdsAcquisitionUrl("gutenberg", "not a url") === null);
+}
+// 2a-wsar. lib=wsar (SOURCE 4, 2026-12-08): the id IS the ws-export
+// EPUB URL — the mint + /k/ short link resolve it as-is (same shape
+// as IA/OL/DOAB), no new fetch path.
+{
+  const kv = makeKv();
+  const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
+  const WS_URL = "https://ws-export.wmcloud.org/?format=epub&lang=ar&page=Test_Book";
+  const r = await call({ lib: "wsar", id: WS_URL, f: "epub" }, env, "10.0.0.14");
+  check("2a-wsar lib=wsar mints: 200 ok", r.status === 200 && r.body.ok === true, "status " + r.status);
+  check("2a-wsar url is null (OPDS: no proxy URL; the short link is the path)",
+    r.body.url === null, "url=" + r.body.url);
+  check("2a-wsar short resolves to the ws-export EPUB URL",
+    (await resolveShortLink(env, r.body.short.slice(3)))?.url === WS_URL);
+  check("2a-wsar resolveOpdsAcquisitionUrl wsar -> the URL as-is",
+    resolveOpdsAcquisitionUrl("wsar", WS_URL) === WS_URL);
+  check("2a-wsar resolveOpdsAcquisitionUrl bad id -> null",
+    resolveOpdsAcquisitionUrl("wsar", "not a url") === null);
+}
 {
   const env = { RLIBOOK_KV: makeKv(), PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const badLib = await call({ lib: "nope", id: "1234567890", f: "epub" }, env, "10.0.0.2");
