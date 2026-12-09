@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-09",
-  "generated_at": "2026-12-09T08:34:07.064005+00:00",
+  "generated_at": "2026-12-09T08:54:05.066290+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -9,14 +9,14 @@
       "status": "error",
       "posts_seen": 0,
       "entries": 0,
-      "detail": "API read failed: A wait of 35092 seconds is required (caused by ResolveUsernameRequest)"
+      "detail": "API read failed: A wait of 33895 seconds is required (caused by ResolveUsernameRequest)"
     },
     {
       "key": "joinchat/VGPv_tnlgUJlNjdl",
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 46,
+      "entries": 47,
       "detail": ""
     },
     {
@@ -53,6 +53,19 @@
       "url": "https://t.me/Arabic_News_Papers/136041",
       "handle": "Arabic_News_Papers",
       "post_id": 136041,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الأهرام+",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136044",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136044,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -635,7 +648,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 7
+      "count": 8
     },
     {
       "code": "SA",
