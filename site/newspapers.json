@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-09",
-  "generated_at": "2026-12-09T07:24:15.574515+00:00",
+  "generated_at": "2026-12-09T07:34:10.230291+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -9,14 +9,14 @@
       "status": "error",
       "posts_seen": 0,
       "entries": 0,
-      "detail": "API read failed: A wait of 39284 seconds is required (caused by ResolveUsernameRequest)"
+      "detail": "API read failed: A wait of 38689 seconds is required (caused by ResolveUsernameRequest)"
     },
     {
       "key": "joinchat/VGPv_tnlgUJlNjdl",
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 25,
+      "entries": 39,
       "detail": ""
     },
     {
@@ -31,6 +31,45 @@
   "egypt": [],
   "other": [
     {
+      "name": "OMAN Oman Daily Observer",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136025",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136025,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "Qatar GT",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136031",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136031,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "Qatar Qt",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136030",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136030,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "Saudi Gazette",
       "country": "SA",
       "country_name": "السعودية",
@@ -41,6 +80,19 @@
       "url": "https://t.me/Arabic_News_Papers/136002",
       "handle": "Arabic_News_Papers",
       "post_id": 136002,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "أخبار الخليج",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136023",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136023,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -57,6 +109,32 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الأيام",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136020",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136020,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "البلاد",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136022",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136022,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "الجزيرة",
       "country": "SA",
       "country_name": "السعودية",
@@ -67,6 +145,32 @@
       "url": "https://t.me/Arabic_News_Papers/136004",
       "handle": "Arabic_News_Papers",
       "post_id": 136004,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الرؤية",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136026",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136026,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الراية",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136032",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136032,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -96,6 +200,32 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الشرق",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136034",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136034,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "العرب",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136035",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136035,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "القبس",
       "country": "KW",
       "country_name": "الكويت",
@@ -122,6 +252,45 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الوطن",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136033",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136033,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الوطن",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136027",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136027,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الوطن",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136021",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136021,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "عكاظ",
       "country": "SA",
       "country_name": "السعودية",
@@ -132,6 +301,19 @@
       "url": "https://t.me/Arabic_News_Papers/136011",
       "handle": "Arabic_News_Papers",
       "post_id": 136011,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "عُمان",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136028",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136028,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -364,10 +546,28 @@
       "count": 5
     },
     {
+      "code": "QA",
+      "name": "قطر",
+      "flag": "🇶🇦",
+      "count": 6
+    },
+    {
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
       "count": 3
+    },
+    {
+      "code": "BH",
+      "name": "البحرين",
+      "flag": "🇧🇭",
+      "count": 4
+    },
+    {
+      "code": "OM",
+      "name": "عُمان",
+      "flag": "🇴🇲",
+      "count": 4
     },
     {
       "code": "GB",
@@ -409,6 +609,21 @@
     "الشاهد"
   ],
   "dropped": [
+    {
+      "name": "😄😁😄  صحف قطر  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف سلطنه عمان  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف البحرين  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
     {
       "name": "😄😁😄  صحف لندن  😄😁😁",
       "reason": "header",
@@ -455,27 +670,12 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
-      "name": "😄😁😄  صحف البحرين  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف قطر  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "😄😁😄  صحف اليوم الثلاثاء 08-12-26   😄😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "😄😁😄  صحف الامارات  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف سلطنه عمان  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
@@ -511,11 +711,6 @@
     },
     {
       "name": "😄😁😄  صحف اليوم السبت 05-12-26  😄😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄. صحف مصر  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
