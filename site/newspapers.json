@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-09",
-  "generated_at": "2026-12-09T10:54:32.877406+00:00",
+  "generated_at": "2026-12-09T11:05:52.997762+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -9,7 +9,7 @@
       "status": "error",
       "posts_seen": 0,
       "entries": 0,
-      "detail": "API read failed: A wait of 26666 seconds is required (caused by ResolveUsernameRequest)"
+      "detail": "API read failed: A wait of 25986 seconds is required (caused by ResolveUsernameRequest)"
     },
     {
       "key": "joinchat/VGPv_tnlgUJlNjdl",
