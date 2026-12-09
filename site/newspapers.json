@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-09",
-  "generated_at": "2026-12-09T09:44:27.072253+00:00",
+  "generated_at": "2026-12-09T09:54:46.183866+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -9,14 +9,14 @@
       "status": "error",
       "posts_seen": 0,
       "entries": 0,
-      "detail": "API read failed: A wait of 30872 seconds is required (caused by ResolveUsernameRequest)"
+      "detail": "API read failed: A wait of 30254 seconds is required (caused by ResolveUsernameRequest)"
     },
     {
       "key": "joinchat/VGPv_tnlgUJlNjdl",
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 49,
+      "entries": 50,
       "detail": ""
     },
     {
@@ -40,6 +40,19 @@
       "url": "https://t.me/Arabic_News_Papers/136037",
       "handle": "Arabic_News_Papers",
       "post_id": 136037,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الأهالى",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-09",
+      "url": "https://t.me/Arabic_News_Papers/136048",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136048,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -674,7 +687,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 10
+      "count": 11
     },
     {
       "code": "SA",
@@ -747,6 +760,11 @@
   ],
   "dropped": [
     {
+      "name": "😄😁😄  صحف الاردن  😄😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف مصر  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -793,11 +811,6 @@
     },
     {
       "name": "😄😁😄  صحف العراق  😄😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف الاردن  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
