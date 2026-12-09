@@ -1364,35 +1364,37 @@
       "id": 3939940292,
       "access_hash": -6005225795084843817,
       "type": "channel",
-      "resolved_at": "2026-11-08T22:37:49.748974+00:00"
+      "resolved_at": "2026-12-09T00:40:51.669282+00:00"
     },
     "read4or": {
       "handle": "READ4OR",
       "id": 1106216912,
       "access_hash": 3895777504495202563,
       "type": "channel",
-      "resolved_at": "2026-11-08T22:37:55.445176+00:00"
+      "resolved_at": "2026-12-09T00:40:51.839884+00:00"
     },
     "rff404": {
       "handle": "Rff404",
       "id": 2159967589,
       "access_hash": -9179734189733256022,
       "type": "channel",
-      "resolved_at": "2026-11-08T22:38:01.743212+00:00"
+      "resolved_at": "2026-12-09T00:40:52.013148+00:00"
     },
     "sariqriwayat": {
       "handle": "SARIQriwayat",
       "id": 1546257322,
       "access_hash": 2122701020778184932,
       "type": "channel",
-      "resolved_at": "2026-11-08T22:38:02.487984+00:00"
+      "resolved_at": "2026-12-09T00:40:52.184033+00:00"
     },
     "goldenshamelagroup": {
       "handle": "GoldenshamelaGroup",
       "id": 1398626525,
       "access_hash": -5024104648694588840,
       "type": "channel",
-      "resolved_at": "2026-11-08T22:38:03.699694+00:00"
+      "resolved_at": "2026-11-08T22:38:03.699694+00:00",
+      "failed_at": "2026-12-09T00:40:52.352490+00:00",
+      "failures": 1
     },
     "isalmickindl": {
       "handle": "isalmickindl",
