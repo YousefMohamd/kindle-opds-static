@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-10",
-  "generated_at": "2026-12-10T16:44:32.173670+00:00",
+  "generated_at": "2026-12-10T16:54:32.384933+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 74,
+      "entries": 79,
       "detail": ""
     },
     {
@@ -50,9 +50,9 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-10",
-      "url": "https://t.me/arabJournalism/253496",
+      "url": "https://t.me/arabJournalism/253500",
       "handle": "arabJournalism",
-      "post_id": 253496,
+      "post_id": 253500,
       "source": "arabJournalism"
     },
     {
@@ -63,9 +63,9 @@
       "region": "egypt",
       "edition": "evening",
       "date": "2026-12-10",
-      "url": "https://t.me/arabJournalism/253490",
+      "url": "https://t.me/arabJournalism/253498",
       "handle": "arabJournalism",
-      "post_id": 253490,
+      "post_id": 253498,
       "source": "arabJournalism"
     },
     {
@@ -141,10 +141,10 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-10",
-      "url": "https://t.me/Arabic_News_Papers/136132",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136132,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253499",
+      "handle": "arabJournalism",
+      "post_id": 253499,
+      "source": "arabJournalism"
     },
     {
       "name": "المصرى اليوم",
@@ -1014,10 +1014,23 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-10",
-      "url": "https://t.me/Arabic_News_Papers/136068",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136068,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/253503",
+      "handle": "arabJournalism",
+      "post_id": 253503,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "النهار الدولية",
+      "country": "LB",
+      "country_name": "لبنان",
+      "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-10",
+      "url": "https://t.me/arabJournalism/253502",
+      "handle": "arabJournalism",
+      "post_id": 253502,
+      "source": "arabJournalism"
     },
     {
       "name": "طريق الشعب",
@@ -1255,7 +1268,7 @@
       "code": "LB",
       "name": "لبنان",
       "flag": "🇱🇧",
-      "count": 1
+      "count": 2
     },
     {
       "code": "JO",
@@ -1299,6 +1312,11 @@
     "الشاهد"
   ],
   "dropped": [
+    {
+      "name": "🇱🇧",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇪🇬",
       "reason": "flag_or_emoji_only",
@@ -1357,11 +1375,6 @@
     {
       "name": "10 Dec 2026",
       "reason": "bare_date",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇱🇧",
-      "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
     {
