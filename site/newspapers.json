@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-10",
-  "generated_at": "2026-12-09T22:45:14.595789+00:00",
+  "generated_at": "2026-12-10T05:34:12.011774+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 10,
+      "entries": 13,
       "detail": ""
     },
     {
@@ -67,6 +67,45 @@
       "url": "https://t.me/Arabic_News_Papers/136064",
       "handle": "Arabic_News_Papers",
       "post_id": 136064,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "العرب",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-10",
+      "url": "https://t.me/Arabic_News_Papers/136075",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136075,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "العربى الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-10",
+      "url": "https://t.me/Arabic_News_Papers/136076",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136076,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "القدس",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-10",
+      "url": "https://t.me/Arabic_News_Papers/136077",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136077,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -166,6 +205,12 @@
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
+      "count": 3
+    },
+    {
+      "code": "GB",
+      "name": "لندن",
+      "flag": "🇬🇧",
       "count": 3
     },
     {
@@ -275,6 +320,11 @@
       "name": "07 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
+    },
+    {
+      "name": "😄😁😄  صحف لندن  😄😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "😄😁😄  صحف الكويت  😄😁",
