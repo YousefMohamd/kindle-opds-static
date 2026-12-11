@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-11",
-  "generated_at": "2026-12-11T10:33:57.967136+00:00",
+  "generated_at": "2026-12-11T10:44:11.720225+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 13,
+      "entries": 15,
       "detail": ""
     },
     {
@@ -30,6 +30,32 @@
   ],
   "egypt": [],
   "other": [
+    {
+      "name": "Bahrain Daily Tribune",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-11",
+      "url": "https://t.me/Arabic_News_Papers/136153",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136153,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "Bahrain Gulf weekly",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-11",
+      "url": "https://t.me/Arabic_News_Papers/136154",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136154,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
     {
       "name": "الأنباء",
       "country": "KW",
@@ -206,6 +232,12 @@
       "name": "الكويت",
       "flag": "🇰🇼",
       "count": 3
+    },
+    {
+      "code": "BH",
+      "name": "البحرين",
+      "flag": "🇧🇭",
+      "count": 2
     },
     {
       "code": "GB",
