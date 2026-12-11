@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-11",
-  "generated_at": "2026-12-11T13:34:07.356850+00:00",
+  "generated_at": "2026-12-11T13:44:17.601757+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 50,
+      "entries": 58,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 32,
+      "entries": 46,
       "detail": ""
     },
     {
@@ -28,7 +28,99 @@
       "detail": "private channel — the owner's join request is pending; this tool never joins"
     }
   ],
-  "egypt": [],
+  "egypt": [
+    {
+      "name": "الأخبار",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-11",
+      "url": "https://t.me/arabJournalism/253578",
+      "handle": "arabJournalism",
+      "post_id": 253578,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الأهرام",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-11",
+      "url": "https://t.me/arabJournalism/253581",
+      "handle": "arabJournalism",
+      "post_id": 253581,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الجمهورية",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-11",
+      "url": "https://t.me/arabJournalism/253576",
+      "handle": "arabJournalism",
+      "post_id": 253576,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الشروق",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-11",
+      "url": "https://t.me/arabJournalism/253579",
+      "handle": "arabJournalism",
+      "post_id": 253579,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "المساء",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-11",
+      "url": "https://t.me/arabJournalism/253574",
+      "handle": "arabJournalism",
+      "post_id": 253574,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "المصري اليوم",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-11",
+      "url": "https://t.me/arabJournalism/253575",
+      "handle": "arabJournalism",
+      "post_id": 253575,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الوفد",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-11",
+      "url": "https://t.me/arabJournalism/253577",
+      "handle": "arabJournalism",
+      "post_id": 253577,
+      "source": "arabJournalism"
+    }
+  ],
   "other": [
     {
       "name": "Arab News",
@@ -813,6 +905,12 @@
   ],
   "countries": [
     {
+      "code": "EG",
+      "name": "مصر",
+      "flag": "🇪🇬",
+      "count": 7
+    },
+    {
       "code": "SA",
       "name": "السعودية",
       "flag": "🇸🇦",
@@ -901,6 +999,11 @@
   ],
   "dropped": [
     {
+      "name": "🇪🇬",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
       "name": "🇵🇸",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -956,11 +1059,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇪🇬",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "🇮🇶",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -982,6 +1080,11 @@
     },
     {
       "name": "😄😁😄  صحف مصر  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف الامارات  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
