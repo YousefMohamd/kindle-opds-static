@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-12",
-  "generated_at": "2026-12-12T11:43:59.508767+00:00",
+  "generated_at": "2026-12-12T11:54:05.720159+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 38,
+      "entries": 48,
       "detail": ""
     },
     {
@@ -565,6 +565,136 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الأخبار",
+      "country": "LB",
+      "country_name": "لبنان",
+      "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253637",
+      "handle": "arabJournalism",
+      "post_id": 253637,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الأيام",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253627",
+      "handle": "arabJournalism",
+      "post_id": 253627,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الجمهورية",
+      "country": "LB",
+      "country_name": "لبنان",
+      "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253636",
+      "handle": "arabJournalism",
+      "post_id": 253636,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الحياة الجديدة",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253628",
+      "handle": "arabJournalism",
+      "post_id": 253628,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الدستور",
+      "country": "JO",
+      "country_name": "الأردن",
+      "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253632",
+      "handle": "arabJournalism",
+      "post_id": 253632,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الرأي",
+      "country": "JO",
+      "country_name": "الأردن",
+      "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253634",
+      "handle": "arabJournalism",
+      "post_id": 253634,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الغد",
+      "country": "JO",
+      "country_name": "الأردن",
+      "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253633",
+      "handle": "arabJournalism",
+      "post_id": 253633,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "القدس",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253629",
+      "handle": "arabJournalism",
+      "post_id": 253629,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "اللواء",
+      "country": "LB",
+      "country_name": "لبنان",
+      "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253638",
+      "handle": "arabJournalism",
+      "post_id": 253638,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "فلسطين",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/arabJournalism/253630",
+      "handle": "arabJournalism",
+      "post_id": 253630,
+      "source": "arabJournalism"
+    },
+    {
       "name": "Gulf Daily News 12/12/26",
       "country": "XX",
       "country_name": "غير محدد",
@@ -687,6 +817,24 @@
       "count": 6
     },
     {
+      "code": "LB",
+      "name": "لبنان",
+      "flag": "🇱🇧",
+      "count": 3
+    },
+    {
+      "code": "JO",
+      "name": "الأردن",
+      "flag": "🇯🇴",
+      "count": 3
+    },
+    {
+      "code": "PS",
+      "name": "فلسطين",
+      "flag": "🇵🇸",
+      "count": 4
+    },
+    {
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
@@ -703,6 +851,21 @@
     "Gulf Daily News 12/12/26"
   ],
   "dropped": [
+    {
+      "name": "🇱🇧",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇯🇴",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇵🇸",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇪🇬",
       "reason": "flag_or_emoji_only",
@@ -744,11 +907,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇵🇸",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "🇰🇼",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -764,17 +922,7 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇱🇧",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "🇮🇶",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇯🇴",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
