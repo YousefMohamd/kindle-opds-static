@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-12",
-  "generated_at": "2026-12-12T06:00:55.673337+00:00",
+  "generated_at": "2026-12-12T08:33:48.415267+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 6,
+      "entries": 11,
       "detail": ""
     },
     {
@@ -31,6 +31,19 @@
   "egypt": [],
   "other": [
     {
+      "name": "Bahrain Daily Tribune",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/Arabic_News_Papers/136203",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136203,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "Qatar Gulf Times",
       "country": "QA",
       "country_name": "قطر",
@@ -41,6 +54,32 @@
       "url": "https://t.me/Arabic_News_Papers/136198",
       "handle": "Arabic_News_Papers",
       "post_id": 136198,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "اخبار الخليج",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/Arabic_News_Papers/136205",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136205,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الايام",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/Arabic_News_Papers/136206",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136206,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -83,6 +122,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الوطن",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/Arabic_News_Papers/136207",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136207,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "عكاظ",
       "country": "SA",
       "country_name": "السعودية",
@@ -107,6 +159,19 @@
       "handle": "Arabic_News_Papers",
       "post_id": 136201,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "البحربن البلاد",
+      "country": "XX",
+      "country_name": "غير محدد",
+      "flag": "🌍",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/Arabic_News_Papers/136204",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136204,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
   ],
   "countries": [
@@ -123,14 +188,21 @@
       "count": 2
     },
     {
+      "code": "BH",
+      "name": "البحرين",
+      "flag": "🇧🇭",
+      "count": 4
+    },
+    {
       "code": "XX",
       "name": "غير محدد",
       "flag": "🌍",
-      "count": 1
+      "count": 2
     }
   ],
   "empty": false,
   "unmatched": [
+    "البحربن البلاد",
     "Gulf Daily News 12/12/26"
   ],
   "dropped": [
@@ -215,6 +287,11 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄  صحف لندن  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "https://share.google/MrVN2YIB1YBgRPZnd",
       "reason": "url",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -262,11 +339,6 @@
     {
       "name": "Flipbook https://share.google/dAIBBhPhOS5Tg3lle",
       "reason": "url",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف لندن  😁😁😁",
-      "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
