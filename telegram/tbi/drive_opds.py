@@ -159,6 +159,40 @@ def navigation_feed(libraries: list[dict]) -> str:
     return "".join(parts)
 
 
+# The root catalog (index.xml) carries a "مكتبات Drive" bucket node
+# linking to drive/index.xml. Its content must be the NUMBER OF
+# PUBLIC LIBRARIES in that feed — it once said "397 book" (Oriental
+# Music's book count), which read as 397 libraries in KOReader.
+# Every write of the navigation feed re-derives it from the same
+# library list, so it can never drift from what the node opens.
+ROOT_DRIVE_NODE_RE = re.compile(
+    r"(<id>urn:static:libraries:drive</id>.*?<content type=\"text\">)"
+    r"[^<]*(</content>)")
+
+
+def patch_root_drive_node(out_dir: Path, library_count: int) -> bool:
+    """Set the root index.xml Drive-bucket content to the library count.
+
+    ``out_dir`` is the drive/ dir; the root catalog is its parent's
+    index.xml. No-op (False) when that file or node is absent — a
+    scratch/test out dir must never fail the sweep. Only the bucket
+    node (exact id, no :<folder> suffix) is touched; per-library
+    entries keep their book counts.
+    """
+    root_index = out_dir.parent / "index.xml"
+    if not root_index.exists():
+        return False
+    text = root_index.read_text(encoding="utf-8")
+    label = f"{library_count} librar" + ("y" if library_count == 1 else "ies")
+    new, n = ROOT_DRIVE_NODE_RE.subn(
+        lambda m: m.group(1) + label + m.group(2), text, count=1)
+    if n != 1:
+        return False
+    if new != text:
+        root_index.write_text(new, encoding="utf-8")
+    return True
+
+
 def registry_visibility(registry: dict, folder_id: str) -> str:
     for e in registry.get("libraries", []):
         if e.get("folder_id") == folder_id:
@@ -231,6 +265,7 @@ def write_all_public(out_dir: Path, libs: list[dict]) -> dict:
         json.dumps(all_rows, ensure_ascii=False), encoding="utf-8")
     (out_dir / "index.xml").write_text(
         navigation_feed(nav_libs), encoding="utf-8")
+    patch_root_drive_node(out_dir, len(nav_libs))
     return counts
 
 
@@ -315,6 +350,7 @@ def retract_from_combined(out_dir: Path, folder_id: str,
         kept = [e for e in parse_nav_entries(nav_path.read_text(encoding="utf-8"))
                 if e["folder_id"] != folder_id]
         nav_path.write_text(navigation_feed(kept), encoding="utf-8")
+        patch_root_drive_node(out_dir, len(kept))
     index_path = out_dir / "search-index.json"
     if index_path.exists() and file_ids:
         try:
@@ -504,6 +540,7 @@ def main() -> int:
                 nav_libs.append(e)
     nav_libs.sort(key=lambda l: l["title"].lower())
     nav_path.write_text(navigation_feed(nav_libs), encoding="utf-8")
+    patch_root_drive_node(out_dir, len(nav_libs))
     print(f"Wrote {out_dir}/search-index.json ({len(index_rows)} books), "
           f"{lib_dir}/index.xml, {nav_path} ({len(nav_libs)} libraries)")
     return 0

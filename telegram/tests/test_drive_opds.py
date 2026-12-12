@@ -337,3 +337,32 @@ def test_retract_orphan_feeds_ignores_non_folder_dirs(tmp_path):
     assert removed == [FOLDER]
     assert not (out / FOLDER).exists()
     assert (out / "notes" / "index.xml").exists()
+
+
+def test_patch_root_drive_node_counts_libraries_not_books(tmp_path):
+    """Root bucket node shows the library count, derived from the nav
+    list — never a book count (the "397 book" = 397 libraries bug).
+    Per-library entries keep their book counts untouched."""
+    out = tmp_path / "drive"
+    out.mkdir()
+    (tmp_path / "index.xml").write_text(
+        '<feed><entry><title>مكتبات Drive</title>'
+        '<id>urn:static:libraries:drive</id>'
+        '<link rel="subsection" href="drive/index.xml"/>'
+        '<content type="text">397 book</content></entry>'
+        '<entry><title>Oriental Music</title>'
+        f'<id>urn:static:libraries:drive:{FOLDER}</id>'
+        '<content type="text">397 book</content></entry></feed>',
+        encoding="utf-8")
+    assert drive_opds.patch_root_drive_node(out, 1) is True
+    text = (tmp_path / "index.xml").read_text(encoding="utf-8")
+    assert '<content type="text">1 library</content>' in text
+    assert text.count("397 book") == 1  # only Oriental Music's own entry
+    assert drive_opds.patch_root_drive_node(out, 3) is True
+    assert "3 libraries" in (tmp_path / "index.xml").read_text(encoding="utf-8")
+
+
+def test_patch_root_drive_node_noop_without_root_index(tmp_path):
+    out = tmp_path / "drive"
+    out.mkdir()
+    assert drive_opds.patch_root_drive_node(out, 1) is False

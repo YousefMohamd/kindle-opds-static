@@ -133,7 +133,12 @@ const FP_RE = /^[A-Za-z0-9_-]{22}$/;
 // each public Drive library by name instead (getPublicDriveLibraries,
 // item 4 T1/D7) — the bucket only shows when D1 is down or unbound.
 // Its href is the public-libraries navigation feed built by
-// telegram/tbi/drive_opds.py (public libraries only).
+// telegram/tbi/drive_opds.py (public libraries only). Its content
+// is the NUMBER OF PUBLIC LIBRARIES in that feed ("1 library"),
+// never a book count — it once said "397 book" (Oriental Music's
+// book count), which read as 397 libraries in KOReader. Refresh it
+// with the snapshot whenever the public-library set changes; the
+// static root index.xml node is kept in sync by drive_opds.py.
 const LIBRARIES = [
   { title: "خازندار المكتبة العربية", id: "urn:static:libraries:khazendar", href: "/khazendar/index.xml", content: "6392 book", updated: "2026-11-04T00:00:00Z" },
   { title: "مكتبة صحوه", id: "urn:static:libraries:sahwa", href: "/sahwa/index.xml", content: "1593 book", updated: "2026-11-04T00:00:00Z" },
@@ -145,7 +150,7 @@ const LIBRARIES = [
   // (browse-all + search; same shape as the Wikisource root above).
   // Its books are also searchable via /opds/search (SOURCE 3).
   { title: "Project Gutenberg", id: "urn:static:libraries:gutenberg", href: "https://www.gutenberg.org/ebooks/search.opds/", content: "OPDS catalog", updated: "2026-12-08T00:00:00Z" },
-  { title: "مكتبات Drive", id: "urn:static:libraries:drive", href: "/drive/index.xml", content: "397 book", updated: "2026-11-26T00:00:00Z" },
+  { title: "مكتبات Drive", id: "urn:static:libraries:drive", href: "/drive/index.xml", content: "1 library", updated: "2026-11-26T00:00:00Z" },
 ];
 
 // The six searchable libraries — same list, order and kinds as

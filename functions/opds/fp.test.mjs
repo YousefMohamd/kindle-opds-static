@@ -429,6 +429,11 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
   const root = await call({ RLIBOOK_KV: kvValid }, [VALID_FP]);
   check("6 no D1: generic bucket stays (fallback)",
     root.status === 200 && root.body.includes("مكتبات Drive</title>"));
+  // The bucket content is the public-LIBRARY count, never a book
+  // count ("397 book" read as 397 libraries in KOReader).
+  check("6 no D1: bucket shows library count, not book count",
+    root.body.includes('<content type="text">1 library</content>') &&
+    !root.body.includes("397 book"));
 }
 {
   const d1 = makeD1({ throwOn: true });
