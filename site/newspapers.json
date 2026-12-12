@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-12",
-  "generated_at": "2026-12-12T09:34:05.924579+00:00",
+  "generated_at": "2026-12-12T10:04:02.602175+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 11,
+      "entries": 14,
       "detail": ""
     },
     {
@@ -148,6 +148,45 @@
       "source": "arabJournalism"
     },
     {
+      "name": "العرب",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/Arabic_News_Papers/136210",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136210,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "العربى الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/Arabic_News_Papers/136208",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136208,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "القدس",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-12",
+      "url": "https://t.me/Arabic_News_Papers/136209",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136209,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "Gulf Daily News 12/12/26",
       "country": "XX",
       "country_name": "غير محدد",
@@ -192,6 +231,12 @@
       "name": "البحرين",
       "flag": "🇧🇭",
       "count": 4
+    },
+    {
+      "code": "GB",
+      "name": "لندن",
+      "flag": "🇬🇧",
+      "count": 3
     },
     {
       "code": "XX",
