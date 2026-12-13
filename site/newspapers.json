@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-13",
-  "generated_at": "2026-12-13T05:44:22.466809+00:00",
+  "generated_at": "2026-12-13T06:04:16.548841+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 17,
+      "entries": 24,
       "detail": ""
     },
     {
@@ -41,6 +41,19 @@
       "url": "https://t.me/arabJournalism/253648",
       "handle": "arabJournalism",
       "post_id": 253648,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "OMAN Oman Daily Observer",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-13",
+      "url": "https://t.me/arabJournalism/253663",
+      "handle": "arabJournalism",
+      "post_id": 253663,
       "source": "arabJournalism"
     },
     {
@@ -122,6 +135,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الرؤية",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-13",
+      "url": "https://t.me/arabJournalism/253664",
+      "handle": "arabJournalism",
+      "post_id": 253664,
+      "source": "arabJournalism"
+    },
+    {
       "name": "الرياض",
       "country": "SA",
       "country_name": "السعودية",
@@ -161,6 +187,19 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الشبيبة",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-13",
+      "url": "https://t.me/arabJournalism/253667",
+      "handle": "arabJournalism",
+      "post_id": 253667,
+      "source": "arabJournalism"
+    },
+    {
       "name": "القبس",
       "country": "KW",
       "country_name": "الكويت",
@@ -187,6 +226,32 @@
       "source": "arabJournalism"
     },
     {
+      "name": "المسار",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-13",
+      "url": "https://t.me/arabJournalism/253666",
+      "handle": "arabJournalism",
+      "post_id": 253666,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الوطن",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-13",
+      "url": "https://t.me/arabJournalism/253668",
+      "handle": "arabJournalism",
+      "post_id": 253668,
+      "source": "arabJournalism"
+    },
+    {
       "name": "اﻻوطن",
       "country": "BH",
       "country_name": "البحرين",
@@ -210,6 +275,32 @@
       "url": "https://t.me/arabJournalism/253659",
       "handle": "arabJournalism",
       "post_id": 253659,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "عُمان",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-13",
+      "url": "https://t.me/arabJournalism/253669",
+      "handle": "arabJournalism",
+      "post_id": 253669,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "وجهات",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-13",
+      "url": "https://t.me/arabJournalism/253665",
+      "handle": "arabJournalism",
+      "post_id": 253665,
       "source": "arabJournalism"
     },
     {
@@ -467,6 +558,12 @@
       "count": 4
     },
     {
+      "code": "OM",
+      "name": "عُمان",
+      "flag": "🇴🇲",
+      "count": 7
+    },
+    {
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
@@ -508,6 +605,11 @@
     "الشاهد"
   ],
   "dropped": [
+    {
+      "name": "🇴🇲",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇸🇦",
       "reason": "flag_or_emoji_only",
@@ -560,11 +662,6 @@
     },
     {
       "name": "🇶🇦",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇴🇲",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
