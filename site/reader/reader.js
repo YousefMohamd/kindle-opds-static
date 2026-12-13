@@ -663,6 +663,7 @@
     if (Auth) {
       Auth.initGoogle($("google-btn"));
       Auth.initTelegram($("telegram-btn"));
+      if (Auth.initTurnstile) Auth.initTurnstile($("turnstile-box"));
       Auth.onChange(refreshLoginUI);
     }
     refreshLoginUI();

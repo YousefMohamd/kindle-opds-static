@@ -86,9 +86,14 @@
     <h2>Log in</h2>
     <p id="login-state">Reading is free, no login needed. Log in to keep your highlights and reading progress on all your devices.</p>
     <div id="google-btn"></div>
+    <p><a class="btn" href="/api/google-auth?step=start">Sign in with Google + link your Drive</a></p>
+    <p class="note">Google sign-in and your Drive library are one account.</p>
+    <p><a class="btn" href="https://t.me/RliBook_bot?start=phone">Sign in with your phone number via Telegram</a></p>
+    <p class="note">Phone sign-in runs through the Telegram bot (share your number there). SMS codes cost money per message, so we never send them.</p>
+    <div id="facebook-btn"><p class="note">Facebook sign-in is being prepared — it needs a Meta app approval first.</p></div>
     <div id="telegram-btn"></div>
     <p><a class="btn" href="https://t.me/RliBook_bot?start=login">Log in with the Telegram bot @RliBook_bot</a></p>
-    <p class="note">Log in with Google or Telegram.</p>
+    <div id="turnstile-box"></div>
     <p class="note" id="sync-line"></p>
     <p><button class="btn" id="logout-btn" style="display:none">Log out</button></p>
   </div>

@@ -90,14 +90,16 @@
       window.google.accounts.id.initialize({
         client_id: c.GOOGLE_CLIENT_ID,
         callback: function (resp) {
-          var claims = decodeJwt(resp.credential);
-          if (!claims) return;
-          setUser({
-            provider: "google",
-            name: claims.name || claims.email || "Google user",
-            id: "google:" + (claims.sub || ""),
-            email: claims.email || "",
-          });
+          // Server verifies the ID token and sets the session cookie
+          // (same identity as the Drive link). Local label only after
+          // the server accepts — never trust the browser decode alone.
+          window.fetch("/api/auth-google", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ credential: resp.credential }),
+          }).then(function (r) { return r.json(); }).then(function (data) {
+            if (data && data.ok && data.user) setUser(data.user);
+          }).catch(function () { /* stay signed out honestly */ });
         },
       });
       window.google.accounts.id.renderButton(container, {
@@ -118,13 +120,13 @@
     if (!container) return;
     window.onTelegramAuth = function (user) {
       if (!user) return;
-      setUser({
-        provider: "telegram",
-        name: (user.first_name || "") + (user.last_name ? " " + user.last_name : ""),
-        id: "telegram:" + (user.id || ""),
-        username: user.username || "",
-        verified: false, // server must verify (bot token) before sync trusts this
-      });
+      window.fetch("/api/auth-telegram", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ user: user }),
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (data && data.ok && data.user) setUser(data.user);
+      }).catch(function () { /* stay signed out honestly */ });
     };
     var s = document.createElement("script");
     s.src = "https://telegram.org/js/telegram-widget.js?22";
@@ -136,6 +138,16 @@
     container.appendChild(s);
   }
 
+  function initTurnstile(container) {
+    var c = cfg();
+    if (!container || !c.TURNSTILE_SITE_KEY) return;
+    loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js").then(function () {
+      if (window.turnstile) {
+        window.turnstile.render(container, { sitekey: c.TURNSTILE_SITE_KEY });
+      }
+    }).catch(function () { /* bot check is enforced server-side when set */ });
+  }
+
   function logout() { setUser(null); }
 
   window.RliAuth = {
@@ -143,6 +155,7 @@
     onChange: function (fn) { listeners.push(fn); },
     initGoogle: initGoogle,
     initTelegram: initTelegram,
+    initTurnstile: initTurnstile,
     logout: logout,
   };
 })();
