@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-13",
-  "generated_at": "2026-12-13T09:54:46.729566+00:00",
+  "generated_at": "2026-12-13T10:04:53.527260+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 38,
+      "entries": 49,
       "detail": ""
     },
     {
@@ -67,6 +67,19 @@
       "handle": "arabJournalism",
       "post_id": 253699,
       "source": "arabJournalism"
+    },
+    {
+      "name": "الاهرام++",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-13",
+      "url": "https://t.me/Arabic_News_Papers/136283",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136283,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الجمهورية",
@@ -132,6 +145,19 @@
       "handle": "arabJournalism",
       "post_id": 253707,
       "source": "arabJournalism"
+    },
+    {
+      "name": "مانشيتات الصحف",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-13",
+      "url": "https://t.me/Arabic_News_Papers/136284",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136284,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
   ],
   "other": [
@@ -882,7 +908,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 8
+      "count": 10
     },
     {
       "code": "SA",
@@ -1224,11 +1250,6 @@
     },
     {
       "name": "😄😁😄  صحف اليوم الاربعاء 09-12-26  😄😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف العراق  😄😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
