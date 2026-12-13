@@ -14,7 +14,8 @@
 //   or the Telegram button shows Telegram's own error; the bot link
 //   below it always works as a fallback.
 window.RLIBOOK_READER_CONFIG = {
-  GOOGLE_CLIENT_ID: "880774488931-3htqvtuuvukqsujkan6212bfacst0lf6.apps.googleusercontent.com",
+  // No GOOGLE_CLIENT_ID here on purpose: in-page GIS threw
+  // origin_mismatch; Google sign-in is the redirect below.
   BOT_USERNAME: "RliBook_bot",
   BOT_LOGIN_URL: "https://t.me/RliBook_bot?start=login",
   // Same OAuth client as Drive linking: Google sign-in here and the

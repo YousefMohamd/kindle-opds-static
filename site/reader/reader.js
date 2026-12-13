@@ -661,9 +661,11 @@
 
     // Login panel.
     if (Auth) {
-      Auth.initGoogle($("google-btn"));
+      // No GIS button: Google sign-in is the redirect link in the
+      // drawer (login + Drive link). GIS threw origin_mismatch.
       Auth.initTelegram($("telegram-btn"));
       if (Auth.initTurnstile) Auth.initTurnstile($("turnstile-box"));
+      if (Auth.initFacebook) Auth.initFacebook($("facebook-btn"));
       Auth.onChange(refreshLoginUI);
     }
     refreshLoginUI();

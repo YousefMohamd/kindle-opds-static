@@ -74,41 +74,13 @@
     });
   }
 
-  // Google Identity Services. No-op with an honest note when no
-  // client ID is configured (config.js).
-  function initGoogle(container) {
-    var c = cfg();
-    if (!c.GOOGLE_CLIENT_ID) {
-      if (container) {
-        container.textContent = "Google login is not set up yet — use Telegram below.";
-      }
-      return;
-    }
-    if (!container) return;
-    loadScript("https://accounts.google.com/gsi/client").then(function () {
-      if (!window.google || !window.google.accounts) return;
-      window.google.accounts.id.initialize({
-        client_id: c.GOOGLE_CLIENT_ID,
-        callback: function (resp) {
-          // Server verifies the ID token and sets the session cookie
-          // (same identity as the Drive link). Local label only after
-          // the server accepts — never trust the browser decode alone.
-          window.fetch("/api/auth-google", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ credential: resp.credential }),
-          }).then(function (r) { return r.json(); }).then(function (data) {
-            if (data && data.ok && data.user) setUser(data.user);
-          }).catch(function () { /* stay signed out honestly */ });
-        },
-      });
-      window.google.accounts.id.renderButton(container, {
-        theme: "outline", size: "large", text: "signin_with",
-      });
-    }).catch(function () {
-      container.textContent = "Google login did not load — check your connection and try again.";
-    });
-  }
+  // Google sign-in is NOT done in-page: the drawer link goes to
+  // /api/google-auth?step=start, a full-page OAuth redirect that
+  // signs in and links Drive in one step. The in-page Google
+  // Identity Services button was removed 2026-12-13 — it requires a
+  // registered JavaScript origin in Google Cloud Console and threw
+  // Error 400 origin_mismatch; the redirect flow needs only the
+  // already-registered redirect URI.
 
   // Telegram Login Widget. Telegram calls window.onTelegramAuth(user)
   // with the auth payload when the user approves in the Telegram app.
@@ -148,14 +120,49 @@
     }).catch(function () { /* bot check is enforced server-side when set */ });
   }
 
+  // Facebook Login (public_profile + email only). The JS SDK returns a
+  // user access token; the server verifies it (debug_token) and sets
+  // the session cookie. Honest note until FACEBOOK_APP_ID is filled.
+  function initFacebook(container) {
+    var c = cfg();
+    if (!container) return;
+    if (!c.FACEBOOK_APP_ID) {
+      container.innerHTML = '<p class="note">Facebook sign-in is being prepared — it needs a Meta app approval first.</p>';
+      return;
+    }
+    container.innerHTML = "";
+    var btn = document.createElement("button");
+    btn.className = "btn"; btn.type = "button";
+    btn.textContent = "Continue with Facebook";
+    btn.onclick = function () {
+      loadScript("https://connect.facebook.net/en_US/sdk.js").then(function () {
+        window.FB.init({ appId: c.FACEBOOK_APP_ID, cookie: false, xfbml: false, version: "v21.0" });
+        window.FB.login(function (resp) {
+          var token = resp && resp.authResponse && resp.authResponse.accessToken;
+          if (!token) return;
+          window.fetch("/api/auth-facebook", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ accessToken: token }),
+          }).then(function (r) { return r.json(); }).then(function (data) {
+            if (data && data.ok && data.user) setUser(data.user);
+          }).catch(function () { /* stay signed out honestly */ });
+        }, { scope: "public_profile,email" });
+      }).catch(function () {
+        container.innerHTML = '<p class="note">Facebook login did not load — check your connection and try again.</p>';
+      });
+    };
+    container.appendChild(btn);
+  }
+
   function logout() { setUser(null); }
 
   window.RliAuth = {
     getUser: load,
     onChange: function (fn) { listeners.push(fn); },
-    initGoogle: initGoogle,
     initTelegram: initTelegram,
     initTurnstile: initTurnstile,
+    initFacebook: initFacebook,
     logout: logout,
   };
 })();
