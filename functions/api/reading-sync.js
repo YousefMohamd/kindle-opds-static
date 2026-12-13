@@ -27,6 +27,7 @@ async function identity(env,request){
   const c=parseCookies(request.headers.get("cookie"));
   if(c.rlb_web){const sub=await kv.get("web_session:"+c.rlb_web).catch(()=>null);if(sub)return "google:"+sub;}
   if(c.rlb_tg){const id=await kv.get("web_session_tg:"+c.rlb_tg).catch(()=>null);if(id)return "telegram:"+id;}
+  if(c.rlb_fb){const id=await kv.get("web_session_fb:"+c.rlb_fb).catch(()=>null);if(id)return "facebook:"+id;}
   return null;
 }
 export function mergeItems(prev,items){

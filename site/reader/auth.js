@@ -74,13 +74,41 @@
     });
   }
 
-  // Google sign-in is NOT done in-page: the drawer link goes to
-  // /api/google-auth?step=start, a full-page OAuth redirect that
-  // signs in and links Drive in one step. The in-page Google
-  // Identity Services button was removed 2026-12-13 — it requires a
-  // registered JavaScript origin in Google Cloud Console and threw
-  // Error 400 origin_mismatch; the redirect flow needs only the
-  // already-registered redirect URI.
+  // Google Identity Services. No-op with an honest note when no
+  // client ID is configured (config.js).
+  function initGoogle(container) {
+    var c = cfg();
+    if (!c.GOOGLE_CLIENT_ID) {
+      if (container) {
+        container.textContent = "Google login is not set up yet — use Telegram below.";
+      }
+      return;
+    }
+    if (!container) return;
+    loadScript("https://accounts.google.com/gsi/client").then(function () {
+      if (!window.google || !window.google.accounts) return;
+      window.google.accounts.id.initialize({
+        client_id: c.GOOGLE_CLIENT_ID,
+        callback: function (resp) {
+          // Server verifies the ID token and sets the session cookie
+          // (same identity as the Drive link). Local label only after
+          // the server accepts — never trust the browser decode alone.
+          window.fetch("/api/auth-google", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ credential: resp.credential }),
+          }).then(function (r) { return r.json(); }).then(function (data) {
+            if (data && data.ok && data.user) setUser(data.user);
+          }).catch(function () { /* stay signed out honestly */ });
+        },
+      });
+      window.google.accounts.id.renderButton(container, {
+        theme: "outline", size: "large", text: "signin_with",
+      });
+    }).catch(function () {
+      container.textContent = "Google login did not load — check your connection and try again.";
+    });
+  }
 
   // Telegram Login Widget. Telegram calls window.onTelegramAuth(user)
   // with the auth payload when the user approves in the Telegram app.
@@ -127,7 +155,7 @@
     var c = cfg();
     if (!container) return;
     if (!c.FACEBOOK_APP_ID) {
-      container.innerHTML = '<p class="note">Facebook sign-in is being prepared — it needs a Meta app approval first.</p>';
+      container.innerHTML = '<p class="note">Facebook sign-in is being prepared \u2014 it needs a Meta app approval first.</p>';
       return;
     }
     container.innerHTML = "";
@@ -149,7 +177,7 @@
           }).catch(function () { /* stay signed out honestly */ });
         }, { scope: "public_profile,email" });
       }).catch(function () {
-        container.innerHTML = '<p class="note">Facebook login did not load — check your connection and try again.</p>';
+        container.innerHTML = '<p class="note">Facebook login did not load \u2014 check your connection and try again.</p>';
       });
     };
     container.appendChild(btn);
@@ -160,6 +188,7 @@
   window.RliAuth = {
     getUser: load,
     onChange: function (fn) { listeners.push(fn); },
+    initGoogle: initGoogle,
     initTelegram: initTelegram,
     initTurnstile: initTurnstile,
     initFacebook: initFacebook,

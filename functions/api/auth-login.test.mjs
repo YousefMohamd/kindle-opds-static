@@ -31,3 +31,18 @@ test("merge + turnstile skip when unset",async()=>{
   assert.equal(m.progress.b.pct,50);assert.equal(m.highlights.length,1);
   assert.deepEqual(await verifyTurnstile({},"",""),{ok:true,skipped:true});
 });
+import { onRequest as facebookAuth } from "./auth-facebook.js";
+test("facebook: valid debug_token sets session, wrong app rejected, unset is 503",async()=>{
+  const kv=fakeKV();
+  const env={RLIBOOK_KV:kv,FACEBOOK_APP_ID:"111",FACEBOOK_APP_SECRET:"s",
+    __fetch:async(u)=>String(u).includes("debug_token")
+      ?{ok:true,json:async()=>({data:{is_valid:true,app_id:"111",user_id:"999",expires_at:Math.floor(Date.now()/1000)+600}})}
+      :{ok:true,json:async()=>({id:"999",name:"F User",email:"f@b.c"})}};
+  const res=await facebookAuth({request:new Request("https://rlibook.tech/api/auth-facebook",{method:"POST",body:JSON.stringify({accessToken:"t"})}),env});
+  assert.equal(res.status,200);assert.match(res.headers.get("set-cookie"),/rlb_fb=/);
+  env.__fetch=async()=>({ok:true,json:async()=>({data:{is_valid:true,app_id:"222",user_id:"999"}})});
+  const res2=await facebookAuth({request:new Request("https://rlibook.tech/api/auth-facebook",{method:"POST",body:JSON.stringify({accessToken:"t"})}),env});
+  assert.equal(res2.status,401);
+  const res3=await facebookAuth({request:new Request("https://rlibook.tech/api/auth-facebook",{method:"POST",body:JSON.stringify({accessToken:"t"})}),env:{RLIBOOK_KV:kv}});
+  assert.equal(res3.status,503);
+});
