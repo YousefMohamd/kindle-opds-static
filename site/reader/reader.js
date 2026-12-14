@@ -704,6 +704,12 @@
       if (Auth.refreshSession) Auth.refreshSession();
     }
     refreshLoginUI();
+    if (params.login_error) {
+      openDrawer("login");
+      $("login-state").textContent = params.login_error === "expired_state"
+        ? "That sign-in link expired before it finished — tap Sign in with Google to try again."
+        : "Google sign-in did not finish — tap Sign in with Google to try again.";
+    }
     initPwa();
     applyTheme();
 

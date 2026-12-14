@@ -76,21 +76,23 @@ async function main() {
     check("start: state stored in KV", JSON.parse(await kv.get("web_oauth_state:" + state)).next === "/drive/");
   }
 
-  // 1b) start from a non-canonical origin (www / pages.dev) still sends
-  //     the REGISTERED canonical redirect_uri — deriving it from the
-  //     request origin caused live Error 400 redirect_uri_mismatch.
+  // 1b) start from a non-canonical origin (www / pages.dev) first
+  //     canonicalizes onto rlibook.tech — the nonce cookie must be set
+  //     on the host the registered redirect_uri lands on, and deriving
+  //     redirect_uri from the request origin caused live Error 400
+  //     redirect_uri_mismatch.
   {
     const kv = new MapKv();
     const fetchImpl = async () => {
       throw new Error("start must not call Google");
     };
     const res = await onRequest(
-      ctx("https://www.rlibook.tech/api/google-auth?step=start", { kv, fetchImpl }),
+      ctx("https://www.rlibook.tech/api/google-auth?step=start&next=%2Fsite%2Freader%2F", { kv, fetchImpl }),
     );
-    const u = new URL(res.headers.get("location") || "");
     check(
-      "start www: redirect_uri pinned canonical",
-      u.searchParams.get("redirect_uri") === "https://rlibook.tech/api/google-auth?step=callback",
+      "start www: canonicalized to rlibook.tech start",
+      res.headers.get("location") ===
+        "https://rlibook.tech/api/google-auth?step=start&next=%2Fsite%2Freader%2F",
     );
   }
 
@@ -105,7 +107,7 @@ async function main() {
     const res = await onRequest(
       ctx("https://rlibook.tech/api/google-auth?step=callback&code=abc&state=nope", { kv, fetchImpl }),
     );
-    check("callback bad state: 400", res.status === 400);
+    check("callback bad state: redirect to reader with error", res.status === 302 && res.headers.get("location") === "/site/reader/?login_error=expired_state");
     check("callback bad state: no Google call", calls === 0);
   }
 
@@ -206,7 +208,7 @@ async function main() {
     const res = await onRequest(
       ctx("https://rlibook.tech/api/google-auth?step=callback&code=bad&state=s3", { kv, fetchImpl }),
     );
-    check("token failure: 502", res.status === 502);
+    check("token failure: redirect to reader with error", res.status === 302 && res.headers.get("location") === "/site/reader/?login_error=google_failed");
   }
 
   // 7) signout deletes the session and clears the cookie.
@@ -223,6 +225,45 @@ async function main() {
     check("signout: 302 to /drive/", res.status === 302 && res.headers.get("location") === "/drive/");
     check("signout: session deleted", (await kv.get("web_session:tok-1")) === null);
     check("signout: cookie cleared", (res.headers.get("set-cookie") || "").includes("Max-Age=0"));
+  }
+
+  // 8) signed state survives a KV miss at callback (eventual
+  //    consistency — the live "bad or expired sign-in state" bug):
+  //    start, delete the KV copy, callback with the nonce cookie.
+  {
+    const kv = new MapKv();
+    const fetchImpl = async (url) => {
+      if (String(url).includes("oauth2.googleapis.com/token")) return TOKEN_OK();
+      if (String(url).includes("userinfo")) return USERINFO_OK();
+      if (String(url).includes("drive/v3/files?q=")) return { json: async () => ({ files: [{ id: "folder-old" }] }) };
+      throw new Error("unexpected fetch: " + url);
+    };
+    const start = await onRequest(ctx("https://rlibook.tech/api/google-auth?step=start&next=%2Fsite%2Freader%2F", { kv, fetchImpl }));
+    const state = new URL(start.headers.get("location")).searchParams.get("state");
+    const nonceCookie = (start.headers.get("set-cookie") || "").split(";")[0];
+    check("signed state: nonce cookie set", nonceCookie.startsWith("rlb_oauth_nonce="));
+    await kv.delete("web_oauth_state:" + state); // simulate KV not yet propagated
+    const res = await onRequest(ctx("https://rlibook.tech/api/google-auth?step=callback&code=abc&state=" + encodeURIComponent(state), { kv, fetchImpl, headers: { cookie: nonceCookie } }));
+    check("signed state + KV miss: lands on reader", res.headers.get("location") === "/site/reader/?linked=1");
+    // Same state, wrong browser (no nonce cookie) and no KV copy: refused.
+    const res2 = await onRequest(ctx("https://rlibook.tech/api/google-auth?step=callback&code=abc&state=" + encodeURIComponent(state), { kv, fetchImpl }));
+    check("signed state without nonce cookie: refused", res2.headers.get("location") === "/site/reader/?login_error=expired_state");
+    // Tampered payload: refused.
+    const tampered = state.slice(0, -2) + (state.endsWith("aa") ? "bb" : "aa");
+    const res3 = await onRequest(ctx("https://rlibook.tech/api/google-auth?step=callback&code=abc&state=" + encodeURIComponent(tampered), { kv, fetchImpl, headers: { cookie: nonceCookie } }));
+    check("tampered state: refused", res3.headers.get("location") === "/site/reader/?login_error=expired_state");
+  }
+
+  // 9) double callback after a completed sign-in lands signed-in.
+  {
+    const kv = new MapKv();
+    await kv.put("web_session:tok-live", "google-sub-123");
+    const res = await onRequest(ctx("https://rlibook.tech/api/google-auth?step=callback&code=spent&state=gone", {
+      kv,
+      fetchImpl: async () => { throw new Error("must not exchange a spent code"); },
+      headers: { cookie: "rlb_web=tok-live" },
+    }));
+    check("double callback with live session: lands linked", res.headers.get("location") === "/site/reader/?linked=1");
   }
 
   console.log(`\ngoogle-auth: ${pass} passed, ${fail} failed`);

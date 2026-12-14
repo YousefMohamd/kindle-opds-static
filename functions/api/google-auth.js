@@ -4,8 +4,15 @@
 //   GET /api/google-auth?step=start
 //     -> 302 to Google's OAuth consent screen (openid + email + profile
 //        + drive.file — the app may only touch the files IT creates,
-//        never the user's whole Drive). A random `state` is stored in
-//        KV (10-min TTL) and checked on the callback (CSRF guard).
+//        never the user's whole Drive). `state` is a signed payload
+//        (nonce + next + 30-min expiry, HMAC with the client secret)
+//        bound to this browser by an HttpOnly nonce cookie (CSRF
+//        guard). It is NOT read back from KV: KV is eventually
+//        consistent, so a callback landing on another edge within
+//        the propagation window missed the just-written state and
+//        real sign-ins died with "bad or expired sign-in state"
+//        (seen live 2026-12-14). A KV copy is still written as a
+//        legacy fallback for flows started before this change.
 //   GET /api/google-auth?step=callback&code=...&state=...
 //     -> exchanges the code for tokens (server-side, client secret),
 //        reads the Google profile (sub / email / name), creates the
@@ -43,7 +50,11 @@ const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const OAUTH_SCOPES = ["openid", "email", "profile", DRIVE_FILE_SCOPE].join(" ");
 const FOLDER_NAME = "RliBook";
 const SESSION_TTL_SECONDS = 30 * 24 * 3600;
-const STATE_TTL_SECONDS = 600;
+// 30 min: account chooser + consent + Drive explanation can take a
+// while, especially first time; the old 10-min KV TTL expired under
+// real users mid-flow.
+const STATE_TTL_SECONDS = 1800;
+const STATE_COOKIE = "rlb_oauth_nonce";
 
 function randomHex(bytes) {
   const buf = new Uint8Array(bytes);
@@ -69,9 +80,91 @@ function json(obj, status = 200) {
 }
 
 function redirect(location, cookie) {
-  const headers = { location, "cache-control": "no-store" };
-  if (cookie) headers["set-cookie"] = cookie;
+  const headers = new Headers({ location, "cache-control": "no-store" });
+  const cookies = Array.isArray(cookie) ? cookie : cookie ? [cookie] : [];
+  for (const c of cookies) headers.append("set-cookie", c);
   return new Response(null, { status: 302, headers });
+}
+
+function b64url(bytes) {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function b64urlDecode(str) {
+  const s = String(str).replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4));
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
+async function hmac(secret, data) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
+  return new Uint8Array(sig);
+}
+
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+// Signed state: "<b64url payload>.<b64url HMAC>". Payload carries the
+// nonce (bound to the browser by cookie), the landing path and the
+// expiry — verification needs no KV read, so edge propagation delay
+// can no longer kill a real callback.
+async function mintState(secret, nextPath) {
+  const nonce = randomHex(16);
+  const payload = b64url(
+    new TextEncoder().encode(
+      JSON.stringify({ n: nonce, next: nextPath, exp: Math.floor(Date.now() / 1000) + STATE_TTL_SECONDS }),
+    ),
+  );
+  const sig = b64url(await hmac(secret, payload));
+  return { state: payload + "." + sig, nonce };
+}
+
+async function verifyState(secret, state, cookieNonce) {
+  const dot = String(state).lastIndexOf(".");
+  if (dot <= 0) return null;
+  const payload = state.slice(0, dot);
+  let given;
+  try {
+    given = b64urlDecode(state.slice(dot + 1));
+  } catch (e) {
+    return null;
+  }
+  const expected = await hmac(secret, payload);
+  if (!timingSafeEqual(given, expected)) return null;
+  let data;
+  try {
+    data = JSON.parse(new TextDecoder().decode(b64urlDecode(payload)));
+  } catch (e) {
+    return null;
+  }
+  if (!data || typeof data.n !== "string") return null;
+  if (typeof data.exp !== "number" || data.exp < Math.floor(Date.now() / 1000)) return null;
+  // The nonce cookie binds the flow to the browser that started it
+  // (login-CSRF guard). Start is canonicalized to SITE.ORIGIN below,
+  // so the cookie is always set on the same host the callback hits.
+  if (!cookieNonce || cookieNonce !== data.n) return null;
+  return data;
+}
+
+function stateCookie(nonce) {
+  return `${STATE_COOKIE}=${nonce}; Path=/; Max-Age=${STATE_TTL_SECONDS}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+function clearStateCookie() {
+  return `${STATE_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 }
 
 function sessionCookie(token) {
@@ -128,15 +221,26 @@ export async function onRequest(context) {
     SITE.ORIGIN + "/api/google-auth?step=callback";
 
   if (step === "start") {
-    const state = randomHex(16);
+    const nextPath = safeNext(url.searchParams.get("next"));
+    // Canonicalize the start onto SITE.ORIGIN: the nonce cookie must
+    // be set on the same host the registered redirect_uri lands on,
+    // or www/pages.dev starts would never present it at callback.
+    if (url.origin !== SITE.ORIGIN) {
+      return redirect(
+        SITE.ORIGIN + "/api/google-auth?step=start&next=" + encodeURIComponent(nextPath),
+      );
+    }
+    const { state, nonce } = await mintState(clientSecret, nextPath);
     try {
+      // Legacy fallback copy only — verification does not depend on
+      // this write being visible at callback time.
       await kv.put(
         "web_oauth_state:" + state,
-        JSON.stringify({ next: safeNext(url.searchParams.get("next")) }),
+        JSON.stringify({ next: nextPath }),
         { expirationTtl: STATE_TTL_SECONDS },
       );
     } catch (e) {
-      return json({ ok: false, error: "could not start sign-in" }, 503);
+      /* signed state stands on its own */
     }
     const auth = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     auth.searchParams.set("client_id", clientId);
@@ -146,7 +250,7 @@ export async function onRequest(context) {
     auth.searchParams.set("access_type", "offline");
     auth.searchParams.set("prompt", "consent");
     auth.searchParams.set("state", state);
-    return redirect(auth.toString());
+    return redirect(auth.toString(), stateCookie(nonce));
   }
 
   if (step !== "callback") {
@@ -158,20 +262,41 @@ export async function onRequest(context) {
   if (!code || !state) {
     return json({ ok: false, error: "missing code or state" }, 400);
   }
+  const cookies = parseCookies(request.headers.get("cookie"));
   let stateOk = false;
   let nextPath = "/drive/";
-  try {
-    const raw = await kv.get("web_oauth_state:" + state);
-    stateOk = raw !== null;
-    if (stateOk) {
-      await kv.delete("web_oauth_state:" + state);
-      try { nextPath = safeNext(JSON.parse(raw).next); } catch (e) { /* legacy "1" */ }
+  const signed = await verifyState(clientSecret, state, cookies[STATE_COOKIE] || "");
+  if (signed) {
+    stateOk = true;
+    nextPath = safeNext(signed.next);
+  } else {
+    // Legacy fallback: flows started before signed state kept their
+    // state only in KV. Do NOT consume it here — the old code deleted
+    // before exchanging the code, so any later failure (or a browser
+    // retry of the callback) turned into "bad or expired state".
+    try {
+      const raw = await kv.get("web_oauth_state:" + state);
+      stateOk = raw !== null;
+      if (stateOk) {
+        try { nextPath = safeNext(JSON.parse(raw).next); } catch (e) { /* legacy "1" */ }
+      }
+    } catch (e) {
+      stateOk = false;
     }
-  } catch (e) {
-    stateOk = false;
   }
   if (!stateOk) {
-    return json({ ok: false, error: "bad or expired sign-in state — start again" }, 400);
+    // Double callback / refresh after a completed sign-in: the code
+    // and state are spent but the session cookie is already valid —
+    // land the user signed-in instead of showing raw JSON.
+    const existing = cookies.rlb_web || "";
+    if (existing) {
+      try {
+        if ((await kv.get("web_session:" + existing)) !== null) {
+          return redirect("/site/reader/?linked=1", clearStateCookie());
+        }
+      } catch (e) { /* fall through to the error */ }
+    }
+    return redirect("/site/reader/?login_error=expired_state", clearStateCookie());
   }
 
   // Exchange the code for tokens.
@@ -193,7 +318,17 @@ export async function onRequest(context) {
     return json({ ok: false, error: "Google sign-in failed — try again" }, 502);
   }
   if (!tokens || !tokens.access_token || !tokens.refresh_token) {
-    return json({ ok: false, error: "Google sign-in failed — try again" }, 502);
+    // Spent/replayed code (double callback): if a session already
+    // exists this sign-in already completed — land signed-in.
+    const existing = cookies.rlb_web || "";
+    if (existing) {
+      try {
+        if ((await kv.get("web_session:" + existing)) !== null) {
+          return redirect(nextPath + "?linked=1", clearStateCookie());
+        }
+      } catch (e) { /* fall through */ }
+    }
+    return redirect("/site/reader/?login_error=google_failed", clearStateCookie());
   }
 
   // Who signed in?
@@ -262,7 +397,10 @@ export async function onRequest(context) {
   } catch (e) {
     return json({ ok: false, error: "could not start your session — try again" }, 503);
   }
+  try {
+    await kv.delete("web_oauth_state:" + state);
+  } catch (e) { /* TTL cleans it up */ }
   const sep = nextPath.includes("?") ? "&" : "?";
   const target = nextPath + sep + "linked=1" + (folderId ? "" : "&folder=failed");
-  return redirect(target, sessionCookie(session));
+  return redirect(target, [sessionCookie(session), clearStateCookie()]);
 }
