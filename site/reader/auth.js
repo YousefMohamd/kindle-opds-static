@@ -143,7 +143,19 @@
     if (!container || !c.TURNSTILE_SITE_KEY) return;
     loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js").then(function () {
       if (window.turnstile) {
-        window.turnstile.render(container, { sitekey: c.TURNSTILE_SITE_KEY });
+        window.turnstile.render(container, {
+          sitekey: c.TURNSTILE_SITE_KEY,
+          // A fresh token is ready: let a sync that was waiting for
+          // one (reader.js flushSync) go out with it.
+          callback: function () {
+            document.dispatchEvent(new Event("rlibook-turnstile"));
+          },
+          // Tokens expire (~5 min) and are single-use: refresh so
+          // getResponse() never hands out a dead one.
+          "expired-callback": function () {
+            try { window.turnstile.reset(); } catch (e) { /* ignore */ }
+          },
+        });
       }
     }).catch(function () { /* bot check is enforced server-side when set */ });
   }

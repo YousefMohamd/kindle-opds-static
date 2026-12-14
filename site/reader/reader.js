@@ -127,21 +127,44 @@
     var el = $("sync-line");
     if (el) el.textContent = text;
   }
+  var syncInFlight = false;
+  var syncWaitingTurnstile = false;
+  function turnstileToken() {
+    try {
+      return (window.turnstile && window.turnstile.getResponse()) || "";
+    } catch (e) { return ""; }
+  }
   function flushSync() {
     var u = user();
     var q = store.get("rlibook-sync-queue", []);
-    if (!u || !q.length) return;
+    if (!u || !q.length || syncInFlight) return;
     if (!window.navigator.onLine) {
       setSyncLine("You are offline — your highlights and progress will sync when the internet returns.");
       return;
     }
+    // The server enforces Turnstile on POST /api/reading-sync once
+    // its secret is set, so every flush carries a token. Tokens are
+    // single-use: if none is ready yet, wait for the widget's
+    // callback (auth.js fires "rlibook-turnstile") instead of
+    // burning a request that can only come back 403.
+    var cfg = window.RLIBOOK_READER_CONFIG || {};
+    var token = turnstileToken();
+    if (cfg.TURNSTILE_SITE_KEY && !token) {
+      syncWaitingTurnstile = true;
+      setSyncLine("Saved on this device — sync will finish once the bot check is ready.");
+      return;
+    }
+    syncWaitingTurnstile = false;
+    syncInFlight = true;
     window.fetch(Lib.SYNC_ENDPOINT, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ user: u, items: q }),
+      body: JSON.stringify({ user: u, items: q, turnstile_token: token }),
     }).then(function (res) {
       if (res.ok) {
-        store.set("rlibook-sync-queue", []);
+        // Drop only what was sent; anything queued mid-flight stays.
+        store.set("rlibook-sync-queue",
+          store.get("rlibook-sync-queue", []).slice(q.length));
         setSyncLine("Synced — your highlights and progress are on your account.");
       } else if (res.status === 404) {
         // The endpoint is not built yet: keep the queue, say so.
@@ -151,8 +174,18 @@
       }
     }).catch(function () {
       setSyncLine("Saved on this device — sync will try again when you are back online.");
+    }).then(function () {
+      syncInFlight = false;
+      // The token was consumed by that POST (or is dead): reset so
+      // the next flush gets a fresh one. Not marked "waiting", so a
+      // 403 cannot loop reset -> callback -> POST -> 403; the next
+      // queue/online/login flush retries with the fresh token.
+      try { if (window.turnstile) window.turnstile.reset(); } catch (e) { /* ignore */ }
     });
   }
+  document.addEventListener("rlibook-turnstile", function () {
+    if (syncWaitingTurnstile) flushSync();
+  });
 
   // ---------- progress ----------
   function loadProgress() {

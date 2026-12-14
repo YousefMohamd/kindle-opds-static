@@ -22,6 +22,6 @@ window.RLIBOOK_READER_CONFIG = {
   // Drive link are one account (openid/email/profile + drive.file).
   GOOGLE_DRIVE_LOGIN_URL: "/api/google-auth?step=start",
   // Public keys only. Empty = feature honestly shown as not set up.
-  TURNSTILE_SITE_KEY: "",
+  TURNSTILE_SITE_KEY: "0x4AAAAAAGvcuk46KcOKMFcC",
   FACEBOOK_APP_ID: "2610437669479258",
 };
