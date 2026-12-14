@@ -23,5 +23,5 @@ window.RLIBOOK_READER_CONFIG = {
   GOOGLE_DRIVE_LOGIN_URL: "/api/google-auth?step=start",
   // Public keys only. Empty = feature honestly shown as not set up.
   TURNSTILE_SITE_KEY: "",
-  FACEBOOK_APP_ID: "",
+  FACEBOOK_APP_ID: "2610437669479258",
 };
