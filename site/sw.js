@@ -23,7 +23,7 @@
 //
 // No book file is ever uploaded anywhere by this worker. Version the
 // cache name (CACHE_VERSION) whenever a shell file changes.
-var CACHE_VERSION = "rlibook-v2";
+var CACHE_VERSION = "rlibook-v3";
 var SHELL_CACHE = CACHE_VERSION + "-shell";
 var BOOKS_CACHE = CACHE_VERSION + "-books";
 
@@ -34,7 +34,7 @@ var SHELL_URLS = [
   "/site/reader/reader.js",
   "/site/assets/site-config.js",
   "/site/reader/reader-lib.js",
-  "/site/reader/auth.js",
+  "/site/reader/auth.js?v=2",
   "/site/reader/config.js",
   "/site/reader/vendor/jszip.min.js",
   "/site/reader/vendor/epub.min.js",
