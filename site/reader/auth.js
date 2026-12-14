@@ -185,6 +185,77 @@
 
   function logout() { setUser(null); }
 
+  // Consent + preferences box: shown only when the server session
+  // exists. Nothing is sent before the user ticks a purpose and saves.
+  function initProfile() {
+    var box = document.getElementById("profile-box");
+    if (!box) return;
+    var line = document.getElementById("profile-line");
+    function api(body) {
+      return window.fetch("/api/profile", body ? {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      } : {}).then(function (r) { return r.json(); });
+    }
+    function split(id) {
+      return document.getElementById(id).value.split(",")
+        .map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    api(null).then(function (data) {
+      if (!data || !data.ok) return; // not signed in: stay hidden
+      box.style.display = "";
+      var p = data.profile;
+      if (!p) return;
+      ["preferences", "analytics", "newsletter"].forEach(function (purpose) {
+        document.getElementById("consent-" + purpose).checked =
+          !!(p.consent[purpose] && p.consent[purpose].granted);
+      });
+      document.getElementById("prefs-topics").value = (p.prefs.topics || []).join(", ");
+      document.getElementById("prefs-authors").value = (p.prefs.authors || []).join(", ");
+      document.getElementById("prefs-languages").value = (p.prefs.languages || []).join(", ");
+      if (p.contact && p.contact.email)
+        document.getElementById("contact-email").value = p.contact.email;
+    }).catch(function () { /* stay hidden honestly */ });
+    document.getElementById("profile-save").onclick = function () {
+      var purposes = ["preferences", "analytics", "newsletter"];
+      var chain = Promise.resolve();
+      purposes.forEach(function (purpose) {
+        chain = chain.then(function () {
+          return api({ action: "consent", purpose: purpose,
+            granted: document.getElementById("consent-" + purpose).checked });
+        });
+      });
+      chain.then(function () {
+        if (document.getElementById("consent-preferences").checked)
+          return api({ action: "prefs", topics: split("prefs-topics"),
+            authors: split("prefs-authors"), languages: split("prefs-languages") });
+      }).then(function () {
+        var email = document.getElementById("contact-email").value.trim();
+        var phone = document.getElementById("contact-phone").value.trim();
+        if (email || phone) return api({ action: "contact", email: email, phone: phone });
+      }).then(function () { line.textContent = "Saved. Unticking a box deletes that data."; })
+        .catch(function () { line.textContent = "Could not save — try again."; });
+    };
+    document.getElementById("profile-export").onclick = function () {
+      api({ action: "export" }).then(function (data) {
+        var blob = new Blob([JSON.stringify(data.export, null, 2)],
+          { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "rlibook-my-data.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }).catch(function () { line.textContent = "Export failed — try again."; });
+    };
+    document.getElementById("profile-delete").onclick = function () {
+      if (!window.confirm("Delete your preferences, contact hashes and reading sync data?")) return;
+      api({ action: "delete" }).then(function () {
+        line.textContent = "Deleted.";
+        box.style.display = "none";
+      }).catch(function () { line.textContent = "Delete failed — try again."; });
+    };
+  }
+
   window.RliAuth = {
     getUser: load,
     onChange: function (fn) { listeners.push(fn); },
@@ -192,6 +263,7 @@
     initTelegram: initTelegram,
     initTurnstile: initTurnstile,
     initFacebook: initFacebook,
+    initProfile: initProfile,
     logout: logout,
   };
 })();

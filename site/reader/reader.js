@@ -666,6 +666,7 @@
       Auth.initTelegram($("telegram-btn"));
       if (Auth.initTurnstile) Auth.initTurnstile($("turnstile-box"));
       if (Auth.initFacebook) Auth.initFacebook($("facebook-btn"));
+      if (Auth.initProfile) Auth.initProfile();
       Auth.onChange(refreshLoginUI);
     }
     refreshLoginUI();
