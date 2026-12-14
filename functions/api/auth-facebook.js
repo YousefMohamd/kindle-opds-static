@@ -1,9 +1,10 @@
 // POST /api/auth-facebook { accessToken } — server-verified Facebook
-// Login (public_profile + email only). The user access token from the
+// Login (public_profile only; email is not in the app's use case and
+// requesting it broke the dialog — see reader/auth.js). The token from the
 // Facebook JS SDK is verified with Graph API debug_token using the app
 // access token (FACEBOOK_APP_ID|FACEBOOK_APP_SECRET, server env only —
 // the secret never reaches the browser). Checks: is_valid, app_id is
-// ours, not expired. Then /me (id,name,email) and a session cookie
+// ours, not expired. Then /me (id,name) and a session cookie
 // rlb_fb -> KV web_session_fb:<token> = facebook user id, 30 days,
 // same shape as Google/Telegram so reading-sync treats all alike.
 // Without FACEBOOK_APP_ID/FACEBOOK_APP_SECRET in Pages env this is an
@@ -36,7 +37,7 @@ export async function onRequest(context){
     return json({ok:false,error:"Facebook sign-in could not be verified"},401);
   let me={};
   try{
-    const res=await fetchImpl("https://graph.facebook.com/me?fields=id,name,email&access_token="+encodeURIComponent(accessToken));
+    const res=await fetchImpl("https://graph.facebook.com/me?fields=id,name&access_token="+encodeURIComponent(accessToken));
     me=await res.json();if(!res.ok)me={};
   }catch(e){me={};}
   const fbId=String(d.user_id);

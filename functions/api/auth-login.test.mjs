@@ -34,12 +34,20 @@ test("merge + turnstile skip when unset",async()=>{
 import { onRequest as facebookAuth } from "./auth-facebook.js";
 test("facebook: valid debug_token sets session, wrong app rejected, unset is 503",async()=>{
   const kv=fakeKV();
+  const urls=[];
   const env={RLIBOOK_KV:kv,FACEBOOK_APP_ID:"111",FACEBOOK_APP_SECRET:"s",
-    __fetch:async(u)=>String(u).includes("debug_token")
+    __fetch:async(u)=>{urls.push(String(u));return String(u).includes("debug_token")
       ?{ok:true,json:async()=>({data:{is_valid:true,app_id:"111",user_id:"999",expires_at:Math.floor(Date.now()/1000)+600}})}
-      :{ok:true,json:async()=>({id:"999",name:"F User",email:"f@b.c"})}};
+      :{ok:true,json:async()=>({id:"999",name:"F User"})};}};
   const res=await facebookAuth({request:new Request("https://rlibook.tech/api/auth-facebook",{method:"POST",body:JSON.stringify({accessToken:"t"})}),env});
   assert.equal(res.status,200);assert.match(res.headers.get("set-cookie"),/rlb_fb=/);
+  // public_profile only: /me must not ask for email (not in the app's
+  // use case — requesting it broke the dialog), and a missing email
+  // is fine: the user shape keeps email:"".
+  assert.ok(urls.some(u=>u.includes("fields=id,name&")),urls.join(" "));
+  assert.ok(!urls.some(u=>u.includes("email")),urls.join(" "));
+  const body=await res.json();
+  assert.equal(body.user.name,"F User");assert.equal(body.user.email,"");
   env.__fetch=async()=>({ok:true,json:async()=>({data:{is_valid:true,app_id:"222",user_id:"999"}})});
   const res2=await facebookAuth({request:new Request("https://rlibook.tech/api/auth-facebook",{method:"POST",body:JSON.stringify({accessToken:"t"})}),env});
   assert.equal(res2.status,401);

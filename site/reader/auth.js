@@ -160,7 +160,11 @@
     }).catch(function () { /* bot check is enforced server-side when set */ });
   }
 
-  // Facebook Login (public_profile + email only). The JS SDK returns a
+  // Facebook Login (public_profile only). The email permission is not
+  // added to the app's use case, so requesting it fails the whole
+  // dialog with "Invalid Scopes: email" (2026-12-14). Identity is all
+  // sign-in needs; an email is collected only via the separate
+  // newsletter-consent field. The JS SDK returns a
   // user access token; the server verifies it (debug_token) and sets
   // the session cookie. Honest note until FACEBOOK_APP_ID is filled.
   function initFacebook(container) {
@@ -187,7 +191,7 @@
           }).then(function (r) { return r.json(); }).then(function (data) {
             if (data && data.ok && data.user) setUser(data.user);
           }).catch(function () { /* stay signed out honestly */ });
-        }, { scope: "public_profile,email" });
+        }, { scope: "public_profile" });
       }).catch(function () {
         container.innerHTML = '<p class="note">Facebook login did not load \u2014 check your connection and try again.</p>';
       });
