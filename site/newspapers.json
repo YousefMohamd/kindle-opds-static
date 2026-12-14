@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-14",
-  "generated_at": "2026-12-14T10:04:14.955718+00:00",
+  "generated_at": "2026-12-14T10:14:20.815883+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 74,
+      "entries": 77,
       "detail": ""
     },
     {
@@ -799,6 +799,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الأخبار",
+      "country": "LB",
+      "country_name": "لبنان",
+      "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-14",
+      "url": "https://t.me/arabJournalism/253797",
+      "handle": "arabJournalism",
+      "post_id": 253797,
+      "source": "arabJournalism"
+    },
+    {
       "name": "الأيام",
       "country": "PS",
       "country_name": "فلسطين",
@@ -809,6 +822,19 @@
       "url": "https://t.me/arabJournalism/253781",
       "handle": "arabJournalism",
       "post_id": 253781,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الجمهورية",
+      "country": "LB",
+      "country_name": "لبنان",
+      "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-14",
+      "url": "https://t.me/arabJournalism/253796",
+      "handle": "arabJournalism",
+      "post_id": 253796,
       "source": "arabJournalism"
     },
     {
@@ -913,6 +939,19 @@
       "url": "https://t.me/arabJournalism/253782",
       "handle": "arabJournalism",
       "post_id": 253782,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "اللواء",
+      "country": "LB",
+      "country_name": "لبنان",
+      "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-14",
+      "url": "https://t.me/arabJournalism/253795",
+      "handle": "arabJournalism",
+      "post_id": 253795,
       "source": "arabJournalism"
     },
     {
@@ -1151,7 +1190,7 @@
       "code": "LB",
       "name": "لبنان",
       "flag": "🇱🇧",
-      "count": 1
+      "count": 4
     },
     {
       "code": "JO",
@@ -1193,6 +1232,11 @@
     "الشاهد"
   ],
   "dropped": [
+    {
+      "name": "🇾🇪",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇱🇧",
       "reason": "flag_or_emoji_only",
@@ -1261,11 +1305,6 @@
     {
       "name": "13 Dec 2026",
       "reason": "bare_date",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇾🇪",
-      "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
     {
