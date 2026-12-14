@@ -76,6 +76,24 @@ async function main() {
     check("start: state stored in KV", (await kv.get("web_oauth_state:" + state)) === "1");
   }
 
+  // 1b) start from a non-canonical origin (www / pages.dev) still sends
+  //     the REGISTERED canonical redirect_uri — deriving it from the
+  //     request origin caused live Error 400 redirect_uri_mismatch.
+  {
+    const kv = new MapKv();
+    const fetchImpl = async () => {
+      throw new Error("start must not call Google");
+    };
+    const res = await onRequest(
+      ctx("https://www.rlibook.tech/api/google-auth?step=start", { kv, fetchImpl }),
+    );
+    const u = new URL(res.headers.get("location") || "");
+    check(
+      "start www: redirect_uri pinned canonical",
+      u.searchParams.get("redirect_uri") === "https://rlibook.tech/api/google-auth?step=callback",
+    );
+  }
+
   // 2) callback with a bad state is refused (and the code is not exchanged).
   {
     const kv = new MapKv();

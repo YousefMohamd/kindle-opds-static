@@ -28,9 +28,14 @@
 //   GOOGLE_CLIENT_ID (var, required — the public OAuth client id;
 //     the same value goes in site/drive/config.js for the GIS button)
 //   GOOGLE_CLIENT_SECRET (secret, required — code exchange only)
-//   GOOGLE_OAUTH_REDIRECT (var, optional — defaults to
-//     <origin>/api/google-auth?step=callback; set it only if the
-//     OAuth client was registered with a different redirect URI)
+//   GOOGLE_OAUTH_REDIRECT (var, optional — defaults to the canonical
+//     https://rlibook.tech/api/google-auth?step=callback, the URI
+//     registered in the OAuth client; set it only if the client was
+//     registered with a different redirect URI). The default is PINNED
+//     to the canonical origin, never derived from the request origin:
+//     www.rlibook.tech / pages.dev requests otherwise send an
+//     unregistered redirect_uri and Google answers
+//     Error 400 redirect_uri_mismatch (seen live 2026-12-14).
 
 const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const OAUTH_SCOPES = ["openid", "email", "profile", DRIVE_FILE_SCOPE].join(" ");
@@ -108,7 +113,7 @@ export async function onRequest(context) {
   }
   const redirectUri =
     ((env && env.GOOGLE_OAUTH_REDIRECT) || "").trim() ||
-    `${url.origin}/api/google-auth?step=callback`;
+    "https://rlibook.tech/api/google-auth?step=callback";
 
   if (step === "start") {
     const state = randomHex(16);
