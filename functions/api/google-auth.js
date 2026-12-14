@@ -78,6 +78,16 @@ function sessionCookie(token) {
   return `rlb_web=${token}; Path=/; Max-Age=${SESSION_TTL_SECONDS}; HttpOnly; Secure; SameSite=Lax`;
 }
 
+// Where to land after sign-in: only same-site paths we know, never an
+// open redirect. The reader starts the flow with next=/site/reader/
+// so the user returns to the page they left (before this, callback
+// always landed on /drive/ and the reader still looked signed out).
+const NEXT_ALLOW = ["/site/reader/", "/drive/", "/"];
+function safeNext(v) {
+  const n = String(v || "").trim();
+  return NEXT_ALLOW.includes(n) ? n : "/drive/";
+}
+
 function clearSessionCookie() {
   return "rlb_web=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax";
 }
@@ -99,7 +109,7 @@ export async function onRequest(context) {
         /* sign-out still clears the cookie */
       }
     }
-    return redirect("/drive/", clearSessionCookie());
+    return redirect(safeNext(url.searchParams.get("next")), clearSessionCookie());
   }
 
   if (!kv || typeof kv.get !== "function") {
@@ -120,7 +130,11 @@ export async function onRequest(context) {
   if (step === "start") {
     const state = randomHex(16);
     try {
-      await kv.put("web_oauth_state:" + state, "1", { expirationTtl: STATE_TTL_SECONDS });
+      await kv.put(
+        "web_oauth_state:" + state,
+        JSON.stringify({ next: safeNext(url.searchParams.get("next")) }),
+        { expirationTtl: STATE_TTL_SECONDS },
+      );
     } catch (e) {
       return json({ ok: false, error: "could not start sign-in" }, 503);
     }
@@ -145,9 +159,14 @@ export async function onRequest(context) {
     return json({ ok: false, error: "missing code or state" }, 400);
   }
   let stateOk = false;
+  let nextPath = "/drive/";
   try {
-    stateOk = (await kv.get("web_oauth_state:" + state)) !== null;
-    if (stateOk) await kv.delete("web_oauth_state:" + state);
+    const raw = await kv.get("web_oauth_state:" + state);
+    stateOk = raw !== null;
+    if (stateOk) {
+      await kv.delete("web_oauth_state:" + state);
+      try { nextPath = safeNext(JSON.parse(raw).next); } catch (e) { /* legacy "1" */ }
+    }
   } catch (e) {
     stateOk = false;
   }
@@ -243,6 +262,7 @@ export async function onRequest(context) {
   } catch (e) {
     return json({ ok: false, error: "could not start your session — try again" }, 503);
   }
-  const target = folderId ? "/drive/?linked=1" : "/drive/?linked=1&folder=failed";
+  const sep = nextPath.includes("?") ? "&" : "?";
+  const target = nextPath + sep + "linked=1" + (folderId ? "" : "&folder=failed");
   return redirect(target, sessionCookie(session));
 }

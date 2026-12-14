@@ -73,7 +73,7 @@ async function main() {
     check("start: offline access", u.searchParams.get("access_type") === "offline");
     check("start: redirect_uri", u.searchParams.get("redirect_uri") === "https://rlibook.tech/api/google-auth?step=callback");
     const state = u.searchParams.get("state") || "";
-    check("start: state stored in KV", (await kv.get("web_oauth_state:" + state)) === "1");
+    check("start: state stored in KV", JSON.parse(await kv.get("web_oauth_state:" + state)).next === "/drive/");
   }
 
   // 1b) start from a non-canonical origin (www / pages.dev) still sends
@@ -167,6 +167,24 @@ async function main() {
     check("callback reuse: no folder created", created === 0);
     const stored = JSON.parse((await kv.get("web_user:google-sub-123")) || "null");
     check("callback reuse: old folder id kept", stored && stored.folder_id === "folder-old");
+  }
+
+  // 4b) start from the reader returns to the reader after callback.
+  {
+    const kv = new MapKv();
+    const fetchImpl = async (url) => {
+      if (String(url).includes("oauth2.googleapis.com/token")) return TOKEN_OK();
+      if (String(url).includes("userinfo")) return USERINFO_OK();
+      if (String(url).includes("drive/v3/files?q=")) return { json: async () => ({ files: [{ id: "folder-old" }] }) };
+      throw new Error("unexpected fetch: " + url);
+    };
+    const start = await onRequest(ctx("https://rlibook.tech/api/google-auth?step=start&next=%2Fsite%2Freader%2F", { kv, fetchImpl }));
+    const state = new URL(start.headers.get("location")).searchParams.get("state");
+    const res = await onRequest(ctx("https://rlibook.tech/api/google-auth?step=callback&code=abc&state=" + state, { kv, fetchImpl }));
+    check("callback next=reader: lands on reader", res.headers.get("location") === "/site/reader/?linked=1");
+    const evil = await onRequest(ctx("https://rlibook.tech/api/google-auth?step=start&next=https://evil.example/", { kv, fetchImpl }));
+    const st2 = new URL(evil.headers.get("location")).searchParams.get("state");
+    check("start evil next: falls back", JSON.parse(await kv.get("web_oauth_state:" + st2)).next === "/drive/");
   }
 
   // 5) missing OAuth secret -> 503 (fail closed, never an open door).

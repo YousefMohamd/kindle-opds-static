@@ -668,6 +668,7 @@
       if (Auth.initFacebook) Auth.initFacebook($("facebook-btn"));
       if (Auth.initProfile) Auth.initProfile();
       Auth.onChange(refreshLoginUI);
+      if (Auth.refreshSession) Auth.refreshSession();
     }
     refreshLoginUI();
     initPwa();

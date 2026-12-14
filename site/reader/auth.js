@@ -183,7 +183,27 @@
     container.appendChild(btn);
   }
 
-  function logout() { setUser(null); }
+  // The server session cookie (rlb_web / rlb_tg / rlb_fb) is the
+  // truth; localStorage is only a label. After the Google redirect
+  // flow the cookie exists but no label was ever written, so the
+  // reader looked signed out — ask the server on load and mirror it.
+  function refreshSession() {
+    return window.fetch("/api/session", { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && data.ok && data.user) { setUser(data.user); return data.user; }
+        var cur = load();
+        if (cur && cur.provider !== "telegram") setUser(null);
+        return null;
+      })
+      .catch(function () { return load(); });
+  }
+
+  function logout() {
+    setUser(null);
+    window.fetch("/api/session", { method: "DELETE", credentials: "same-origin" })
+      .catch(function () { /* label already cleared */ });
+  }
 
   // Consent + preferences box: shown only when the server session
   // exists. Nothing is sent before the user ticks a purpose and saves.
@@ -264,6 +284,7 @@
     initTurnstile: initTurnstile,
     initFacebook: initFacebook,
     initProfile: initProfile,
+    refreshSession: refreshSession,
     logout: logout,
   };
 })();
