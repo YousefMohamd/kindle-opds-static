@@ -70,6 +70,8 @@
 // The five OPDS libraries: key, display name, site path, and the
 // published search index the count is read from. Names and paths are
 // the site's own structure; the COUNTS are computed at request time.
+import SITE from "../../site/assets/site-config.js";
+
 const OPDS_LIBRARIES = [
   { key: "khazendar",  name: "خازندار",               path: "/khazendar/",  index: "/khazendar/search-index.json" },
   { key: "sahwa",      name: "مكتبة صحوه",            path: "/sahwa/",      index: "/sahwa/search-index.json" },
@@ -248,7 +250,7 @@ export function buildStats(manifest, newest, newspapers, opdsCounts, d1Count, se
     views: {
       count: null,
       source: null,
-      note: "Not measured yet — Cloudflare Web Analytics is not enabled for the rlibook.tech zone. Enable it in the Cloudflare dashboard (Web Analytics for the zone, then paste the token into the beacon snippet) and this will report real visits.",
+      note: "Not measured yet — Cloudflare Web Analytics is not enabled for the " + SITE.DOMAIN + " zone. Enable it in the Cloudflare dashboard (Web Analytics for the zone, then paste the token into the beacon snippet) and this will report real visits.",
     },
     downloads: {
       count: null,

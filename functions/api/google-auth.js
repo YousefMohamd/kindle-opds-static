@@ -37,6 +37,8 @@
 //     unregistered redirect_uri and Google answers
 //     Error 400 redirect_uri_mismatch (seen live 2026-12-14).
 
+import SITE from "../../site/assets/site-config.js";
+
 const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const OAUTH_SCOPES = ["openid", "email", "profile", DRIVE_FILE_SCOPE].join(" ");
 const FOLDER_NAME = "RliBook";
@@ -113,7 +115,7 @@ export async function onRequest(context) {
   }
   const redirectUri =
     ((env && env.GOOGLE_OAUTH_REDIRECT) || "").trim() ||
-    "https://rlibook.tech/api/google-auth?step=callback";
+    SITE.ORIGIN + "/api/google-auth?step=callback";
 
   if (step === "start") {
     const state = randomHex(16);

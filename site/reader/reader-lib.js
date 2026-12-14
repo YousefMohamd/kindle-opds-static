@@ -46,11 +46,15 @@
 
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = factory();
+    // Node (tests): read the same single config the page loads.
+    module.exports = factory(require("../assets/site-config.js"));
   } else {
-    root.RliReaderLib = factory();
+    // Browser: site-config.js must load before this file (it sets
+    // window.RLIBOOK_SITE). Missing config = own-domain hosts are
+    // refused (fail closed), never a hardcoded fallback copy.
+    root.RliReaderLib = factory(root.RLIBOOK_SITE || {});
   }
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (SITE) {
   "use strict";
 
   // Hosts the reader may fetch a book file from. Anything else is
@@ -68,8 +72,8 @@
     "drive.google.com",
     "docs.google.com",
     "rlibook-download.injectcloud.space",
-    "rlibook.tech",
-    "www.rlibook.tech",
+    SITE.DOMAIN,
+    SITE.WWW_DOMAIN,
     "kindle-opds-static.pages.dev",
     "www.gutenberg.org",
     "gutenberg.org",

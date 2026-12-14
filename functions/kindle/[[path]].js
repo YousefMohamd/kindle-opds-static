@@ -35,8 +35,10 @@
 // Free-tier friendly: one subrequest per page view, no KV/D1, no
 // storage. No secrets, no env vars.
 
+import SITE from "../../site/assets/site-config.js";
+
 const WORKER_BASE = "https://rlibook-bot.mohamedyou1357.workers.dev";
-const PUBLIC_ORIGIN = "https://rlibook.tech";
+const PUBLIC_ORIGIN = SITE.ORIGIN;
 const WORKER_KINDLE = WORKER_BASE + "/kindle/";
 const PUBLIC_KINDLE = PUBLIC_ORIGIN + "/kindle/";
 

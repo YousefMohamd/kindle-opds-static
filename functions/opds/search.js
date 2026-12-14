@@ -118,7 +118,9 @@ export async function loadSearchIndex(origin, slug, needle) {
 // file are dropped, which is also the junk filter: a mis-filed
 // tool binary has no book file.
 // Contact UA: IA asks heavy users to identify themselves.
-export const IA_UA = "RliBook/1.0 (https://rlibook.tech; contact: send@rlibook.tech)";
+import SITE from "../../site/assets/site-config.js";
+
+export const IA_UA = SITE.CONTACT_UA;
 export const IA_SEARCH_URL = "https://archive.org/advancedsearch.php";
 export const IA_METADATA_URL = "https://archive.org/metadata/";
 export const IA_DOWNLOAD_URL = "https://archive.org/download/";
@@ -226,7 +228,7 @@ export async function searchInternetArchive(needle, fetchImpl = fetch, maxResult
 // 1 req/s anonymous (3/s with an identified UA + contact); one
 // search call per RliBook search, no bulk indexing from the live
 // API (the monthly dumps are the bulk path, not this endpoint).
-export const OL_UA = "RliBook/1.0 (https://rlibook.tech; contact: send@rlibook.tech)";
+export const OL_UA = SITE.CONTACT_UA;
 export const OL_SEARCH_URL = "https://openlibrary.org/search.json";
 
 /** Search Open Library for PUBLIC downloadable books matching the
@@ -310,7 +312,7 @@ export async function searchOpenLibrary(needle, fetchImpl = fetch, maxResults = 
 // so no public gate is needed; the only filter is that a usable
 // EPUB link must exist. MOBI/Kindle formats are never picked
 // (Send-to-Kindle rejects MOBI by email).
-export const GB_UA = "RliBook/1.0 (https://rlibook.tech; contact: send@rlibook.tech)";
+export const GB_UA = SITE.CONTACT_UA;
 export const GB_SEARCH_URL = "https://www.gutenberg.org/ebooks/search.opds/";
 export const GB_ROOT_URL = "https://www.gutenberg.org/ebooks/search.opds/";
 
@@ -422,7 +424,7 @@ export async function searchGutenberg(needle, fetchImpl = fetch, maxResults = 10
 // (no "/" — subpages like "الجزء الأول" export one part only)
 // in the main namespace are kept. Author is empty: the search
 // API returns no author field (the feed omits <author> then).
-export const WS_UA = "RliBook/1.0 (https://rlibook.tech; contact: send@rlibook.tech)";
+export const WS_UA = SITE.CONTACT_UA;
 export const WS_API_URL = "https://ar.wikisource.org/w/api.php";
 export const WS_EXPORT_URL = "https://ws-export.wmcloud.org/";
 

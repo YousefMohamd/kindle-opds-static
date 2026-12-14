@@ -136,10 +136,11 @@ export { driveFileUrl, driveBookLibrary, driveLibraryAllows } from "./dl-token.j
 import { sendEmailWithFallback } from "./email-send.js";
 import { parseCookies, COOKIE_NAME } from "./identify.js";
 import { buildPrivateBookRecord, recordPrivateBook } from "./private-books.js";
+import SITE from "../../site/assets/site-config.js";
 
 export const RESEND_API_URL = "https://api.resend.com/emails";
-export const KINDLE_SENDER = "send@rlibook.tech";
-export const RESEND_FROM = "RliBook <send@rlibook.tech>";
+export const KINDLE_SENDER = SITE.SEND_EMAIL;
+export const RESEND_FROM = SITE.SEND_FROM;
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const DAILY_PER_DEST = 5;
 export const DAILY_PER_IP = 20;
@@ -387,7 +388,7 @@ function emailFormHtml(lib, id, fmt, title, note, extraHidden = "") {
     + "<input type=\"hidden\" name=\"t\" value=\"" + q(title) + "\">\n"
     + "<input type=\"email\" name=\"to\" placeholder=\"name@kindle.com\" required> "
     + "<input type=\"submit\" value=\"أرسل لميل قارئي\"></form>\n"
-    + "<p class=\"note\">مرة واحدة فقط: أضف <b>send@rlibook.tech</b> إلى المرسلين المعتمدين "
+    + "<p class=\"note\">مرة واحدة فقط: أضف <b>" + KINDLE_SENDER + "</b> إلى المرسلين المعتمدين "
     + "في أمازون (amazon.com/myk) — وإلا لن يصل الكتاب. لو سبق وأضفته، لا تفعل شيئاً.</p>\n"
     + "<p class=\"note\"><a href=\"/book?q=" + encodeURIComponent(title || "") + "\">← رجوع إلى صفحة الكتاب</a></p>\n";
 }
@@ -701,7 +702,7 @@ export async function onRequest(context) {
       return page("تم الإرسال",
         "<p>هذا الكتاب أُرسل بالفعل إلى <b>" + esc(maskEmail(kindleEmail)) + "</b> قبل دقائق.</p>\n"
         + "<p>لم نرسله مرة أخرى — تحقق من مكتبتك (وتأكد أن الواي فاي يعمل في جهازك).</p>\n"
-        + "<p class=\"note\">إن لم يصل بعد عدة دقائق، تأكد أن <b>send@rlibook.tech</b> مضاف إلى المرسلين المعتمدين "
+        + "<p class=\"note\">إن لم يصل بعد عدة دقائق، تأكد أن <b>" + KINDLE_SENDER + "</b> مضاف إلى المرسلين المعتمدين "
         + "في amazon.com/myk، ثم أعد الإرسال.</p>\n"
         + "<p><a class=\"btn\" href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى البحث</a></p>\n");
     }
@@ -899,7 +900,7 @@ export async function onRequest(context) {
         "<p>⏳ وصلت خدمات البريد الثلاث إلى الحد اليومي، فأجّلنا إرسال «" + esc(title || filename) + "» إلى "
         + "<b>" + esc(maskEmail(kindleEmail)) + "</b> — سيصل غداً، ولا تحتاج إلى فعل شيء.</p>\n"
         + tgOverflow
-        + "<p class=\"note\">تأكد أن <b>send@rlibook.tech</b> مضاف إلى المرسلين المعتمدين "
+        + "<p class=\"note\">تأكد أن <b>" + KINDLE_SENDER + "</b> مضاف إلى المرسلين المعتمدين "
         + "في amazon.com/myk، حتى يصل الكتاب عند إرساله.</p>\n"
         + "<p><a class=\"btn\" href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى البحث</a></p>\n");
     }
@@ -971,7 +972,7 @@ export async function onRequest(context) {
     "<p>تم إرسال «" + esc(title || filename) + "» إلى <b>" + esc(maskEmail(kindleEmail)) + "</b>.</p>\n"
     + "<p>تأكد أن الواي فاي يعمل في جهازك — سيظهر الكتاب في مكتبتك خلال دقائق "
     + "(أمازون تحوّل EPUB إلى صيغة مناسبة لجهازك عند الاستلام).</p>\n"
-    + "<p class=\"note\">إن لم يصل: تأكد أن <b>send@rlibook.tech</b> مضاف إلى المرسلين المعتمدين "
+    + "<p class=\"note\">إن لم يصل: تأكد أن <b>" + KINDLE_SENDER + "</b> مضاف إلى المرسلين المعتمدين "
     + "في amazon.com/myk، ثم أعد الإرسال.</p>\n"
     + "<p><a class=\"btn\" href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى البحث</a></p>\n"
     + "<p><a href=\"/\">الرئيسية</a></p>\n");

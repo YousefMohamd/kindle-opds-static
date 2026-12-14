@@ -92,6 +92,7 @@ import {
 import { detectEReaderFamily, EREADER_FAMILIES } from "./[[path]].js";
 import { parseCookies, COOKIE_NAME } from "../api/identify.js";
 import { converterConfigured, parseDpiParam, safeFilename } from "../api/send-to-kindle.js";
+import SITE from "../../site/assets/site-config.js";
 
 // Formats Send to Kindle for Web accepts for upload. A book in any
 // other format (MOBI/AZW3/KFX) cannot be uploaded there — its step 3
@@ -414,7 +415,7 @@ export async function onRequest(context) {
     // page (the email button lives on the book page instead).
     const secondPath = family === "kobo"
       ? "<p class=\"note\"><b>طريقة ثانية:</b> إن كنت في تيليجرام، اضغط الرابط من داخل التطبيق — سيُفتح في متصفح جهازك وينزّل الكتاب مباشرة.</p>\n"
-      : "<p class=\"note\"><b>طريقة ثانية:</b> أرسل الملف إلى بريد PocketBook الخاص بك (username@pbsync.com) — من صفحة الكتاب اضغط «أرسل لميل قارئي» واكتب بريد جهازك (أضف send@rlibook.tech إلى المرسلين المسموحين مرة واحدة).</p>\n"
+      : "<p class=\"note\"><b>طريقة ثانية:</b> أرسل الملف إلى بريد PocketBook الخاص بك (username@pbsync.com) — من صفحة الكتاب اضغط «أرسل لميل قارئي» واكتب بريد جهازك (أضف " + SITE.SEND_EMAIL + " إلى المرسلين المسموحين مرة واحدة).</p>\n"
         + "<p class=\"note\"><b>طريقة ثالثة:</b> انقل الملف عبر PocketBook Cloud أو Dropbox أو USB.</p>\n";
     body = "<h1>احصل على الكتاب على جهازك</h1>\n"
       + titleLine

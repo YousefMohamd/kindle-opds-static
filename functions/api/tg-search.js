@@ -301,6 +301,7 @@
 
 import { parseCookies, COOKIE_NAME } from "./identify.js";
 import { searchStaticIndex } from "./static-search.mjs";
+import SITE from "../../site/assets/site-config.js";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
@@ -780,7 +781,7 @@ async function flagsBlobGet(env) {
 // value lags ≤1 h). The duplicate-search ratio over any window is
 // hit/(hit+miss).
 export const SEARCH_CACHE_TTL_SECONDS = 300;
-const SEARCH_CACHE_BASE_URL = "https://rlibook.tech/cache/tg-search";
+const SEARCH_CACHE_BASE_URL = SITE.ORIGIN + "/cache/tg-search";
 const SEARCH_CACHE_COUNTER_PREFIX = "search:cache:";
 const SEARCH_CACHE_COUNTER_TTL_SECONDS = 48 * 3600; // 2 days
 const SEARCH_CACHE_COUNTER_FLUSH_AFTER = 10; // events

@@ -116,6 +116,8 @@
 // email paths behave identically.
 
 /** The Brevo API endpoint for sending one transactional email. */
+import SITE from "../../site/assets/site-config.js";
+
 export const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
 /** The SMTP2GO API endpoint for sending one email (round 4). */
@@ -127,7 +129,7 @@ export const BREVO_SENDER_NAME = "RliBook";
 /** The SMTP2GO sender — the SAME address as Resend/Brevo, but as a
  *  bare address: SMTP2GO's `sender` parameter is a plain email
  *  address string (per its own docs), not a "Name <addr>" string. */
-export const SMTP2GO_SENDER = "send@rlibook.tech";
+export const SMTP2GO_SENDER = SITE.SEND_EMAIL;
 
 /** The User-Agent header every provider send carries. */
 export const EMAIL_USER_AGENT = "RliBook-bot/1.0";
@@ -255,7 +257,7 @@ export async function sendEmailWithFallback(opts) {
   const smtp2goKey = (opts.smtp2goApiKey || "").trim();
   const fetchImpl = opts.fetchImpl || fetch;
   const resendUrl = opts.resendApiUrl || "https://api.resend.com/emails";
-  const senderEmail = opts.senderEmail || "send@rlibook.tech";
+  const senderEmail = opts.senderEmail || SITE.SEND_EMAIL;
   if (!resendKey && !brevoKey && !smtp2goKey) {
     return { ok: false, code: "E_NO_API_KEY", message: "RESEND_API_KEY not configured" };
   }
