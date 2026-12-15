@@ -327,13 +327,12 @@ tgMode = "throw";
   check("A1 OPDS title: email is now the PRIMARY button (class btn, /api/send-to-kindle)",
     r.body.includes('class="btn" href="/api/send-to-kindle?lib=hindawi')
     && r.body.includes("أرسل لميل قارئي"));
-  check("A1 OPDS title: NO VISIBLE download button without an e-reader UA (WS1b: desktop/no-UA get email + reader only; WS3b: the /kindle/get link is tg-only, hidden outside Telegram)",
-    tgOnlyGetLinks(r.body).all === tgOnlyGetLinks(r.body).tgOnly
-    && !stripTgOnly(r.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=hindawi")
-    && !r.body.includes("نزّل الكتاب على جهاز")
-    && !r.body.includes("جرّب تنزيل الكتاب"));
-  check("A1 OPDS title: footer promises email only (no 10-minute download mention)",
-    r.body.includes("الإرسال بالإيميل هو الطريقة الأساسية") && !r.body.includes("رابط تنزيل يعمل 10 دقائق"));
+  check("A1 OPDS title: VISIBLE download button for everyone (2026-12-15: no UA gate)",
+    tgOnlyGetLinks(r.body).tgOnly === 0
+    && stripTgOnly(r.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=hindawi")
+    && r.body.includes("احصل على الكتاب على جهازك"));
+  check("A1 OPDS title: footer mentions email primary + 10-minute download (Download for everyone)",
+    r.body.includes("الإرسال بالإيميل هو الطريقة الأساسية") && r.body.includes("رابط تنزيل يعمل 10 دقائق"));
   check("A1 OPDS title: NO direct-download link (removed 2026-11-13)",
     !r.body.includes("تنزيل مباشر")
     && !r.body.includes("https://www.hindawi.org/books/13028368.epub")
@@ -412,11 +411,10 @@ tgMode = "ok";
   check("B1 TG-only title: email is the PRIMARY button (class btn, bot send_ deep link)",
     r.body.includes('class="btn" href="https://t.me/RliBook_bot?start=send_kotobkhana_7559"')
     && r.body.includes("أرسل لميل قارئي"));
-  check("B1 TG-only title: NO VISIBLE Get-on-Kindle button without an e-reader UA (WS1b; WS3b: the link is tg-only, hidden outside Telegram)",
-    tgOnlyGetLinks(r.body).all === tgOnlyGetLinks(r.body).tgOnly
-    && !stripTgOnly(r.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=tg")
-    && !r.body.includes("نزّل الكتاب على جهاز")
-    && !r.body.includes("جرّب تنزيل الكتاب"));
+  check("B1 TG-only title: VISIBLE download button for everyone (2026-12-15)",
+    tgOnlyGetLinks(r.body).tgOnly === 0
+    && stripTgOnly(r.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=tg")
+    && r.body.includes("احصل على الكتاب على جهازك"));
   check("B1 TG-only title: no decorative emoji on the page (2026-11-21 — only 🚩 survives)",
     !r.body.includes("📥") && !r.body.includes("📖") && !r.body.includes("🔄")
     && r.body.includes("اقرأ أونلاين"));
@@ -424,14 +422,14 @@ tgMode = "ok";
     r.body.includes("/site/reader/?lib=tg")
     && r.body.includes("h=kotobkhana") && r.body.includes("p=7559")
     && r.body.includes("اقرأ أونلاين"));
-  check("B1 TG-only title: email button comes first among VISIBLE buttons, then Read online (the Download section is tg-only, hidden outside Telegram)",
+  check("B1 TG-only title: email before Read online, download visible too (2026-12-15)",
     r.body.indexOf("أرسل لميل قارئي") !== -1
     && r.body.indexOf("أرسل لميل قارئي") < r.body.indexOf("اقرأ أونلاين")
-    && !stripTgOnly(r.body).includes("احصل على الكتاب على جهازك"));
-  check("B1 TG-only title: NO delivery footer note without an e-reader UA (no download button rendered)",
-    !r.body.includes("رابط تنزيل يعمل 10 دقائق"));
-  check("B1 TG-only title: NO telegram download note without an e-reader UA",
-    !r.body.includes("يجلب الملف من تيليجرام"));
+    && stripTgOnly(r.body).includes("احصل على الكتاب على جهازك"));
+  check("B1 TG-only title: delivery footer note shown (download visible for everyone)",
+    r.body.includes("رابط تنزيل يعمل 10 دقائق"));
+  check("B1 TG-only title: telegram download note shown",
+    r.body.includes("يجلب الملف من تيليجرام"));
   check("B1 TG-only title: the word Kindle appears nowhere on the page (P1/P2: the email button is now 'أرسل لميل قارئي' and no longer names Kindle)",
     (r.body.match(/Kindle/g) || []).length === 0 && !r.body.includes("كيندلي"));
   check("B1 TG-only title: count line is 2", r.body.includes("وجدنا 2 نتيجة لـ"));
@@ -512,17 +510,17 @@ tgMode = "ok";
     !r.body.includes("تنزيل مباشر")
     && !r.body.includes("drive.google.com/uc?id=")
     && !r.body.includes("hindawi.org/books/"));
-  check("B2 combined query: NO VISIBLE /kindle/get link without an e-reader UA (WS1b; WS3b: tg-only)",
-    tgOnlyGetLinks(r.body).all === tgOnlyGetLinks(r.body).tgOnly
-    && !stripTgOnly(r.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib="));
-  check("B2 combined query: NO delivery footer note without an e-reader UA (WS1b)",
-    !r.body.includes("رابط تنزيل يعمل 10 دقائق"));
+  check("B2 combined query: VISIBLE /kindle/get links for everyone (2026-12-15)",
+    tgOnlyGetLinks(r.body).tgOnly === 0
+    && stripTgOnly(r.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib="));
+  check("B2 combined query: delivery footer note shown",
+    r.body.includes("رابط تنزيل يعمل 10 دقائق"));
   check("B2 combined query: OPDS EPUB cards have a Read online button",
     r.body.includes("/site/reader/?lib=hindawi") && r.body.includes("اقرأ أونلاين"));
-  check("B2 combined query: email button comes first on the OPDS card, then Read online (the Get in between is tg-only)",
+  check("B2 combined query: email before Read online, download visible (2026-12-15)",
     r.body.indexOf("أرسل لميل قارئي") !== -1
     && r.body.indexOf("أرسل لميل قارئي") < r.body.indexOf("اقرأ أونلاين")
-    && !stripTgOnly(r.body).includes("احصل على الكتاب على جهازك"));
+    && stripTgOnly(r.body).includes("احصل على الكتاب على جهازك"));
 }
 {
   const r = await getBook("Everyone in This Bank Is a Thief");
@@ -573,8 +571,8 @@ for (const mode of ["503", "500", "malformed"]) {
   const r = await getBook("لؤلؤة الحب");
   check("C2 tg-search 503 + OPDS hit: OPDS card intact, 200",
     r.status === 200 && r.body.includes("لؤلؤة الحب")
-    && tgOnlyGetLinks(r.body).all === tgOnlyGetLinks(r.body).tgOnly
-    && !stripTgOnly(r.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=hindawi")
+    && tgOnlyGetLinks(r.body).tgOnly === 0
+    && stripTgOnly(r.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=hindawi")
     && r.body.includes("/api/send-to-kindle?lib=hindawi"));
 }
 {
@@ -1027,11 +1025,10 @@ tgMode = "throw";
   // for Mini App users, so the check strips tg-only sections and
   // asserts on the VISIBLE page.
   const r = await getBook("لؤلؤة الحب");
-  check("J1b hit page (no UA): footer is email-only",
+  check("J1b hit page (no UA): footer email primary + download note (Download for everyone)",
     r.body.includes("الإرسال بالإيميل هو الطريقة الأساسية")
     && !r.body.includes("بلا حد يومي")
-    && !stripTgOnly(r.body).includes("رابط تنزيل يعمل 10 دقائق")
-    && !stripTgOnly(r.body).includes("amazon.com/sendtokindle"));
+    && stripTgOnly(r.body).includes("رابط تنزيل يعمل 10 دقائق"));
 }
 {
   const r = await getBook("");
@@ -1170,17 +1167,17 @@ console.log("L. E-reader family banner:");
     && kindle.body.includes("احصل على الكتاب على جهازك")
     && kindle.body.includes("/kindle/get?lib="), "status " + kindle.status);
   const desktop = await getBook("لؤلؤة الحب", "", DESKTOP_UA);
-  check("L5 desktop UA: NO banner, NO VISIBLE download button (email + reader only; WS3b: tg-only)",
+  check("L5 desktop UA: NO banner, VISIBLE download button (2026-12-15)",
     desktop.status === 200 && !desktop.body.includes("أنت على جهاز Kobo")
     && !desktop.body.includes("يبدو أنك على قارئ إلكتروني")
-    && tgOnlyGetLinks(desktop.body).all === tgOnlyGetLinks(desktop.body).tgOnly
-    && !stripTgOnly(desktop.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=")
+    && tgOnlyGetLinks(desktop.body).tgOnly === 0
+    && stripTgOnly(desktop.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=")
     && desktop.body.includes("/api/send-to-kindle?lib="), "status " + desktop.status);
   const noUa = await getBook("لؤلؤة الحب");
-  check("L6 no UA: NO banner, NO VISIBLE download button (existing behaviour unchanged; WS3b: tg-only)",
+  check("L6 no UA: NO banner, VISIBLE download button (2026-12-15)",
     noUa.status === 200 && !noUa.body.includes("أنت على جهاز Kobo")
-    && tgOnlyGetLinks(noUa.body).all === tgOnlyGetLinks(noUa.body).tgOnly
-    && !stripTgOnly(noUa.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib="), "status " + noUa.status);
+    && tgOnlyGetLinks(noUa.body).tgOnly === 0
+    && stripTgOnly(noUa.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib="), "status " + noUa.status);
 }
 
 // ============ M. E-reader download button gate (Workstream 1b) ====
@@ -1262,25 +1259,24 @@ console.log("M. E-reader download button gate (WS1b):");
     && !kindle.body.includes("نزّل الكتاب على جهاز"), "status " + kindle.status);
   const desktop = await getBook("Everyone in This Bank Is a Thief", "", DESKTOP_UA);
   const dLinks = tgOnlyGetLinks(desktop.body);
-  check("M5 desktop UA: NO VISIBLE download button — every /kindle/get link is inside a tg-only section (hidden outside Telegram)",
-    desktop.status === 200 && dLinks.all > 0 && dLinks.all === dLinks.tgOnly
-    && !stripTgOnly(desktop.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=")
-    && !desktop.body.includes("نزّل الكتاب على جهاز")
-    && !desktop.body.includes("جرّب تنزيل الكتاب")
-    && !desktop.body.includes("رابط تنزيل يعمل 10 دقائق")
-    && !desktop.body.includes("يجلب الملف من تيليجرام")
+  check("M5 desktop UA: VISIBLE download button for everyone (2026-12-15)",
+    desktop.status === 200 && dLinks.all > 0 && dLinks.tgOnly === 0
+    && stripTgOnly(desktop.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib=")
+    && desktop.body.includes("احصل على الكتاب على جهازك")
+    && desktop.body.includes("رابط تنزيل يعمل 10 دقائق")
+    && desktop.body.includes("يجلب الملف من تيليجرام")
     && desktop.body.includes("https://t.me/RliBook_bot?start=send_kotobkhana_7559")
     && desktop.body.includes("اقرأ أونلاين"), "status " + desktop.status + " links=" + JSON.stringify(dLinks));
   const iphone = await getBook("لؤلؤة الحب", "", IPHONE_UA);
   const iLinks = tgOnlyGetLinks(iphone.body);
-  check("M5b iPhone UA: NO visible download button (every /kindle/get link is tg-only)",
-    iphone.status === 200 && iLinks.all === iLinks.tgOnly
-    && !stripTgOnly(iphone.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib="), "status " + iphone.status + " links=" + JSON.stringify(iLinks));
+  check("M5b iPhone UA: VISIBLE download button (2026-12-15)",
+    iphone.status === 200 && iLinks.tgOnly === 0
+    && stripTgOnly(iphone.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib="), "status " + iphone.status + " links=" + JSON.stringify(iLinks));
   const android = await getBook("لؤلؤة الحب", "", ANDROID_UA);
   const aLinks = tgOnlyGetLinks(android.body);
-  check("M5c Android UA: NO visible download button (every /kindle/get link is tg-only)",
-    android.status === 200 && aLinks.all === aLinks.tgOnly
-    && !stripTgOnly(android.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib="), "status " + android.status + " links=" + JSON.stringify(aLinks));
+  check("M5c Android UA: VISIBLE download button (2026-12-15)",
+    android.status === 200 && aLinks.tgOnly === 0
+    && stripTgOnly(android.body).includes("<p><a class=\"btn\" href=\"/kindle/get?lib="), "status " + android.status + " links=" + JSON.stringify(aLinks));
   const spoofed = await getBook("لؤلؤة الحب", "", DESKTOP_UA + " Kobo");
   check("M6 HONEST LIMIT: a desktop UA with 'Kobo' appended DOES see the Kobo button (UA is spoofable — the gate deters, it does not prove)",
     spoofed.status === 200 && spoofed.body.includes("نزّل الكتاب على جهاز Kobo")
@@ -1298,8 +1294,8 @@ console.log("M. E-reader download button gate (WS1b):");
     && ereaderDownloadLabel("pocketbook") === "نزّل الكتاب على جهاز PocketBook"
     && ereaderDownloadLabel("generic") === "جرّب تنزيل الكتاب على جهازك"
     && ereaderDownloadLabel("kindle") === "احصل على الكتاب على جهازك"
-    && ereaderDownloadLabel(null) === ""
-    && ereaderDownloadLabel("desktop") === "");
+    && ereaderDownloadLabel(null) === "احصل على الكتاب على جهازك"
+    && ereaderDownloadLabel("desktop") === "احصل على الكتاب على جهازك");
   check("M8b otherWaysNote unit: Kindle explains the manual Amazon upload, Kobo/PocketBook explain the direct download — both say it is NOT the email button",
     otherWaysNote("kindle").includes("بدون إيميل")
     && otherWaysNote("kindle").includes("amazon.com/sendtokindle")
@@ -1355,12 +1351,12 @@ console.log("N. Mini App hub tg-only button (WS3b):");
   const KOBO_UA = "Kobo Touch 0390/4.45.23684";
   const desktop = await getBook("Everyone in This Bank Is a Thief", "", DESKTOP_UA);
   const dLinks = tgOnlyGetLinks(desktop.body);
-  check("N1 desktop UA: tg-only /kindle/get button present (hidden outside Telegram)",
-    desktop.status === 200 && dLinks.all > 0 && dLinks.all === dLinks.tgOnly,
+  check("N1 desktop UA: VISIBLE /kindle/get button, none tg-only (2026-12-15)",
+    desktop.status === 200 && dLinks.all > 0 && dLinks.tgOnly === 0,
     "status " + desktop.status + " links=" + JSON.stringify(dLinks));
-  check("N1 desktop UA: tg-only button uses the generic Kindle-flow label",
+  check("N1 desktop UA: visible button uses the generic label",
     desktop.body.includes("احصل على الكتاب على جهازك")
-    && !stripTgOnly(desktop.body).includes("احصل على الكتاب على جهازك"));
+    && stripTgOnly(desktop.body).includes("احصل على الكتاب على جهازك"));
   check("N1 desktop UA: Mini App loader scripts + tg-only CSS in the head",
     desktop.body.includes("https://telegram.org/js/telegram-web-app.js")
     && desktop.body.includes("/site/assets/telegram-webapp.js")
@@ -1705,10 +1701,10 @@ const DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 {
   tgMode = "ok";
   const r = await getBook("Everyone in This Bank Is a Thief", "", DESKTOP_UA);
-  check("T3 Desktop UA (no telegram): NO VISIBLE download button (WS1b unchanged; all /kindle/get links tg-only)",
-    tgOnlyGetLinks(r.body).all === tgOnlyGetLinks(r.body).tgOnly
+  check("T3 Desktop UA: VISIBLE download button (2026-12-15)",
+    tgOnlyGetLinks(r.body).tgOnly === 0
     && tgOnlyGetLinks(r.body).all > 0
-    && !stripTgOnly(r.body).includes("احصل على الكتاب على جهازك"));
+    && stripTgOnly(r.body).includes("احصل على الكتاب على جهازك"));
 }
 {
   check("T4 isTelegramUA unit: Telegram Android/iOS/desktop UAs true; Kobo/desktop/empty false",

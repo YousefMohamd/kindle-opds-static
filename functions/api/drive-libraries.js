@@ -90,12 +90,17 @@ export async function onRequest(context) {
     });
   }
   const url = new URL(request.url);
+  // Anonymous replies are identical for everyone: edge-cache 60s to
+  // cut D1 reads. Any fp (URL or cookie) -> private, never cached.
+  const hasFp = !!((url.searchParams.get("fp") || "").trim() || cookieFp(request));
   const json = (obj, status = 200) =>
     new Response(JSON.stringify(obj), {
       status,
       headers: {
         "content-type": "application/json; charset=utf-8",
-        "cache-control": "no-store",
+        "cache-control": hasFp || status !== 200
+          ? "private, no-store"
+          : "public, max-age=60, s-maxage=60",
       },
     });
 
@@ -123,26 +128,13 @@ export async function onRequest(context) {
     return json({ ok: true, libraries: [], registry: false });
   }
 
-  const libraries = [];
+  const visible = [];
   for (const r of rows) {
     const folderId = String(r.folder_id || "");
     if (!FOLDER_RE.test(folderId)) continue;
     const visibility = String(r.visibility || "public").toLowerCase();
     const submitter = Number(r.submitter_tg_id) || 0;
     const mine = !!(viewerTgId && submitter && viewerTgId === submitter);
-    // Visibility gate (same rule as tg-search.js): public for
-    // everyone; private/pending only for the submitter; pending also
-    // for the owner (who reviews it). 'unavailable' is visible ONLY
-    // to its own submitter (mine) — the owner sees it on the
-    // monitor page instead. 'removed' / unknown NEVER list, not
-    // even to their own submitter: `mine` must not bypass the dead
-    // states (a removed library otherwise kept appearing in its
-    // submitter's own list while its books were hidden from search).
-    // 'unavailable' is the one exception: hiding it from the
-    // submitter was the silent disappearance (user decision
-    // 2026-12-01) — the submitter sees it WITH the badge, and the
-    // books stay hidden everywhere (tg-search.js hides unavailable
-    // books for everyone, including the submitter).
     if (visibility === "unavailable") {
       if (!mine) continue;
     } else if (visibility !== "public" && visibility !== "private"
@@ -153,44 +145,52 @@ export async function onRequest(context) {
         && !mine && !(visibility === "pending_public" && isOwner)) {
       continue;
     }
-    const source = "drive:" + folderId;
-    let count = 0;
-    let samples = [];
-    try {
-      const c = await db.prepare("SELECT COUNT(*) AS n FROM books WHERE source = ?")
-        .bind(source).first();
-      count = c ? Number(c.n) || 0 : 0;
-      const s = await db.prepare("SELECT title FROM books WHERE source = ? ORDER BY id LIMIT 5")
-        .bind(source).all();
-      samples = (s.results || []).map((x) => x.title).filter(Boolean);
-    } catch (e) {
-      // A count failure must not drop the library row itself.
-      count = 0;
-      samples = [];
-    }
-    libraries.push({
-      folder_id: folderId,
-      title: r.title || folderId,
-      visibility,
-      status: r.status || "active",
-      count,
-      samples,
-      mine,
-      // Project-library marker (item 4 T1, 2026-12-08): the D1
-      // `collection` value — "project" for libraries that belong to
-      // the project, not to a user. Null otherwise. The bot's
-      // /mylibraries partition excludes "project" rows; the site
-      // groups them with the project libraries.
-      collection: (r.collection || null),
-      // Only meaningful for an unavailable library (its own
-      // submitter): when the failure was first confirmed — the
-      // bot and the "my libraries" page count the 2 days to hiding
-      // from it. Null/absent otherwise (and on D1 rows created
-      // before the column existed).
-      unavailable_since: visibility === "unavailable"
-        ? (r.unavailable_since || null)
-        : null,
-    });
+    visible.push({r, folderId, visibility, mine});
   }
+  // D1 fix (2026-12-15): counts + samples for ALL visible libraries
+  // in TWO queries total (was 2 per library). A failure leaves
+  // count=null + count_unknown=true — never a fake 0 that zeroes a
+  // real library in the UI.
+  const counts = new Map();
+  const samplesBy = new Map();
+  let countsOk = true;
+  if (visible.length) {
+    const sources = visible.map((v) => "drive:" + v.folderId);
+    const ph = sources.map(() => "?").join(",");
+    try {
+      const c = await db.prepare(
+        "SELECT source, COUNT(*) AS n FROM books WHERE source IN (" + ph + ") GROUP BY source",
+      ).bind(...sources).all();
+      for (const row of c.results || []) counts.set(row.source, Number(row.n) || 0);
+      // Samples: one UNION ALL, LIMIT 5 per source — reads 5 rows
+      // per library, never the whole library.
+      const sm = await db.prepare(
+        sources.map(() =>
+          "SELECT source, title FROM (SELECT source, title, id FROM books "
+          + "WHERE source = ? ORDER BY id LIMIT 5)").join(" UNION ALL "),
+      ).bind(...sources).all();
+      for (const row of sm.results || []) {
+        if (!row.title) continue;
+        if (!samplesBy.has(row.source)) samplesBy.set(row.source, []);
+        samplesBy.get(row.source).push(row.title);
+      }
+    } catch (e) {
+      countsOk = false;
+    }
+  }
+  const libraries = visible.map(({r, folderId, visibility, mine}) => ({
+    folder_id: folderId,
+    title: r.title || folderId,
+    visibility,
+    status: r.status || "active",
+    count: countsOk ? (counts.get("drive:" + folderId) || 0) : null,
+    ...(countsOk ? {} : {count_unknown: true}),
+    samples: samplesBy.get("drive:" + folderId) || [],
+    mine,
+    collection: (r.collection || null),
+    unavailable_since: visibility === "unavailable"
+      ? (r.unavailable_since || null)
+      : null,
+  }));
   return json({ ok: true, libraries, registry: true });
 }

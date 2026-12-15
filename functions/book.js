@@ -228,7 +228,10 @@ export function ereaderDownloadLabel(family) {
   if (family === "pocketbook") return "نزّل الكتاب على جهاز PocketBook";
   if (family === "generic") return "جرّب تنزيل الكتاب على جهازك";
   if (family === "kindle") return "احصل على الكتاب على جهازك";
-  return "";
+  // Website phase (2026-12-15): Download for everyone — desktop and
+  // mobile get the same visible button (no UA gate). Device labels
+  // above stay for e-reader UAs; everyone else gets the generic label.
+  return "احصل على الكتاب على جهازك";
 }
 
 // Telegram in-app browser (2026-11-22): a plain bot link
@@ -334,7 +337,7 @@ const MAX_Q_LEN = 200; // A title/author query longer than this is a 400 page, n
 // the needle provably cannot match anything in it — the five indexes
 // total ~3 MB, and parsing all of them on a no-hit query cost
 // 44–53 ms CPU against the 10 ms free-tier budget (1102 shape).
-import { loadSearchIndex } from "./opds/search.js";
+import { loadSearchIndex, searchInternetArchive, searchOpenLibrary, searchGutenberg, searchWikisourceAr } from "./opds/search.js";
 // -- book metadata (Workstream 3) --------------------------------------
 // File size + page count, shown UNDER the format line on a card.
 // Same validation as functions/api/tg-search.js validateSize (kept
@@ -720,6 +723,22 @@ export async function onRequest(context) {
   // rejection from the Telegram half.
   const tgPromise = fetchTelegramResults(url.origin, q, TG_LIMIT, fp)
     .catch(() => ({available: false, total: 0, coverage: null, results: []}));
+  // Live external sources (website phase 2026-12-15): Wikisource
+  // Arabic was missing from /book entirely (no card, no Download);
+  // IA/Open Library/Gutenberg join with the same strict filters as
+  // OPDS/bot (IA CC/PD-or-Gutenberg + max 3, OL public_scan +
+  // ebook_access=public + max 3). Fail-open: a dead upstream yields
+  // no cards, never a 500. Started in parallel with the OPDS loop.
+  const LIVE_LIBS = [
+    {slug: "wsar", label: "Wikisource (Arabic)", kind: "wsar", live: true, run: () => searchWikisourceAr(q, fetch, 10)},
+    {slug: "ia", label: "Internet Archive", kind: "ia", live: true, run: () => searchInternetArchive(q, fetch, 3)},
+    {slug: "ol", label: "Open Library", kind: "ol", live: true, run: () => searchOpenLibrary(q, fetch, 3)},
+    {slug: "gutenberg", label: "Project Gutenberg", kind: "gutenberg", live: true, run: () => searchGutenberg(q, fetch, 10)},
+  ];
+  const livePromise = Promise.all(LIVE_LIBS.map(async (lib) => {
+    try { return {lib, books: await lib.run()}; }
+    catch { return {lib, books: []}; }
+  }));
   // An OPDS index that cannot be read (missing file, bad JSON) is a
   // 500 — but a 500 the user can act on: a full page naming the
   // library, with links to the Telegram index and home, never a bare
@@ -753,6 +772,12 @@ export async function onRequest(context) {
     if (hits.length >= 100) break;
   }
 
+  for (const {lib, books} of await livePromise) {
+    for (const b of books || []) {
+      if (hits.length >= 100) break;
+      hits.push({lib, b});
+    }
+  }
   // Telegram half: resolves to { available, total, coverage, results } — never
   // throws, never 500s the page. available:false means "not searched"
   // (endpoint/D1 not live yet); available:true + 0 results means
@@ -918,7 +943,7 @@ export async function onRequest(context) {
     // EPUB books, so a PDF/DOC/MOBI book gets no button (its honest
     // page lives in the reader itself). Same URL contract as
     // site/reader/README.md (buildReaderUrl): lib + id + title + author.
-    const readerUrl = fmtCode(b) === "epub"
+    const readerUrl = fmtCode(b) === "epub" && !lib.live
       ? "/site/reader/?lib=" + lib.slug
         + "&amp;id=" + encodeURIComponent(b.i)
         + "&amp;title=" + encodeURIComponent(b.t || "")

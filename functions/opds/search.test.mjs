@@ -255,7 +255,7 @@ async function call(fn, method, path, env = {}) {
 {
   const IA_META = {
     "Alf-Layla-Cairo": {
-      metadata: { mediatype: "texts", language: "ara" },
+      metadata: { mediatype: "texts", language: "ara", licenseurl: "https://creativecommons.org/publicdomain/mark/1.0/" },
       files: [
         { name: "__ia_thumb.jpg", format: "Item Tile" },
         { name: "الف ليلة وليلة..المجلد الاول.pdf", format: "Image Container PDF" },
@@ -274,7 +274,7 @@ async function call(fn, method, path, env = {}) {
       ],
     },
     "epub-book": {
-      metadata: { mediatype: "texts", language: "ara" },
+      metadata: { mediatype: "texts", language: "ara", licenseurl: "https://creativecommons.org/licenses/by/4.0/" },
       files: [
         { name: "epub-book_epub.epub", format: "EPUB" },
         { name: "epub-book_text.pdf", format: "Text PDF" },

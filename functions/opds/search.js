@@ -144,6 +144,21 @@ export function pickIaFile(files) {
 
 /** A title worth offering: exists, >= 2 chars, carries at least
  *  one Arabic or Latin letter (drops numeric junk like "1"). */
+/** Bot-parity rights gate (website phase 2026-12-15): an IA item is
+ *  offered only when its metadata proves CC / public-domain
+ *  (licenseurl) or Gutenberg-collection membership. Lending /
+ *  restricted collections are rejected outright. */
+export function iaRightsOk(m) {
+  if (!m || typeof m !== "object") return false;
+  const cols = (Array.isArray(m.collection) ? m.collection : [m.collection])
+    .filter(Boolean).map((c) => String(c).toLowerCase());
+  if (cols.some((c) => c === "inlibrary" || c === "printdisabled" || c.includes("lending"))) return false;
+  if (Object.keys(m).some((k) => k.toLowerCase().startsWith("lending"))) return false;
+  const lic = String(m.licenseurl || m.license || "").toLowerCase();
+  if (lic.includes("creativecommons.org") || lic.includes("publicdomain")) return true;
+  return cols.some((c) => c.includes("gutenberg"));
+}
+
 export function iaTitleOk(title) {
   const t = String(title || "").trim();
   return t.length >= 2 && /[A-Za-z\u0600-\u06FF]/.test(t);
@@ -194,6 +209,7 @@ export async function searchInternetArchive(needle, fetchImpl = fetch, maxResult
     // Second public check at the item level (the query already
     // excludes restricted items; a stale index entry is caught here).
     if (m["access-restricted-item"] === true || m["access-restricted-item"] === "true") return null;
+    if (!iaRightsOk(m)) return null;
     const file = pickIaFile(meta.files);
     if (!file) return null;
     const creator = Array.isArray(d.creator) ? d.creator[0] : d.creator;
@@ -506,8 +522,8 @@ export async function onRequest(context) {
   for (const lib of LIBS) {
     if (lib.live) {
       // Live backend: fail-open by design (see searchInternetArchive).
-      const live = lib.slug === "ia" ? await searchInternetArchive(q, fetch)
-        : lib.slug === "ol" ? await searchOpenLibrary(q, fetch)
+      const live = lib.slug === "ia" ? await searchInternetArchive(q, fetch, 3)
+        : lib.slug === "ol" ? await searchOpenLibrary(q, fetch, 3)
         : lib.slug === "gutenberg" ? await searchGutenberg(q, fetch)
         : lib.slug === "wsar" ? await searchWikisourceAr(q, fetch) : [];
       for (const b of live) {

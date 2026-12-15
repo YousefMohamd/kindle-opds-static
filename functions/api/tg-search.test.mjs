@@ -1518,7 +1518,7 @@ function recordingD1(sqlite) {
   const newCounts = countStmts().slice(before);
   check("32b full page: exactly ONE COUNT, JOIN form with visibility clause, total exact (40)",
     newCounts.length === 1
-    && newCounts[0].startsWith("SELECT COUNT(*) AS n FROM books b")
+    && newCounts[0].startsWith("SELECT COUNT(*) AS n FROM (SELECT 1 FROM books b") && newCounts[0].includes("LIMIT ?)")
     && newCounts[0].includes("WHERE b.id IN (SELECT rowid FROM books_fts")
     && newCounts[0].includes("drive_libraries")
     && full.total === 40 && (full.results || []).length === 10,
@@ -1564,7 +1564,7 @@ function recordingD1(sqlite) {
   const newCounts2 = rec2.counts().slice(before2);
   check("32b2 no restricted Drive library: exactly ONE COUNT, direct-FTS form, total exact (6)",
     newCounts2.length === 1
-    && newCounts2[0] === "SELECT COUNT(*) AS n FROM books_fts WHERE books_fts MATCH ?"
+    && newCounts2[0] === "SELECT COUNT(*) AS n FROM (SELECT 1 FROM books_fts WHERE books_fts MATCH ? LIMIT ?)"
     && direct.total === 6 && (direct.results || []).length === 2,
     `counts=${JSON.stringify(newCounts2)} total=${direct.total} results=${(direct.results || []).length}`);
   // 32c: wide page (limit 50 -> fetchLimit 50 > 40) — ZERO COUNT, total exact.
@@ -1605,7 +1605,7 @@ function recordingD1(sqlite) {
   const filtCounts = countStmts().slice(before);
   check("32h filtered full page: exactly ONE COUNT, JOIN form, total exact (40)",
     filtCounts.length === 1
-    && filtCounts[0].startsWith("SELECT COUNT(*) AS n FROM books b")
+    && filtCounts[0].startsWith("SELECT COUNT(*) AS n FROM (SELECT 1 FROM books b") && filtCounts[0].includes("LIMIT ?)")
     && filtCounts[0].includes("WHERE b.id IN (SELECT rowid FROM books_fts")
     && filt.total === 40,
     `counts=${JSON.stringify(filtCounts)} total=${filt.total}`);
@@ -1715,7 +1715,7 @@ ZZDRIVE.forEach((f, j) => {
   const anonCounts = rec33.counts().slice(before33);
   check("33g anonymous full page over Drive books: ONE COUNT, JOIN form, total 5 (private excluded)",
     anonCounts.length === 1
-    && anonCounts[0].startsWith("SELECT COUNT(*) AS n FROM books b")
+    && anonCounts[0].startsWith("SELECT COUNT(*) AS n FROM (SELECT 1 FROM books b") && anonCounts[0].includes("LIMIT ?)")
     && anonCounts[0].includes("drive_libraries")
     && anonCount.total === 5 && (anonCount.results || []).length === 1,
     `counts=${JSON.stringify(anonCounts)} total=${anonCount.total}`);

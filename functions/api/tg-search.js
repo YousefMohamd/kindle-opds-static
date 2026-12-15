@@ -305,7 +305,11 @@ import SITE from "../../site/assets/site-config.js";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
-const MAX_OFFSET = 10000;
+const MAX_OFFSET = 1000;
+// D1 fix (2026-12-15): exact COUNT walks every match (a common word
+// = thousands of rows read). Count at most COUNT_CAP+1 rows; past
+// the cap total is rounded down to COUNT_CAP with total_approx.
+const COUNT_CAP = 1000;
 const MAX_Q_LEN = 200; // Longer than any real title/author query; a 400, not a search
 // A Telegram channel/group handle, or a Drive library source
 // (`drive:<folderId>` — the per-library browse for a Drive library,
@@ -1351,21 +1355,25 @@ async function d1Search(db, match, limit, offset, source, format, vis) {  const 
   // With no restricted library every Drive row is public/legacy,
   // so the direct count stays exact — and stays fast.
   async function countTotal(matchExpr) {
+    const cap = (n) => n > COUNT_CAP
+      ? { total: COUNT_CAP, totalApprox: true }
+      : { total: n, totalApprox: false };
     if (!hasSource && !hasFormat && !dv.needsFilter) {
       const row = await db
-        .prepare("SELECT COUNT(*) AS n FROM books_fts WHERE books_fts MATCH ?")
-        .bind(matchExpr)
+        .prepare("SELECT COUNT(*) AS n FROM (SELECT 1 FROM books_fts WHERE books_fts MATCH ? LIMIT ?)")
+        .bind(matchExpr, COUNT_CAP + 1)
         .first();
-      return row ? Number(row.n) || 0 : 0;
+      return cap(row ? Number(row.n) || 0 : 0);
     }
     const row = await db
       .prepare(
-        "SELECT COUNT(*) AS n FROM books b" + dv.join + " WHERE b.id IN " +
-          "(SELECT rowid FROM books_fts WHERE books_fts MATCH ?)" + srcClause + fmtClause + dv.clause,
+        "SELECT COUNT(*) AS n FROM (SELECT 1 FROM books b" + dv.join + " WHERE b.id IN " +
+          "(SELECT rowid FROM books_fts WHERE books_fts MATCH ?)" + srcClause + fmtClause + dv.clause +
+          " LIMIT ?)",
       )
-      .bind(matchExpr, ...srcParams, ...fmtParams, ...dv.params)
+      .bind(matchExpr, ...srcParams, ...fmtParams, ...dv.params, COUNT_CAP + 1)
       .first();
-    return row ? Number(row.n) || 0 : 0;
+    return cap(row ? Number(row.n) || 0 : 0);
   }
   if (!match) {
     // Empty query + source: plain browse of one library.
@@ -1386,12 +1394,15 @@ async function d1Search(db, match, limit, offset, source, format, vis) {  const 
     // source/format count on `books` (idx_books_source serves it).
     const countRes = await db
       .prepare(
-        "SELECT COUNT(*) AS n FROM books b" + dv.join + " WHERE 1=1" +
-          (hasSource ? " AND b.source = ?" : "") + fmtClause + dv.clause,
+        "SELECT COUNT(*) AS n FROM (SELECT 1 FROM books b" + dv.join + " WHERE 1=1" +
+          (hasSource ? " AND b.source = ?" : "") + fmtClause + dv.clause + " LIMIT ?)",
       )
-      .bind(...srcParams, ...fmtParams, ...dv.params)
+      .bind(...srcParams, ...fmtParams, ...dv.params, COUNT_CAP + 1)
       .first();
-    return { total: countRes ? Number(countRes.n) || 0 : 0, rows };
+    const bn = countRes ? Number(countRes.n) || 0 : 0;
+    return bn > COUNT_CAP
+      ? { total: COUNT_CAP, totalApprox: true, rows }
+      : { total: bn, totalApprox: false, rows };
   }
   const { results } = await db
     .prepare(
@@ -1404,7 +1415,8 @@ async function d1Search(db, match, limit, offset, source, format, vis) {  const 
   const rows = results || [];
   if (rows.length === 0 && offset === 0) return { total: 0, rows: [] };
   if (rows.length > 0 && rows.length < limit) return { total: offset + rows.length, rows };
-  return { total: await countTotal(match), rows };
+  const counted = await countTotal(match);
+  return { total: counted.total, totalApprox: counted.totalApprox, rows };
 }
 
 // Run the search ladder (see ladderQueries): each tier runs ONLY
@@ -2244,7 +2256,9 @@ export async function onRequest(context) {
       // reposts collapse to one tile (see visibleResults).
       const { results, hiddenCount, flagStatus } = await visibleResults(env, found.rows, includeUrl, limit, viewerFp);
       return replySearch({
-        ok: true, q, source, total: Math.max(0, found.total - hiddenCount), limit, offset, ...cov, ...fmtField,
+        ok: true, q, source, total: Math.max(0, found.total - hiddenCount),
+        ...(found.totalApprox ? { total_approx: true } : {}),
+        limit, offset, ...cov, ...fmtField,
         flagStatus,
         results,
       }, flagStatus !== "degraded" && !results.some((r) => r.flagged));
@@ -2297,6 +2311,7 @@ export async function onRequest(context) {
       ...(source ? { source } : {}),
       match: found.match,
       total: Math.max(0, found.total - hiddenCount),
+      ...(found.totalApprox ? { total_approx: true } : {}),
       limit,
       offset,
       ...cov,

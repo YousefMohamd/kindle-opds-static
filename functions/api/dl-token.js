@@ -154,6 +154,8 @@
 // counter ops + 1 short-link write per mint, no catalog fetch, no
 // heavy work. Zero D1 writes.
 
+import { guardMint, downloadsKilled } from "./download-guard.js";
+
 export const ALLOWED_FORMATS = new Set(["epub", "pdf", "mobi", "azw3", "kfx", "txt", "doc", "docx"]);
 const DEFAULT_TTL_SECONDS = 600;
 const SHORT_TTL_SECONDS = 600;
@@ -887,6 +889,17 @@ export async function mintTokenForBook(env, book, opts = {}) {
   // server-side via the KV registry — isOwnerFingerprint, never a
   // client claim) skips the daily counters entirely.
   const ownerMint = await isOwnerFingerprint(env, opts.fp);
+  // Download-path protection (2026-12-15): kill switch for every
+  // mint; per-IP minute rate + global daily quota for non-own
+  // mints (service-key mints skip the rate, owner skips refusal).
+  if (own) {
+    if (await downloadsKilled(env)) {
+      return { ok: false, status: 503, error: "downloads_paused" };
+    }
+  } else {
+    const guard = await guardMint(env, { ip: opts.ip, service, owner: ownerMint });
+    if (guard) return { ok: false, status: guard.status, error: guard.error };
+  }
   if (!own && !ownerMint && env.RLIBOOK_KV) {
     const ip = sanitizeIp(opts.ip);
     try {

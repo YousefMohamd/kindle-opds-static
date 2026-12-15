@@ -87,6 +87,7 @@ import {
   verifyOpdsDlToken,
 } from "./dl-token.js";
 import { mimeForPrivateFormat } from "./private-books.js";
+import { downloadsKilled, takeIpRate, takeGlobalQuota, acquireStreamSlot } from "./download-guard.js";
 import {
   compressBookBytes,
   converterConfigured,
@@ -211,8 +212,18 @@ export async function onRequest(context) {
   if (await isHiddenBook(env, handle, postId)) {
     return text(403, "hidden");
   }
+  // Download-path protection (2026-12-15): kill switch, per-IP
+  // minute rate, global daily quota, concurrency slot. KOReader
+  // cannot solve Turnstile, so these are its abuse floor.
+  if (await downloadsKilled(env)) return text(503, "downloads_paused");
+  const clientIp = request.headers.get("cf-connecting-ip") || "unknown";
+  if (!(await takeIpRate(env, clientIp))) return text(429, "rate_limited");
+  if (!(await takeGlobalQuota(env))) return text(429, "daily_quota");
+  const releaseSlot = await acquireStreamSlot(env);
+  if (!releaseSlot) return text(429, "too_many_concurrent");
   const base = (env.PROXY_BASE_URL || "").trim().replace(/\/+$/, "");
   if (!base) {
+    await releaseSlot();
     return text(503, "proxy_not_configured");
   }
   const ttl = clampTtl(env);
@@ -226,13 +237,26 @@ export async function onRequest(context) {
     res = await fetch(dlUrl);
   } catch (e) {
     console.warn("[opds-dl] proxy fetch failed:", e && e.message);
+    await releaseSlot();
     return text(502, "proxy_fetch_failed");
   }
   if (!res.ok) {
+    await releaseSlot();
     if (res.status === 404) return text(404, "not_found");
     if (res.status === 429) return text(429, "too_many_requests");
     return text(502, "proxy_fetch_failed");
   }
+
+  // Release the concurrency slot when the stream finishes.
+  const withSlot = (body) => {
+    if (!body || typeof body.pipeThrough !== "function") {
+      releaseSlot();
+      return body;
+    }
+    return body.pipeThrough(new TransformStream({
+      flush() { releaseSlot(); },
+    }));
+  };
   const outHeaders = {
     "content-type": mimeForPrivateFormat(fmt),
     "content-disposition": 'attachment; filename="' + downloadFilename(row.title, bookId, fmt, row.author) + '"',
@@ -246,7 +270,7 @@ export async function onRequest(context) {
     && converterConfigured(env);
   if (!wantCompress) {
     if (len) outHeaders["content-length"] = len;
-    return new Response(res.body, { status: 200, headers: outHeaders });
+    return new Response(withSlot(res.body), { status: 200, headers: outHeaders });
   }
   // Compression asked: the original must be buffered to compress
   // it, so a declared size over the converter max serves the
@@ -254,19 +278,21 @@ export async function onRequest(context) {
   const declared = Number(len);
   if (Number.isFinite(declared) && declared > COMPRESS_MAX_INPUT_BYTES) {
     if (len) outHeaders["content-length"] = len;
-    return new Response(res.body, { status: 200, headers: outHeaders });
+    return new Response(withSlot(res.body), { status: 200, headers: outHeaders });
   }
   let bytes;
   try {
     bytes = new Uint8Array(await res.arrayBuffer());
   } catch (e) {
     console.warn("[opds-dl] proxy read failed:", e && e.message);
+    await releaseSlot();
     return text(502, "proxy_fetch_failed");
   }
   // Soft-fail to the original bytes on EVERY compression-side
   // problem: oversized, bad magic, converter down / error / empty.
   // The user still gets the book, at its original size.
   const serveOriginal = () => {
+    releaseSlot();
     outHeaders["content-length"] = String(bytes.length);
     return new Response(bytes, { status: 200, headers: outHeaders });
   };
@@ -279,5 +305,6 @@ export async function onRequest(context) {
     : "0.0";
   outHeaders["content-length"] = String(compressed.length);
   outHeaders["X-Compress-Saved-Pct"] = savedPct;
+  await releaseSlot();
   return new Response(compressed, { status: 200, headers: outHeaders });
 }
