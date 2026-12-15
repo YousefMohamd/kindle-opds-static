@@ -1,5 +1,5 @@
 // Tests: download-path protection (2026-12-15).
-import { downloadsKilled, takeIpRate, takeGlobalQuota, acquireStreamSlot, guardMint } from "./download-guard.js";
+import { downloadsKilled, takeIpRate, takeGlobalQuota, acquireStreamSlot, guardMint, atomicTake, atomicRefund } from "./download-guard.js";
 
 let pass = 0, fail = 0;
 function check(name, cond) {
@@ -54,6 +54,67 @@ check("no kill", !(await downloadsKilled({ RLIBOOK_KV: fakeKv() })));
 check("no kv rate open", await takeIpRate({}, "1.1.1.1"));
 check("no kv quota open", await takeGlobalQuota({}));
 check("no kv slot open", !!(await acquireStreamSlot({})));
+
+
+// D1 atomic counters (2026-12-15): fake D1 with true conditional-
+// UPSERT semantics (applied synchronously = atomically).
+function fakeD1() {
+  const rows = new Map();
+  return {
+    rows,
+    prepare(sql) {
+      return {
+        _args: [],
+        bind(...a) { this._args = a; return this; },
+        async run() {
+          if (sql.startsWith("UPDATE")) {
+            const k = this._args[0];
+            if (rows.has(k)) rows.set(k, Math.max(rows.get(k) - 1, 0));
+          }
+          return { success: true };
+        },
+        async first() {
+          const [k, , limit] = this._args;
+          const cur = rows.get(k) || 0;
+          if (cur >= limit) return null;
+          rows.set(k, cur + 1);
+          return { n: cur + 1 };
+        },
+      };
+    },
+  };
+}
+{
+  const env = { TG_D1: fakeD1(), DL_RATE_PER_MIN: "10" };
+  const results = await Promise.all(
+    Array.from({ length: 30 }, () => takeIpRate(env, "9.9.9.9")));
+  check("atomic rate: exactly 10/30 parallel pass",
+    results.filter(Boolean).length === 10);
+}
+{
+  const env = { TG_D1: fakeD1(), DL_GLOBAL_DAILY: "5" };
+  const results = await Promise.all(
+    Array.from({ length: 20 }, () => takeGlobalQuota(env)));
+  check("atomic quota: exactly 5/20 parallel pass",
+    results.filter(Boolean).length === 5);
+}
+{
+  const env = { TG_D1: fakeD1(), DL_MAX_CONCURRENT: "8" };
+  const slots = await Promise.all(
+    Array.from({ length: 20 }, () => acquireStreamSlot(env)));
+  check("atomic concurrency: exactly 8/20 slots",
+    slots.filter(Boolean).length === 8);
+  await slots.find(Boolean)();
+  check("atomic release frees one", !!(await acquireStreamSlot(env)));
+}
+{
+  // D1 error -> null -> KV fallback still enforces.
+  const badD1 = { prepare() { throw new Error("d1 down"); } };
+  check("atomicTake d1 error = null", (await atomicTake({ TG_D1: badD1 }, "k", 1, 60)) === null);
+  const env = { TG_D1: badD1, RLIBOOK_KV: fakeKv(), DL_RATE_PER_MIN: "1" };
+  check("kv fallback after d1 error", await takeIpRate(env, "5.5.5.5") && !(await takeIpRate(env, "5.5.5.5")));
+  check("atomicRefund no d1 = false", !(await atomicRefund({}, "k")));
+}
 
 console.log(`download-guard: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

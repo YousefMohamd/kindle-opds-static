@@ -154,7 +154,7 @@
 // counter ops + 1 short-link write per mint, no catalog fetch, no
 // heavy work. Zero D1 writes.
 
-import { guardMint, downloadsKilled } from "./download-guard.js";
+import { guardMint, downloadsKilled, atomicTake, atomicRefund } from "./download-guard.js";
 
 export const ALLOWED_FORMATS = new Set(["epub", "pdf", "mobi", "azw3", "kfx", "txt", "doc", "docx"]);
 const DEFAULT_TTL_SECONDS = 600;
@@ -726,18 +726,28 @@ function sanitizeIp(ip) {
  *  send-to-kindle.js overLimit — a corrupt value counts as 0, and
  *  the KV race (two requests in the same millisecond both passing)
  *  is accepted because the daily caps bound the damage. */
-async function takeCounter(kv, key, limit) {
+async function takeCounter(env, key, limit) {
   const fullKey = counterKey(key);
+  // D1-atomic first (2026-12-15): the KV get->put race let parallel
+  // mints all read the same count and blow past 5/day. KV remains
+  // the fallback when D1 is absent/erroring (atomicTake -> null).
+  const atomic = await atomicTake(env, fullKey, limit, 86400);
+  if (atomic !== null) return { over: !atomic, counted: atomic, backend: "d1" };
+  const kv = env && env.RLIBOOK_KV;
+  if (!kv) return { over: false, counted: false, backend: "none" };
   let cur = Number((await kv.get(fullKey)) || "0");
   if (!Number.isFinite(cur) || cur < 0) cur = 0;
-  if (cur >= limit) return { over: true, counted: false };
+  if (cur >= limit) return { over: true, counted: false, backend: "kv" };
   await kv.put(fullKey, String(cur + 1), { expirationTtl: 86400 });
-  return { over: false, counted: true };
+  return { over: false, counted: true, backend: "kv" };
 }
 
-async function refundCounter(kv, key) {
+async function refundCounter(env, key, backend) {
   try {
     const fullKey = counterKey(key);
+    if (backend === "d1") { await atomicRefund(env, fullKey); return; }
+    const kv = env && env.RLIBOOK_KV;
+    if (!kv) return;
     const cur = Number((await kv.get(fullKey)) || "0");
     if (Number.isFinite(cur) && cur > 0) {
       await kv.put(fullKey, String(cur - 1), { expirationTtl: 86400 });
@@ -885,6 +895,7 @@ export async function mintTokenForBook(env, book, opts = {}) {
   const service = opts.service === true;
   let ipKey = null;
   let ipCounted = false;
+  let ipBackend = "kv";
   // Owner exemption (2026-12-05): the owner's fingerprint (proved
   // server-side via the KV registry — isOwnerFingerprint, never a
   // client claim) skips the daily counters entirely.
@@ -900,25 +911,26 @@ export async function mintTokenForBook(env, book, opts = {}) {
     const guard = await guardMint(env, { ip: opts.ip, service, owner: ownerMint });
     if (guard) return { ok: false, status: guard.status, error: guard.error };
   }
-  if (!own && !ownerMint && env.RLIBOOK_KV) {
+  if (!own && !ownerMint && (env.RLIBOOK_KV || env.TG_D1)) {
     const ip = sanitizeIp(opts.ip);
     try {
       if (!service) {
         ipKey = "ip:" + ip;
-        const ipCheck = await takeCounter(env.RLIBOOK_KV, ipKey, MINT_CAP_PER_IP);
+        const ipCheck = await takeCounter(env, ipKey, MINT_CAP_PER_IP);
         if (ipCheck.over) {
           return { ok: false, status: 429, error: "mint_cap_ip" };
         }
         ipCounted = ipCheck.counted;
+        ipBackend = ipCheck.backend;
       } else {
-        await takeCounter(env.RLIBOOK_KV, "svc", Number.MAX_SAFE_INTEGER);
+        await takeCounter(env, "svc", Number.MAX_SAFE_INTEGER);
       }
       const fp = (opts.fp || "").trim().slice(0, 128);
       const userKey = fp ? "fp:" + fp : "anon:" + ip;
       const userLimit = fp ? MINT_CAP_FINGERPRINTED : MINT_CAP_ANONYMOUS;
-      const userCheck = await takeCounter(env.RLIBOOK_KV, userKey, userLimit);
+      const userCheck = await takeCounter(env, userKey, userLimit);
       if (userCheck.over) {
-        if (ipCounted) await refundCounter(env.RLIBOOK_KV, ipKey);
+        if (ipCounted) await refundCounter(env, ipKey, ipBackend);
         return { ok: false, status: 429, error: "mint_cap_user" };
       }
     } catch {

@@ -232,11 +232,25 @@ export async function onRequest(context) {
   const dlUrl =
     `${base}/dl?h=${encodeURIComponent(handle)}&p=${postId}` +
     `&f=${encodeURIComponent(fmt)}&t=${encodeURIComponent(proxyToken)}`;
+  // One retry on a transient proxy failure (2026-12-15): the proxy
+  // is slow (~0.67MB/s) and has no Range/resume, so a dropped
+  // CONNECT costs the whole download; a single re-try BEFORE any
+  // byte is streamed (same signed URL, token still inside its
+  // 10-min life) rescues the common hiccup. Never retries
+  // 404/429 (real answers) and never retries mid-stream (bytes
+  // already sent cannot be unsent — that stays a re-open).
   let res;
-  try {
-    res = await fetch(dlUrl);
-  } catch (e) {
-    console.warn("[opds-dl] proxy fetch failed:", e && e.message);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      res = await fetch(dlUrl);
+    } catch (e) {
+      console.warn("[opds-dl] proxy fetch failed:", e && e.message);
+      res = null;
+    }
+    if (res && res.status !== 502 && res.status !== 503 && res.status !== 504) break;
+    if (attempt === 0) await new Promise((r) => setTimeout(r, 400));
+  }
+  if (!res) {
     await releaseSlot();
     return text(502, "proxy_fetch_failed");
   }
@@ -261,6 +275,10 @@ export async function onRequest(context) {
     "content-type": mimeForPrivateFormat(fmt),
     "content-disposition": 'attachment; filename="' + downloadFilename(row.title, bookId, fmt, row.author) + '"',
     "cache-control": "no-store",
+    // Honest progress contract: the proxy ignores Range, so no
+    // resume exists — say so instead of letting readers retry
+    // range requests that restart from byte 0.
+    "accept-ranges": "none",
   };
   const len = res.headers && res.headers.get ? res.headers.get("content-length") : null;
   // No compression asked (or not compressible / not configured):
