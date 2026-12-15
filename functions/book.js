@@ -329,7 +329,7 @@ export function reportSection() {
     + "</div>\n";
 }
 
-// Book-linked AI (2026-12-15): "✨ اسأل عن الكتاب" under every
+// Book-linked AI (2026-12-15): "حول الكتاب ⓘ" under every
 // selected book card. The button carries the catalog identity
 // (title/author/library/formats/size) in data attributes; the
 // page script POSTs it + the visitor's question to /api/book-ai,
@@ -346,7 +346,8 @@ export function bookAiSection(book) {
     + " data-library=\"" + escA(book.library || "") + "\""
     + " data-formats=\"" + escA((book.formats || []).join(",")) + "\""
     + " data-size=\"" + escA(book.size || "") + "\">\n"
-    + "<p><button type=\"button\" class=\"btn book-ai-btn\">✨ اسأل عن الكتاب</button></p>\n"
+    + "<p><button type=\"button\" class=\"btn book-ai-btn\">حول الكتاب ⓘ</button></p>\n"
+    + "<p class=\"note book-ai-purpose\">حول الكتاب ⓘ: بطاقة الكتاب وملخص بلا حرق والشخصيات والفهرس وفوائد الكتاب وما ستستفيده منه.</p>\n"
     + "<div class=\"book-ai-panel\" hidden>"
     + "<div class=\"book-ai-answer\"></div>"
     + "<p><input type=\"text\" class=\"book-ai-q\" maxlength=\"1000\" "

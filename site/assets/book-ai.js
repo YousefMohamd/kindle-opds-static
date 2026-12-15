@@ -1,4 +1,4 @@
-// Book-linked AI (2026-12-15): "✨ اسأل عن الكتاب" on /book cards.
+// Book-linked AI (2026-12-15): "حول الكتاب ⓘ" on /book cards.
 (function () {
   function ask(box, q) {
     var ans = box.querySelector(".book-ai-answer");

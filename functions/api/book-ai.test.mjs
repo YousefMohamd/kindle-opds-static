@@ -16,7 +16,8 @@ const section = bookAiSection({
   formats: ["EPUB", "PDF"],
   size: "2.7 MB",
 });
-check("button label", section.includes("✨ اسأل عن الكتاب"));
+check("button label", section.includes("حول الكتاب ⓘ") && !section.includes("✨"));
+check("purpose line", section.includes("فوائد الكتاب") && section.includes("ما ستستفيده منه"));
 check("identity in data attrs",
   section.includes('data-author="نجيب محفوظ"')
   && section.includes('data-formats="EPUB,PDF"')
