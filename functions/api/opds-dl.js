@@ -247,7 +247,7 @@ export async function onRequest(context) {
   // accept-ranges: bytes + content-range/content-length pass
   // through from whichever upstream served (Bot API or proxy).
   const outHeaders = bookStreamHeaders(
-    fmt, downloadFilename(row.title, bookId, fmt, row.author), res);
+    fmt, downloadFilename(row.title, bookId, fmt, row.author), res, upstream.via);
   const len = res.headers && res.headers.get ? res.headers.get("content-length") : null;
   // No compression asked (or not compressible / not configured /
   // a Range request): stream the bytes exactly as upstream sent

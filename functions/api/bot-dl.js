@@ -205,13 +205,16 @@ export async function fetchBookUpstream(env, { handle, postId, fmt, signingKey, 
 /** Response headers for a streamed book: MIME, attachment name,
  *  no-store, Range contract (both upstreams answer 206 now), and
  *  the upstream length / content-range when present. */
-export function bookStreamHeaders(fmt, filename, upstreamRes) {
+export function bookStreamHeaders(fmt, filename, upstreamRes, via) {
   const headers = {
     "content-type": mimeForPrivateFormat(fmt),
     "content-disposition": 'attachment; filename="' + filename + '"',
     "cache-control": "no-store",
     "accept-ranges": "bytes",
   };
+  // Observability only (which upstream served: bot | proxy) —
+  // lets live checks prove the Bot API path without guessing.
+  if (via) headers["x-rlibook-via"] = via;
   const get = upstreamRes && upstreamRes.headers && upstreamRes.headers.get
     ? (n) => upstreamRes.headers.get(n)
     : () => null;
@@ -281,6 +284,6 @@ export async function onRequest(context) {
   const filename = bookFilename(title, book.postId, book.fmt, author);
   return new Response(upstream.res.body, {
     status: upstream.res.status,
-    headers: bookStreamHeaders(book.fmt, filename, upstream.res),
+    headers: bookStreamHeaders(book.fmt, filename, upstream.res, upstream.via),
   });
 }

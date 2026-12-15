@@ -158,6 +158,7 @@ console.log("1. Bot API cache hit:");
     (res.headers.get("content-disposition") || "").includes("[RliBook] dune - frank-herbert.epub"),
     res.headers.get("content-disposition"));
   check("1d accept-ranges bytes", res.headers.get("accept-ranges") === "bytes");
+  check("1e x-rlibook-via bot", res.headers.get("x-rlibook-via") === "bot");
 }
 
 console.log("2. Range via Bot API:");
@@ -192,7 +193,8 @@ console.log("3. Proxy fallback (over limit / no cache / getFile fail):");
 
   const f4 = makeFetch();
   const res4 = await withFetch(f4, () => botDl(env({ TELEGRAM_BOT_TOKEN: "" })));
-  check("3e no bot token -> proxy 200", res4.status === 200);
+  check("3e no bot token -> proxy 200, via proxy",
+    res4.status === 200 && res4.headers.get("x-rlibook-via") === "proxy");
 }
 
 console.log("4. Degraded 503 (proxy dead / 5xx / unconfigured):");
