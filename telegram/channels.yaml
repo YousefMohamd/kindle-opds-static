@@ -94,6 +94,9 @@ channels:
   # English learning (2).
   - https://t.me/Course_reserve
   - https://t.me/zamerican0english
+  # Owner-submitted 2026-12-06, accepted in monitor; bridged to
+  # allowlist 2026-12-15, added here so history backfill can run.
+  - https://t.me/tm_epub_books
 
 # Dropped — 8 channels with 0 book files in the full first run
 # (2026-11-06). Removed from the ACTIVE list (v0.3), so the
