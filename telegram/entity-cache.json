@@ -1507,6 +1507,13 @@
       "access_hash": -2560879216049211448,
       "type": "channel",
       "resolved_at": "2026-11-26T10:28:26.096080+00:00"
+    },
+    "tm_epub_books": {
+      "handle": "tm_epub_books",
+      "id": 1189608383,
+      "access_hash": 5699504401308579886,
+      "type": "channel",
+      "resolved_at": "2026-12-15T05:34:45.913247+00:00"
     }
   }
 }
