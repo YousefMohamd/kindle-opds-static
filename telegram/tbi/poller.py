@@ -233,6 +233,46 @@ def realtime_alive(
     return True, f"last MTProto scan finished {age:.0f}s ago, {total} sources, clean — realtime alive"
 
 
+def books_by_kind(books) -> dict[str, int]:
+    """Flow-share measurement: new books this run by source kind.
+
+    Recorded in every scan record (poller + live_sync) so the
+    session-vs-poller dependence is measured continuously instead of
+    guessed: on 2026-12-15 the live window held 497 group books vs
+    3 channel books (~99.4% session-dependent)."""
+    counts: dict[str, int] = {}
+    for b in books:
+        kind = str(b.get("kind") or "unknown")
+        counts[kind] = counts.get(kind, 0) + 1
+    return counts
+
+
+def degraded_stats(prev_scan: dict[str, Any], reason: str,
+                   forced: bool = False) -> dict[str, Any]:
+    """Session-degraded marker for the poller's scan record.
+
+    The poller keeping live:last_scan fresh otherwise MASKS a dead
+    MTProto session: /health stays 200 and sync-death-watch (stale
+    cursor + no realtime success) never fires. These fields make the
+    outage explicit in the raw record and preserve when the last
+    FULL scan landed, across consecutive poller runs. A --force run
+    while realtime is alive is a test, not an outage: it must not
+    raise the flag."""
+    prev_total = prev_scan.get("total_sources")
+    if isinstance(prev_total, int) and prev_total >= FULL_SCAN_SOURCES:
+        last_full_at = prev_scan.get("finished_at")
+        last_full_sources = prev_total
+    else:
+        last_full_at = prev_scan.get("last_full_scan_at")
+        last_full_sources = prev_scan.get("last_full_scan_sources")
+    return {
+        "session_degraded": not forced,
+        "realtime_stale_reason": "" if forced else reason,
+        "last_full_scan_at": last_full_at,
+        "last_full_scan_sources": last_full_sources,
+    }
+
+
 def seed_cursor_from_db(store: Store, handles) -> dict[str, int]:
     """Initial cursor from the committed index.db: {handle: newest}.
 
@@ -559,9 +599,12 @@ def amain(args: argparse.Namespace) -> int:
     scan_run_id = _scan_run_id()
     stood_down = False
     stand_down_reason = ""
+    prev_scan: dict[str, Any] = {}
+    if store is not None:
+        prev_scan = read_last_scan(store)
     if store is not None and not args.force:
         alive, reason = realtime_alive(
-            read_last_scan(store),
+            prev_scan,
             stand_down_seconds=args.stand_down_seconds,
         )
         if alive:
@@ -674,6 +717,9 @@ def amain(args: argparse.Namespace) -> int:
             "deadline_hit": result.deadline_hit,
             "poller": True,
             "failed_handles": result.failed[:20],
+            "books_by_kind": books_by_kind(books),
+            **degraded_stats(prev_scan, stand_down_reason,
+                             forced=bool(args.force)),
         }
         try:
             batch, merged, dropped, pending_outbox = push_batch(
