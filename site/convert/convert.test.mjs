@@ -1059,6 +1059,21 @@ check("convert-app.js: no downloadBlob, no download handlers (website rule)", ()
   assert.ok(js.includes("E_FAIR_USE") || js.includes("waitMinutes"), "the send carries the fair-use wait");
 });
 
+check("cover+completeness (2026-12-15): cover-image in OPF, empty report", () => {
+  const parts = O.buildEpubParts("T", [{ n: 1, text: "hello world" }],
+    { coverImage: { ext: "jpg", mime: "image/jpeg" } });
+  assert.ok(parts.cover && parts.cover.imageName === "images/cover.jpg");
+  assert.ok(parts.opf.includes('properties="cover-image"'));
+  assert.ok(parts.opf.includes('<meta name="cover" content="cover-img"/>'));
+  assert.ok(parts.cover.xhtml.includes("images/cover.jpg"));
+  const bare = O.buildEpubParts("T", [{ n: 1, text: "hello" }]);
+  assert.equal(bare.cover, null);
+  assert.ok(!bare.opf.includes("cover-image"));
+  assert.deepEqual(O.completenessReport([{ text: "abc" }, { text: " " }, { text: "" }]),
+    { pages: 3, emptyPages: 2, textChars: 3 });
+  assert.equal(O.completenessReport([{ text: "" }]).textChars, 0);
+});
+
 await Promise.all(pending);
 
 console.log("\n" + pass + " passed, " + fail + " failed");

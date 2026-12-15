@@ -70,6 +70,7 @@ import {
   buildMiniappStatusPayload,
   cacheKey,
   cleanOcrText,
+  completenessReport,
   convertBookDlTokenUrl,
   detectPageScript,
   isTelegramWebAppInitData,
@@ -197,14 +198,21 @@ async function dbGetEnhanced(hash) {
 /* ------------------------------------------------------------------ */
 /* EPUB zip (JSZip global, vendored with the reader)                   */
 /* ------------------------------------------------------------------ */
-async function buildEpubBlob(title, pages) {
-  const parts = buildEpubParts(title, pages);
+async function buildEpubBlob(title, pages, coverBlob) {
+  const coverImage = coverBlob
+    ? { ext: coverBlob.type === "image/png" ? "png" : "jpg", mime: coverBlob.type || "image/jpeg" }
+    : null;
+  const parts = buildEpubParts(title, pages, { coverImage });
   const zip = new JSZip();
   // The mimetype MUST be first and stored (not deflated).
   zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
   zip.file("META-INF/container.xml", CONTAINER_XML);
   zip.file("OEBPS/content.opf", parts.opf);
   zip.file("OEBPS/nav.xhtml", parts.nav);
+  if (parts.cover && coverBlob) {
+    zip.file("OEBPS/" + parts.cover.name, parts.cover.xhtml);
+    zip.file("OEBPS/" + parts.cover.imageName, coverBlob);
+  }
   for (const ch of parts.chapters) zip.file("OEBPS/" + ch.name, ch.xhtml);
   return { blob: await zip.generateAsync({ type: "blob", mimeType: "application/epub+zip" }), language: parts.language };
 }
@@ -485,10 +493,47 @@ async function saveProgress() {
   });
 }
 
+/* First-page cover image (2026-12-15): render PDF page 1 small, or
+ * reuse the source image itself. Best-effort — null means the EPUB
+ * simply has no cover image, never a failed conversion. */
+async function captureCoverBlob() {
+  try {
+    if (current.pdfDoc) {
+      const page = await current.pdfDoc.getPage(1);
+      const v1 = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: Math.min(1, 800 / Math.max(v1.width, 1)) });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      page.cleanup();
+      const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+      canvas.width = 0; canvas.height = 0;
+      return blob && blob.size > 100 ? blob : null;
+    }
+    if (current.mime && current.mime.startsWith("image/") && current.bytes) {
+      return new Blob([current.bytes], { type: current.mime });
+    }
+  } catch (e) { console.warn("cover capture failed", e); }
+  return null;
+}
+
 async function finishJob() {
   if (!current) return;
   const pages = [...current.pages.values()].sort((a, b) => a.n - b.n);
-  const { blob } = await buildEpubBlob(current.title, pages);
+  // Completeness gate (2026-12-15): OCR recognised nothing at all
+  // -> honest failure, no hollow EPUB sent, bot told it failed.
+  const report = completenessReport(pages);
+  if (report.textChars === 0) {
+    note("تعذّر التحويل: لم يُتعرّف على أي نص في الصفحات — جرّب ملفاً أوضح أو صفحة مصوّرة جيداً.", "err");
+    await postConvertStatus("failed", "empty_output_no_text");
+    return;
+  }
+  if (report.emptyPages > 0) {
+    note(`تنبيه: ${report.emptyPages} من ${report.pages} صفحة بلا نص متعرّف عليه — ستظهر فارغة في الكتاب.`, "");
+  }
+  const coverBlob = await captureCoverBlob();
+  const { blob } = await buildEpubBlob(current.title, pages, coverBlob);
   current.epubBlob = blob;
   current.epubName = epubFilename(current.title);
   renderProgress();
@@ -901,7 +946,8 @@ async function autoEnhance() {
         // buttons serve the enhanced text immediately.
         const rebuilt = await buildEpubBlob(
           current.title,
-          [...current.pages.values()].sort((a, b) => a.n - b.n)
+          [...current.pages.values()].sort((a, b) => a.n - b.n),
+          await captureCoverBlob()
         );
         current.epubBlob = rebuilt.blob;
         renderProgress();

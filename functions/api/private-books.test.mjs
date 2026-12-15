@@ -28,6 +28,10 @@ import {
   compressionLinkTitle,
   compressedBlobUrl,
   COMPRESSION_MIN_BYTES,
+  makePrivateDlToken,
+  verifyPrivateDlToken,
+  privateBookRef,
+  privateBookIdentity,
 } from "./private-books.js";
 
 let pass = 0;
@@ -164,9 +168,10 @@ const envProxy = { RLIBOOK_KV: makeKv(), PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNI
   // Drive: direct uc link, unchanged behaviour.
   const d = await privateDownloadUrl(envProxy, "fp", {
     title: "نزهة الزمان", drive_id: "DRIVEFILEID1234567890", format: "pdf",
-  });
-  check("3 drive: uc link",
-    d !== null && d.href === "https://drive.google.com/uc?id=DRIVEFILEID1234567890&export=download"
+  }, "https://rlibook.tech", 777);
+  check("3 drive: owner-token link, no Drive id leaked",
+    d !== null && d.href.startsWith("https://rlibook.tech/api/private-dl?t=v1.")
+    && !d.href.includes("DRIVEFILEID") && !d.href.includes("drive.google")
     && d.type === "application/pdf", d ? d.href : "null");
   // Flagged Drive: no link (fail closed).
   const envFlagDrive = {
@@ -176,16 +181,21 @@ const envProxy = { RLIBOOK_KV: makeKv(), PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNI
   check("3 flagged drive: no link",
     (await privateDownloadUrl(envFlagDrive, "fp", {
       title: "x", drive_id: "DRIVEFILEID1234567890", format: "pdf",
-    })) === null);
+    }, "https://rlibook.tech", 777)) === null);
 
   // Telegram: signed proxy URL, v1 token shape.
   const t = await privateDownloadUrl(envProxy, "fp", {
     title: "Dune 2021", tg_handle: "KindleBooks", tg_post: "12345", format: "epub",
-  });
-  check("3 tg: signed proxy URL",
+  }, "https://rlibook.tech", 777);
+  check("3 tg: owner-token link, no handle/post leaked",
     t !== null
-    && t.href.startsWith(PROXY_BASE + "/dl?h=kindlebooks&p=12345&f=epub&t=v1.")
+    && t.href.startsWith("https://rlibook.tech/api/private-dl?t=v1.")
+    && !t.href.toLowerCase().includes("kindlebooks") && !t.href.includes("12345")
     && t.type === "application/epub+zip", t ? t.href : "null");
+  check("3 tg: no owner/origin -> null (fail closed, never leaking URL)",
+    (await privateDownloadUrl(envProxy, "fp", {
+      title: "x", tg_handle: "KindleBooks", tg_post: "12345", format: "epub",
+    })) === null);
   check("3 tg: token has three v1 segments",
     t !== null && /^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(
       new URL(t.href).searchParams.get("t") || ""),
@@ -198,7 +208,7 @@ const envProxy = { RLIBOOK_KV: makeKv(), PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNI
   check("3 flagged tg: no link",
     (await privateDownloadUrl(envFlag, "fp", {
       title: "x", tg_handle: "KindleBooks", tg_post: "12345", format: "epub",
-    })) === null);
+    }, "https://rlibook.tech", 777)) === null);
   const envHide = {
     RLIBOOK_KV: makeKv({ "hidden:kindlebooks:12345": "1" }),
     PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNING_KEY: PROXY_KEY,
@@ -206,7 +216,7 @@ const envProxy = { RLIBOOK_KV: makeKv(), PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNI
   check("3 hidden tg: no link",
     (await privateDownloadUrl(envHide, "fp", {
       title: "x", tg_handle: "KindleBooks", tg_post: "12345", format: "epub",
-    })) === null);
+    }, "https://rlibook.tech", 777)) === null);
   // Proxy unconfigured: no link (metadata still shows in the feed).
   check("3 proxy unconfigured: no link",
     (await privateDownloadUrl({ RLIBOOK_KV: makeKv() }, "fp", {
@@ -309,41 +319,66 @@ const envProxy = { RLIBOOK_KV: makeKv(), PROXY_BASE_URL: PROXY_BASE, PROXY_SIGNI
     title: "Dune 2021", tg_handle: "KindleBooks", tg_post: "12345",
     format: "epub", size: "2.5 MB",
   };
-  const links = await privateDownloadUrls(envConv, "fp", tgBook, ORIGIN);
+  const links = await privateDownloadUrls(envConv, "fp", tgBook, ORIGIN, 777);
   check("4b tg book 2.5 MB + converter -> 4 links (orig + 150 + 100 + 72)",
     links.length === 4, `links=${links.length}`);
-  check("4b original is the direct signed proxy URL",
-    links[0].href.startsWith(PROXY_BASE + "/dl?h=kindlebooks&p=12345&f=epub&t=v1."),
+  check("4b original is the owner-token link (no handle)",
+    links[0].href.startsWith(ORIGIN + "/api/private-dl?t=v1.")
+    && !links[0].href.toLowerCase().includes("kindlebooks"),
     links[0].href);
   check("4b titles are distinct: orig / 150 recommended / 100 / 72",
     links.map((l) => l.title).join("|")
     === "الملف الأصلي (بدون ضغط)|150 DPI ✅ موصى به|100 DPI|72 DPI",
     links.map((l) => l.title).join("|"));
-  check("4b variants ride the blob route with dpi=",
-    links.slice(1).every((l) => l.href.includes("/api/dl-compressed?b=v1.")
+  check("4b variants ride the owner token with dpi=",
+    links.slice(1).every((l) => l.href.includes("/api/private-dl?t=v1.")
       && /&dpi=(150|100|72)$/.test(l.href)),
     links.map((l) => l.href).join(" | "));
-  const small = await privateDownloadUrls(envConv, "fp", { ...tgBook, size: "800 KB" }, ORIGIN);
+  const small = await privateDownloadUrls(envConv, "fp", { ...tgBook, size: "800 KB" }, ORIGIN, 777);
   check("4b tg book 800 KB -> 1 link, no title",
     small.length === 1 && small[0].title === undefined, `links=${small.length}`);
-  const unknown = await privateDownloadUrls(envConv, "fp", { ...tgBook, size: undefined }, ORIGIN);
+  const unknown = await privateDownloadUrls(envConv, "fp", { ...tgBook, size: undefined }, ORIGIN, 777);
   check("4b tg book unknown size -> 4 links (ask rule)",
     unknown.length === 4, `links=${unknown.length}`);
   const drive = await privateDownloadUrls(envConv, "fp",
-    { title: "Drive", drive_id: "DRIVEFILEID1234567890", format: "pdf" }, ORIGIN);
-  check("4b drive book + converter -> 1 uc link, no variants",
-    drive.length === 1 && drive[0].href.includes("drive.google.com/uc?id=DRIVEFILEID1234567890"),
+    { title: "Drive", drive_id: "DRIVEFILEID1234567890", format: "pdf" }, ORIGIN, 777);
+  check("4b drive book + converter -> 1 owner-token link, no variants, no Drive id",
+    drive.length === 1 && drive[0].href.includes("/api/private-dl?t=v1.")
+    && !drive[0].href.includes("DRIVEFILEID"),
     drive.map((l) => l.href).join(" | "));
   const flaggedEnv = {
     ...envConv,
     RLIBOOK_KV: makeKv({ "flag:kindlebooks:12345": "1" }),
   };
   check("4b flagged tg book -> [] (no links at all)",
-    (await privateDownloadUrls(flaggedEnv, "fp", tgBook, ORIGIN)).length === 0);
+    (await privateDownloadUrls(flaggedEnv, "fp", tgBook, ORIGIN, 777)).length === 0);
   check("4b proxy unconfigured -> []",
-    (await privateDownloadUrls({ RLIBOOK_KV: makeKv(), CONVERTER_URL: "https://c.test", CONVERTER_SECRET: "s" }, "fp", tgBook, ORIGIN)).length === 0);
+    (await privateDownloadUrls({ RLIBOOK_KV: makeKv(), CONVERTER_URL: "https://c.test", CONVERTER_SECRET: "s" }, "fp", tgBook, ORIGIN, 777)).length === 0);
   check("4b null book -> []",
     (await privateDownloadUrls(envConv, "fp", null, ORIGIN)).length === 0);
+}
+
+// --- 5. owner-only token (2026-12-15) ---------------------------------
+{
+  const book = { title: "x", tg_handle: "KindleBooks", tg_post: "12345", format: "epub" };
+  const tok = await makePrivateDlToken(envProxy, 777, book, 1000000);
+  const payload = await verifyPrivateDlToken(PROXY_KEY, tok, 1000100);
+  check("5 token verifies for owner, payload has no handle/post",
+    payload !== null && payload.u === 777 && payload.f === "epub"
+    && !JSON.stringify(payload).toLowerCase().includes("kindlebooks")
+    && !JSON.stringify(payload).includes("12345"));
+  check("5 expired token (600s TTL) -> null",
+    (await verifyPrivateDlToken(PROXY_KEY, tok, 1000000 + 601)) === null);
+  check("5 wrong key / tampered -> null",
+    (await verifyPrivateDlToken("other_key", tok, 1000100)) === null
+    && (await verifyPrivateDlToken(PROXY_KEY, tok.slice(0, -2) + "aa", 1000100)) === null);
+  const refMine = await privateBookRef(PROXY_KEY, 777, privateBookIdentity(book));
+  const refOther = await privateBookRef(PROXY_KEY, 888, privateBookIdentity(book));
+  check("5 ref is owner-bound (other owner cannot match)",
+    payload.r === refMine && refMine !== refOther);
+  check("5 no signing key / public OPDS book -> no token",
+    (await makePrivateDlToken({ RLIBOOK_KV: makeKv() }, 777, book)) === null
+    && (await makePrivateDlToken(envProxy, 777, { lib: "hindawi", id: "1", format: "epub" })) === null);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

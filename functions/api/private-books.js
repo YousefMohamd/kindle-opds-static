@@ -285,10 +285,10 @@ export function compressionLinkTitle(dpi) {
  *  (flagged/hidden, proxy unconfigured) — the caller then shows
  *  metadata only, exactly as before. Exported for the feed +
  *  tests. */
-export async function privateDownloadUrls(env, fp, book, origin) {
+export async function privateDownloadUrls(env, fp, book, origin, tgId) {
   if (!book) return [];
   const fmt = String(book.format || book.ext || "epub").trim().toLowerCase() || "epub";
-  const orig = await privateDownloadUrl(env, fp, book);
+  const orig = await privateDownloadUrl(env, fp, book, origin, tgId);
   if (!orig) return [];
   const isTg = Boolean(book.tg_handle && book.tg_post);
   if (!isTg) return [orig];
@@ -301,12 +301,110 @@ export async function privateDownloadUrls(env, fp, book, origin) {
   }
   const type = mimeForPrivateFormat(fmt);
   const links = [{ ...orig, title: compressionLinkTitle("orig") }];
+  // DPI variants ride the same owner token (2026-12-15): the old
+  // dl-compressed blob token's payload carried h/p base64-readable.
   for (const dpi of COMPRESS_DPI_CHOICES) {
-    const href = await compressedBlobUrl(env, origin, handle, postId, fmt, dpi);
-    if (!href) continue;
-    links.push({ href, type, title: compressionLinkTitle(dpi) });
+    links.push({ href: orig.href + "&dpi=" + dpi, type, title: compressionLinkTitle(dpi) });
   }
   return links;
+}
+
+
+// --- Owner-only OPDS download token (2026-12-15) -------------------
+// The private feed used to emit (a) a signed proxy URL with the
+// channel handle in clear text (h=<handle>&p=<post>) and (b) a
+// permanent Drive uc URL. Both leak: the handle breaks source
+// hiding, and the Drive link never expires. Now TG/Drive private
+// books link to /api/private-dl?t=<token>: payload carries ONLY
+// {exp,f,k:"priv-dl",r,u} where r is an HMAC ref of the book
+// identity bound to the owner id — no handle, no Drive id, not
+// even base64-readable. The endpoint re-verifies ownership at
+// download time (book still in priv:<u> or the owner's private
+// Drive libraries), so a forwarded/expired token or a book removed
+// from the private library downloads nothing. TTL = the existing
+// 600s clamp. Fail closed: no signing key / no owner / no origin
+// -> no link (metadata only), never the old leaking URL.
+function b64url(bytes) {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlDecode(str) {
+  const clean = String(str).replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(clean + "=".repeat((4 - (clean.length % 4)) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function hmacB64(signingKey, text) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(signingKey),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
+  return b64url(new Uint8Array(sig));
+}
+
+/** Canonical private-book identity, or null (public OPDS books
+ *  keep their public link and need no owner token). */
+export function privateBookIdentity(book) {
+  if (!book) return null;
+  const fmt = String(book.format || book.ext || "epub").trim().toLowerCase() || "epub";
+  const driveId = book.drive_id || (book.lib && book.id && /^(khazendar|sahwa|electronic|drive)$/.test(book.lib) ? book.id : null);
+  if (driveId) return `drive:${driveId}:${fmt}`;
+  if (book.tg_handle && book.tg_post) {
+    const handle = String(book.tg_handle).trim().replace(/^@+/, "").toLowerCase();
+    const postId = Number(book.tg_post);
+    if (/^[a-z0-9_]{3,64}$/.test(handle) && Number.isSafeInteger(postId) && postId >= 1) {
+      return `tg:${handle}:${postId}:${fmt}`;
+    }
+  }
+  return null;
+}
+
+/** Opaque owner-bound ref for one identity (22 chars). */
+export async function privateBookRef(signingKey, tgId, identity) {
+  return (await hmacB64(signingKey, `priv-ref:${tgId}:${identity}`)).slice(0, 22);
+}
+
+/** Mint the owner-only download token, or null when unconfigured. */
+export async function makePrivateDlToken(env, tgId, book,
+  nowSeconds = Math.floor(Date.now() / 1000)) {
+  const signingKey = (env && env.PROXY_SIGNING_KEY ? String(env.PROXY_SIGNING_KEY) : "").trim();
+  const identity = privateBookIdentity(book);
+  const uid = Number(tgId);
+  if (!signingKey || !identity || !Number.isSafeInteger(uid) || uid < 1) return null;
+  const fmt = identity.split(":").pop();
+  const ref = await privateBookRef(signingKey, uid, identity);
+  const exp = nowSeconds + clampTtl(env);
+  const payload = `{"exp":${exp},"f":${JSON.stringify(fmt)},"k":"priv-dl","r":${JSON.stringify(ref)},"u":${uid}}`;
+  const payloadB64 = b64url(new TextEncoder().encode(payload));
+  return `v1.${payloadB64}.${await hmacB64(signingKey, payloadB64)}`;
+}
+
+/** Verify a private-dl token -> {u, r, f, exp} or null. Signature
+ *  first, then purpose + expiry. Never throws. */
+export async function verifyPrivateDlToken(signingKey, token,
+  nowSeconds = Math.floor(Date.now() / 1000)) {
+  try {
+    if (!signingKey || typeof token !== "string") return null;
+    const parts = token.split(".");
+    if (parts.length !== 3 || parts[0] !== "v1") return null;
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(signingKey),
+      { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    const ok = await crypto.subtle.verify("HMAC", key,
+      b64urlDecode(parts[2]), new TextEncoder().encode(parts[1]));
+    if (!ok) return null;
+    const payload = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[1])));
+    if (!payload || payload.k !== "priv-dl") return null;
+    if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return null;
+    if (!Number.isSafeInteger(payload.u) || payload.u < 1) return null;
+    if (typeof payload.r !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(payload.r)) return null;
+    if (typeof payload.f !== "string" || !payload.f) return null;
+    return payload;
+  } catch {
+    return null;
+  }
 }
 
 function hasDownloadIdentity(book) {
@@ -333,48 +431,33 @@ export function privateBookHasDownloadIdentity(book) {
  *  the feed only calls this for a verified fp; kept in the
  *  signature so a future per-user mint cap can use it without
  *  another call-site change). */
-export async function privateDownloadUrl(env, fp, book) {
+export async function privateDownloadUrl(env, fp, book, origin, tgId) {
   if (!book) return null;
   const fmt = String(book.format || book.ext || "epub").trim().toLowerCase() || "epub";
-
-  // Drive books (KV drive_id, or lib/id with a drive kind): the
-  // direct uc URL — same link the feed always emitted. A flagged
-  // Drive file gets no link (fail closed on a KV error, like the
-  // issuer's own gate).
-  const driveId = book.drive_id || (book.lib && book.id && /^(khazendar|sahwa|electronic|drive)$/.test(book.lib) ? book.id : null);
-  if (driveId) {
-    if (await isFlaggedDriveBook(env, driveId)) return null;
+  const identity = privateBookIdentity(book);
+  if (identity) {
+    // Flag/hide gates first, fail closed (unchanged).
+    if (identity.startsWith("drive:")) {
+      if (await isFlaggedDriveBook(env, identity.split(":")[1])) return null;
+    } else {
+      const [, handle, post] = identity.split(":");
+      if (await isFlaggedBook(env, handle, Number(post))) return null;
+      if (await isHiddenBook(env, handle, Number(post))) return null;
+    }
+    const o = String(origin || "").trim().replace(/\/+$/, "");
+    if (!o || !tgId) return null; // fail closed: never leak h=/drive id
+    const token = await makePrivateDlToken(env, tgId, book);
+    if (!token) return null;
     return {
-      href: "https://drive.google.com/uc?id=" + driveId + "&export=download",
+      href: `${o}/api/private-dl?t=${encodeURIComponent(token)}`,
       type: book.m || mimeForPrivateFormat(fmt),
     };
   }
-
-  // Telegram books: mint a short-lived proxy token (the issuer).
-  if (book.tg_handle && book.tg_post) {
-    const handle = String(book.tg_handle).trim().replace(/^@+/, "").toLowerCase();
-    const postId = Number(book.tg_post);
-    if (!/^[a-z0-9_]{3,64}$/.test(handle) || !Number.isSafeInteger(postId) || postId < 1) return null;
-    const base = (env && env.PROXY_BASE_URL ? String(env.PROXY_BASE_URL) : "").trim().replace(/\/+$/, "");
-    const signingKey = (env && env.PROXY_SIGNING_KEY ? String(env.PROXY_SIGNING_KEY) : "").trim();
-    if (!base || !signingKey) return null;
-    if (await isFlaggedBook(env, handle, postId)) return null;
-    if (await isHiddenBook(env, handle, postId)) return null;
-    const ttl = clampTtl(env);
-    const now = Math.floor(Date.now() / 1000);
-    const token = await makeToken(signingKey, handle, postId, fmt, ttl, now);
-    return {
-      href: `${base}/dl?h=${encodeURIComponent(handle)}&p=${postId}&f=${encodeURIComponent(fmt)}&t=${encodeURIComponent(token)}`,
-      type: mimeForPrivateFormat(fmt),
-    };
-  }
-
   // OPDS books (Hindawi / DOAB): the public acquisition URL.
   if (book.lib && book.id) {
     const href = resolveOpdsAcquisitionUrl(book.lib, book.id);
     if (!href) return null;
     return { href, type: mimeForPrivateFormat(fmt) };
   }
-
   return null;
 }

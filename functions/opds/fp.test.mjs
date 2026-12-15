@@ -152,7 +152,7 @@ function makeD1({ throwOn = false } = {}) {
   };
   return { db, calls };
 }
-const envD1 = (d1) => ({ RLIBOOK_KV: kvValid, TG_D1: d1.db });
+const envD1 = (d1) => ({ RLIBOOK_KV: kvValid, TG_D1: d1.db, PROXY_SIGNING_KEY: "test_signing_key_0123456789abcdef" });
 // Public search fetches the static search-index.json files — stub
 // the global fetch so the /search tests never touch the network.
 globalThis.fetch = async () => ({ ok: true, json: async () => [] });
@@ -164,8 +164,8 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
   const priv = await call(envD1(d1), [VALID_FP, "private"]);
   check("5a /private lists the Drive book",
     priv.status === 200 && priv.body.includes("نزهة الزمان"), `status=${priv.status}`);
-  check("5a Drive book has a uc acquisition link",
-    priv.body.includes("drive.google.com/uc?id=" + DRIVE_FILE));
+  check("5a Drive book has an owner-token link, no Drive id leaked",
+    priv.body.includes("/api/private-dl?t=v1.") && !priv.body.includes(DRIVE_FILE));
   check("5a Drive book mime follows ext (pdf)",
     priv.body.includes("application/pdf"));
   check("5a /private still lists the KV book too",
@@ -220,8 +220,8 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
   const body = await res.text();
   check("5e search: matching Drive book appears",
     res.status === 200 && body.includes("نزهة الزمان"), `status=${res.status}`);
-  check("5e search: Drive match carries its uc link",
-    body.includes("drive.google.com/uc?id=" + DRIVE_FILE));
+  check("5e search: Drive match carries its owner-token link, no Drive id",
+    body.includes("/api/private-dl?t=v1.") && !body.includes(DRIVE_FILE));
   const resMiss = await onRequest({
     request: new Request("https://rlibook.tech/opds/" + VALID_FP + "/search?q=" + encodeURIComponent("zzzqqq")),
     env: envD1(d1),
@@ -295,8 +295,8 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
   const priv = await call(envProxy, [VALID_FP, "private"]);
   check("6 tg priv book: /private 200 + lists the book",
     priv.status === 200 && priv.body.includes("Dune 2021"), `status=${priv.status}`);
-  check("6 tg priv book: signed proxy acquisition link",
-    priv.body.includes("https://proxy.example.test/dl?h=kindlebooks&amp;p=12345&amp;f=epub&amp;t=v1."),
+  check("6 tg priv book: owner-token link, no handle leaked",
+    priv.body.includes("/api/private-dl?t=v1.") && !priv.body.toLowerCase().includes("kindlebooks"),
     priv.body.slice(0, 400));
   check("6 tg priv book: no raw t.me link in the feed",
     !priv.body.includes("t.me/KindleBooks"));
@@ -307,7 +307,7 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
   }).then(async (r) => ({ status: r.status, body: await r.text() }));
   check("6 tg priv book: /search?q=Dune shows it with the link",
     searchQ.status === 200 && searchQ.body.includes("Dune 2021")
-    && searchQ.body.includes("/dl?h=kindlebooks&amp;p=12345"),
+    && searchQ.body.includes("/api/private-dl?t=v1."),
     `status=${searchQ.status}`);
 
   // Flagged: metadata stays, link goes (no reason announced).
@@ -374,13 +374,13 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
   const links = acqLinks(priv.body);
   check("7 compression: /private 200, 5 links (big book x4 + small book x1)",
     priv.status === 200 && links.length === 5, `status=${priv.status} links=${links.length}`);
-  check("7 big book: original is the direct signed proxy URL (titled in the multi case)",
-    links.some((l) => l.href.includes("https://proxy.example.test/dl?h=kindlebooks&amp;p=12345")
+  check("7 big book: original is the owner-token link (titled in the multi case)",
+    links.some((l) => l.href.includes("/api/private-dl?t=v1.") && !l.href.includes("dpi=")
       && l.title === "الملف الأصلي (بدون ضغط)"),
     links.map((l) => l.href).join(" | "));
-  check("7 big book: three blob variants with dpi=150/100/72 + titles",
+  check("7 big book: three owner-token variants with dpi=150/100/72 + titles",
     ["150", "100", "72"].every((d) =>
-      links.some((l) => l.href.includes("/api/dl-compressed?b=v1.")
+      links.some((l) => l.href.includes("/api/private-dl?t=v1.")
         && l.href.includes("&amp;dpi=" + d))),
     links.map((l) => l.href).join(" | "));
   check("7 big book: variant titles are 150 recommended / 100 / 72",
@@ -388,8 +388,7 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
     && links.some((l) => l.title === "100 DPI")
     && links.some((l) => l.title === "72 DPI"));
   check("7 small book (800 KB): one link, no title",
-    links.filter((l) => l.href.includes("12346")).length === 1
-    && links.find((l) => l.href.includes("12346")).title === null,
+    links.filter((l) => l.title === null).length === 1,
     links.map((l) => l.href).join(" | "));
   check("7 no raw t.me link in the feed, even with blob links present",
     !priv.body.includes("t.me/KindleBooks"));
@@ -400,11 +399,11 @@ globalThis.fetch = async () => ({ ok: true, json: async () => [] });
   const d1 = makeD1();
   const privDrive = await call({ ...envConv, TG_D1: d1.db }, [VALID_FP, "private"]);
   const driveLinks = acqLinks(privDrive.body);
-  const driveLink = driveLinks.find((l) => l.href.includes("drive.google.com/uc?id=" + DRIVE_FILE));
-  check("7 drive book + converter: still one uc link, no DPI variant, no title",
+  const driveLink = driveLinks.find((l) => l.title === null && l.href.includes("/api/private-dl?t=v1."));
+  check("7 drive book + converter: one owner-token link, no DPI variant, no Drive id",
     privDrive.status === 200
-    && driveLinks.filter((l) => l.href.includes("drive.google.com/uc?id=" + DRIVE_FILE)).length === 1
-    && driveLink && !driveLink.href.includes("dpi=") && driveLink.title === null,
+    && !privDrive.body.includes(DRIVE_FILE)
+    && driveLink && !driveLink.href.includes("dpi="),
     `links=${driveLinks.length}`);
 }
 

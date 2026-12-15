@@ -247,8 +247,8 @@ async function acquisitionFor(env, fp, book) {
  *  matches — each with a distinct title so KOReader presents them
  *  as choices. `origin` is the site origin (blob URLs are
  *  absolute). [] when no link can be minted. */
-async function acquisitionLinksFor(env, fp, book, origin) {
-  return privateDownloadUrls(env, fp, book, origin);
+async function acquisitionLinksFor(env, fp, book, origin, tgId) {
+  return privateDownloadUrls(env, fp, book, origin, tgId);
 }
 
 // Verify the fingerprint against the shared KV namespace.
@@ -395,7 +395,7 @@ async function privateEntry(book, tgId, now, env, fp, origin) {
   const author = book.author || null;
   const updated = validIso(book.added_at) || now;
   const id = "urn:rlibook:private:" + tgId + ":" + fnv1aHex(title + "\n" + (author || ""));
-  const links = await acquisitionLinksFor(env, fp, book, origin);
+  const links = await acquisitionLinksFor(env, fp, book, origin, tgId);
   const acq = links.length ? links[0] : null;
   const source = book.source || "—";
   // No link, two honest cases: the book never had a download

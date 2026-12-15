@@ -285,10 +285,27 @@ export function pageToXhtml(page) {
   );
 }
 
+/** Honest completeness of an OCR result (2026-12-15): pages with
+ *  no recognised text + total real text chars. All-empty is NOT a
+ *  book — finishJob refuses it instead of sending a hollow EPUB. */
+export function completenessReport(pages) {
+  const texts = (pages || []).map((p) => String((p && p.text) || ""));
+  return {
+    pages: texts.length,
+    emptyPages: texts.filter((t) => !t.trim()).length,
+    textChars: texts.reduce((n, t) => n + t.trim().length, 0),
+  };
+}
+
 /** Build the EPUB's text parts from OCR pages. Returns
- *  { opf, nav, chapters: [{ name, xhtml }] }. The caller (browser)
- *  zips them with JSZip: mimetype first + stored, then
- *  META-INF/container.xml + OEBPS/* — see convert-app.js. */
+ *  { opf, nav, chapters: [{ name, xhtml }], cover } where cover is
+ *  { name, xhtml, imageName } or null. opts.coverImage =
+ *  { ext: "jpg"|"png", mime } embeds the first-page image as THE
+ *  cover (properties="cover-image" + <meta name="cover">,
+ *  2026-12-15); the caller zips the image bytes at
+ *  OEBPS/images/cover.<ext>. The caller (browser) zips them with
+ *  JSZip: mimetype first + stored, then META-INF/container.xml +
+ *  OEBPS/* — see convert-app.js. */
 export function buildEpubParts(title, pages, opts = {}) {
   const safeTitle = String(title || "book").trim() || "book";
   const lang = opts.language || (detectPageScript(pages.map((p) => p.text || "").join("\n")) === "arabic" ? "ar" : "en");
@@ -310,10 +327,30 @@ export function buildEpubParts(title, pages, opts = {}) {
       "\n</body>\n</html>\n";
     return { name, title: ch.title || `Part ${i + 1}`, xhtml };
   });
-  const manifest = parts
-    .map((c, i) => `<item id="c${i}" href="${c.name}" media-type="application/xhtml+xml"/>`)
-    .join("\n");
-  const spine = parts.map((c, i) => `<itemref idref="c${i}"/>`).join("\n");
+  const coverImg = opts.coverImage
+    && (opts.coverImage.ext === "jpg" || opts.coverImage.ext === "png")
+    ? opts.coverImage : null;
+  const cover = coverImg ? {
+    name: "cover.xhtml",
+    imageName: `images/cover.${coverImg.ext}`,
+    xhtml:
+      '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n' +
+      `<html xmlns="http://www.w3.org/1999/xhtml" lang="${lang}" dir="${dir}">\n` +
+      `<head><title>${escapeXml(safeTitle)}</title></head>\n<body>\n` +
+      `<div style="text-align:center"><img src="images/cover.${coverImg.ext}" alt="cover"/></div>\n` +
+      "</body>\n</html>\n",
+  } : null;
+  const manifest = [
+    ...(cover ? [
+      '<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>',
+      `<item id="cover-img" href="${cover.imageName}" media-type="${coverImg.mime}" properties="cover-image"/>`,
+    ] : []),
+    ...parts.map((c, i) => `<item id="c${i}" href="${c.name}" media-type="application/xhtml+xml"/>`),
+  ].join("\n");
+  const spine = [
+    ...(cover ? ['<itemref idref="cover"/>'] : []),
+    ...parts.map((c, i) => `<itemref idref="c${i}"/>`),
+  ].join("\n");
   const navItems = parts
     .map((c) => `<li><a href="${c.name}">${escapeXml(c.title)}</a></li>`)
     .join("\n");
@@ -326,6 +363,7 @@ export function buildEpubParts(title, pages, opts = {}) {
     `<dc:title>${escapeXml(safeTitle)}</dc:title>\n` +
     `<dc:language>${lang}</dc:language>\n` +
     "<dc:creator>RliBook converter (client-side)</dc:creator>\n" +
+    (cover ? '<meta name="cover" content="cover-img"/>\n' : "") +
     `<meta property="dcterms:modified">${modified}</meta>\n` +
     "</metadata>\n<manifest>\n" +
     '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n' +
@@ -339,7 +377,7 @@ export function buildEpubParts(title, pages, opts = {}) {
     '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">\n' +
     "<head><title>Contents</title></head>\n<body>\n" +
     '<nav epub:type="toc"><ol>\n' + navItems + "\n</ol></nav>\n</body>\n</html>\n";
-  return { opf, nav, chapters: parts, language: lang };
+  return { opf, nav, chapters: parts, cover, language: lang };
 }
 
 // --- content hash (cache key: one conversion serves every reader) -----
@@ -445,6 +483,7 @@ const MINIAPP_SEND_ERRORS = {
   E_LIMIT: "استخدمتَ تحويلاتك الثلاثة لهذا اليوم — عُد غداً.",
   E_BAD_INITDATA: "افتح المحوّل من البوت مجدداً (أمر /convert) ثم أعد المحاولة.",
   E_TOO_BIG: "ملف EPUB أكبر من 20 MB — لا يمكن إرساله بالبريد.",
+  E_EMPTY_OUTPUT: "لم يُتعرّف على أي نص في الصفحات — لم يُرسل كتاب ولم يُحسب التحويل. جرّب ملفاً أوضح.",
   E_TOO_MANY_PAGES: "الكتاب أكبر من 500 صفحة — قسّمه إلى أجزاء أصغر ثم حوّل كل جزء.",
   E_SEND_FAILED: "تعذّر الإرسال، حاول مجدداً — لم يُحتسب هذا التحويل من حصتك.",
   // Fair use (2026-11-18): the bot throttles a member who converted
