@@ -886,6 +886,18 @@ async def amain(args: argparse.Namespace) -> int:
             "deadline_hit": deadline_hit,
             "cache_refreshed": refreshed,
             "failed_handles": failed[:20],
+            # Session-health + flow-share record (2026-12-15): a full
+            # MTProto scan clears the poller's session_degraded flag
+            # and stamps when the session path last worked;
+            # books_by_kind measures group-vs-channel dependence.
+            "poller": False,
+            "session_degraded": False,
+            "last_full_scan_at": _now_iso(),
+            "last_full_scan_sources": len(targets),
+            "books_by_kind": {
+                k: sum(1 for b in books if (b.get("kind") or "unknown") == k)
+                for k in sorted({str(b.get("kind") or "unknown") for b in books})
+            },
         }
         try:
             batch, merged, dropped, pending_outbox = _push_batch(
