@@ -329,6 +329,32 @@ export function reportSection() {
     + "</div>\n";
 }
 
+// Book-linked AI (2026-12-15): "✨ اسأل عن الكتاب" under every
+// selected book card. The button carries the catalog identity
+// (title/author/library/formats/size) in data attributes; the
+// page script POSTs it + the visitor's question to /api/book-ai,
+// which forwards to the bot Worker (AI keys live only there).
+// First tap asks for the spoiler-free introduction; follow-ups
+// stay about this book. Exported for tests.
+export function bookAiSection(book) {
+  const escA = (v) => String(v == null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+  return "<div class=\"book-ai\""
+    + " data-title=\"" + escA(book.title) + "\""
+    + " data-author=\"" + escA(book.author || "") + "\""
+    + " data-library=\"" + escA(book.library || "") + "\""
+    + " data-formats=\"" + escA((book.formats || []).join(",")) + "\""
+    + " data-size=\"" + escA(book.size || "") + "\">\n"
+    + "<p><button type=\"button\" class=\"btn book-ai-btn\">✨ اسأل عن الكتاب</button></p>\n"
+    + "<div class=\"book-ai-panel\" hidden>"
+    + "<div class=\"book-ai-answer\"></div>"
+    + "<p><input type=\"text\" class=\"book-ai-q\" maxlength=\"1000\" "
+    + "placeholder=\"اسأل عن الكتاب…\"> "
+    + "<button type=\"button\" class=\"btn book-ai-ask\">اسأل</button></p>"
+    + "</div>\n</div>\n";
+}
+
 const TG_LIMIT = 10; // Telegram cards per page (OPDS stays capped at 100)
 const MAX_Q_LEN = 200; // A title/author query longer than this is a 400 page, not a search
 
@@ -671,6 +697,10 @@ export async function onRequest(context) {
     + ".meta{color:#555;font-size:.9rem}"
     + ".note{color:#555;font-size:.9rem}input[type=search]{font-size:1rem;padding:.4rem;width:70%}"
     + "input[type=submit]{font-size:1rem;padding:.4rem .8rem}"
+    + ".book-ai{margin:.6rem 0}.book-ai p{margin:.2rem 0}"
+    + ".book-ai-answer{white-space:pre-wrap;background:#F4FAFC;border:1px solid #C4E0EB;"
+    + "border-radius:8px;padding:.6rem .8rem;margin:.4rem 0}"
+    + ".book-ai-q{font-size:1rem;padding:.4rem;width:65%}"
     + ".tg-only{display:none}html.tg-webapp .tg-only{display:block}</style>\n"
     + "<script defer src=\"https://telegram.org/js/telegram-web-app.js\"></script>\n"
     + "<script defer src=\"/site/assets/telegram-webapp.js\"></script>\n</head>\n<body>\n"
@@ -681,7 +711,8 @@ export async function onRequest(context) {
     + fpHidden
     + "<input type=\"submit\" value=\"🔍 بحث\"></form>\n";
 
-  const foot = "<p class=\"note\"><a href=\"/\">الرئيسية</a> · "
+  const bookAiScript = "<script defer src=\"/site/assets/book-ai.js\"></script>\n";
+  const foot = bookAiScript + "<p class=\"note\"><a href=\"/\">الرئيسية</a> · "
     + "<a href=\"/telegram/\">فهرس تيليجرام</a> · "
     + "<a href=\"https://t.me/RliBook_bot\">البوت @RliBook_bot</a></p>\n"
     + "</body></html>";
@@ -1032,6 +1063,8 @@ export async function onRequest(context) {
     if (readerUrl) actions += "<p><a class=\"btn\" href=\"" + readerUrl + "\">اقرأ أونلاين</a></p>\n";
     if (otherWaysBtn) body += downloadSection(otherWaysBtn, family, otherWaysTgOnly);
     if (actions) body += "<div class=\"actions\">\n" + actions + "</div>\n";
+    body += bookAiSection({title: b.t, author: b.a, library: lib.label,
+      formats: [fmt(b)], size: b.size});
     body += reportSection();
     if (!sendUrl) {
       body += "<p class=\"note\">لا يمكن إرسال هذا الكتاب من الموقع — "
@@ -1241,6 +1274,8 @@ export async function onRequest(context) {
         if (readerUrl) actions += "<p><a class=\"btn\" href=\"" + readerUrl + "\">اقرأ أونلاين</a></p>\n";
         if (otherWaysBtn) body += downloadSection(otherWaysBtn, family, otherWaysTgOnly);
         if (actions) body += "<div class=\"actions\">\n" + actions + "</div>\n";
+        body += bookAiSection({title: r.title, author: r.author,
+          library: r.library, formats: r.formats, size: r.size});
         body += reportSection();
         if (!sendUrl) {
           body += "<p class=\"note\">لا يمكن إرسال هذا الكتاب من الموقع — "
