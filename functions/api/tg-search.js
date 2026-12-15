@@ -300,6 +300,7 @@
 // work. D1 writes happen only in the population script, never here.
 
 import { parseCookies, COOKIE_NAME } from "./identify.js";
+import { encodeBookRef } from "./book-ref.js";
 import { searchStaticIndex } from "./static-search.mjs";
 import SITE from "../../site/assets/site-config.js";
 
@@ -1539,7 +1540,7 @@ export function gatedLinks(row, flagged, fp = "") {
   if (drive) {
     const fmt = (row.ext || "").trim().toLowerCase();
     const title = encodeURIComponent(row.title || "");
-    const base = `lib=drive&id=${encodeURIComponent(drive.fileId)}`;
+    const base = encodeBookRef(row.id) ? `b=${encodeBookRef(row.id)}` : `lib=drive&id=${encodeURIComponent(drive.fileId)}`;
     const out = { ...none };
     if (SENDABLE_FORMATS.has(fmt)) {
       out.get = `/kindle/get?${base}&f=${fmt}&t=${title}${fpQ}`;
@@ -1554,7 +1555,7 @@ export function gatedLinks(row, flagged, fp = "") {
   if (!parsed || parsed.handle === "c") return none;
   const fmt = (row.ext || "").trim().toLowerCase();
   const title = encodeURIComponent(row.title || "");
-  const base = `lib=tg&h=${encodeURIComponent(parsed.handle)}&p=${parsed.postId}`;
+  const base = encodeBookRef(row.id) ? `b=${encodeBookRef(row.id)}` : `lib=tg&h=${encodeURIComponent(parsed.handle)}&p=${parsed.postId}`;
   const out = { ...none };
   if (SENDABLE_FORMATS.has(fmt)) {
     out.get = `/kindle/get?${base}&f=${fmt}&t=${title}${fpQ}`;

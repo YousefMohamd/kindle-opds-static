@@ -487,6 +487,9 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   // Opaque dl-proxy arrival (2026-12-15): ?dlp=<token> resolves
   // server-side; h=<channel> never reaches the browser/form.
+  const { legacyBookRefRedirect } = await import("./book-ref.js");
+  const legacyRedirect = await legacyBookRefRedirect(env, url);
+  if (legacyRedirect) return legacyRedirect;
   const dlp = (url.searchParams.get("dlp") || "").trim();
   const params = await dlProxyParams(env, url.searchParams);
   if (!params) {
@@ -512,8 +515,11 @@ export async function onRequest(context) {
   const tgPostId = /^\d{1,10}$/.test(tgPostRaw) ? Number(tgPostRaw) : null;
   // Hidden form fields that carry the Telegram identity through the
   // typed-email form (the form is a GET back to this same endpoint).
+  const bref = (url.searchParams.get("b") || "").trim();
   const formExtra = isTg
-    ? (dlp
+    ? (bref
+      ? "<input type=\"hidden\" name=\"b\" value=\"" + esc(bref) + "\">\n"
+      : dlp
       ? "<input type=\"hidden\" name=\"dlp\" value=\"" + esc(dlp) + "\">\n"
       : "<input type=\"hidden\" name=\"h\" value=\"" + esc(tgHandle) + "\">\n"
         + "<input type=\"hidden\" name=\"p\" value=\"" + esc(tgPostRaw) + "\">\n")

@@ -288,12 +288,12 @@ const D1 = mockD1(db);
   // gate and the 5/day cap.
   check("1i no raw post URL for a public caller", hit && !("url" in hit), hit && JSON.stringify(Object.keys(hit)));
   check("1i2 gated Get link present (delivery page, not the file)",
-    hit && hit.get === "/kindle/get?lib=tg&h=kotobkhana&p=7559&f=epub&t=Everyone%20in%20This%20Bank%20Is%20a%20Thief",
+    hit && /^\/kindle\/get\?b=r[0-9a-z]{8}&f=epub&t=/.test(hit.get) && !hit.get.includes("kotobkhana"),
     hit && hit.get);
   check("1i3 gated Send link present",
-    hit && hit.send === "/api/send-to-kindle?lib=tg&h=kotobkhana&p=7559&f=epub&t=Everyone%20in%20This%20Bank%20Is%20a%20Thief",
+    hit && /^\/api\/send-to-kindle\?b=r[0-9a-z]{8}&f=epub&t=/.test(hit.send) && !hit.send.includes("kotobkhana"),
     hit && hit.send);
-  check("1i4 reader link present (EPUB)", hit && hit.read !== null && hit.read.startsWith("/site/reader/?lib=tg&h=kotobkhana&p=7559&f=epub"), hit && hit.read);
+  check("1i4 reader link present (EPUB)", hit && hit.read !== null && /^\/site\/reader\/\?b=r[0-9a-z]{8}&f=epub/.test(hit.read), hit && hit.read);
   check("1j flagged false without KV", hit && hit.flagged === false);
   check("1k result shape keys (bot + size allowed, optional)",
     hit && ["title", "author", "source", "kind", "library", "formats", "flagged", "reported", "get", "send", "read", "bot"].every((k) => k in hit)
@@ -638,7 +638,7 @@ const D1 = mockD1(db);
   check("12a lookup finds the book", body.ok === true && body.book && body.book.title === "Everyone in This Bank Is a Thief", JSON.stringify(body.book && body.book.title));
   check("12b lookup: no url for a public caller", body.book && !("url" in body.book));
   check("12c lookup: gated Get link present",
-    body.book && body.book.get === "/kindle/get?lib=tg&h=kotobkhana&p=7559&f=epub&t=Everyone%20in%20This%20Bank%20Is%20a%20Thief",
+    body.book && /^\/kindle\/get\?b=r[0-9a-z]{8}&f=epub&t=/.test(body.book.get),
     body.book && body.book.get);
   check("12d lookup carries coverage", !!body.coverage, JSON.stringify(body.coverage));
   const { body: botBook } = await botCall("/api/tg-search?h=kotobkhana&p=7559");
@@ -1349,9 +1349,9 @@ const driveTitles = (body) => (body.results || []).map((r) => r.title);
   check("31a7 legacy Drive book: kind drive + library null (no registry row)",
     leg && leg.kind === "drive" && leg.library === null, JSON.stringify(leg));
   check("31a8 Drive EPUB: get link lib=drive (/kindle/get), send link, reader link",
-    pub && pub.get !== null && pub.get.startsWith("/kindle/get?lib=drive&id=DRIVEPUBFILEID001&f=epub&t=")
-    && pub.send !== null && pub.send.startsWith("/api/send-to-kindle?lib=drive&id=DRIVEPUBFILEID001&f=epub&t=")
-    && pub.read !== null && pub.read.startsWith("/site/reader/?lib=drive&id=DRIVEPUBFILEID001&f=epub&title="),
+    pub && pub.get !== null && /^\/kindle\/get\?b=r[0-9a-z]{8}&f=epub&t=/.test(pub.get)
+    && pub.send !== null && /^\/api\/send-to-kindle\?b=r[0-9a-z]{8}&f=epub&t=/.test(pub.send)
+    && pub.read !== null && /^\/site\/reader\/\?b=r[0-9a-z]{8}&f=epub&title=/.test(pub.read),
     JSON.stringify(pub));
   // 31b submitter (fp=FP_SUB): all four.
   const { body: subBody } = await call(driveEnv(fpEntries()), DRIVE_Q + "&fp=" + FP_SUB);
@@ -1360,8 +1360,8 @@ const driveTitles = (body) => (body.results || []).map((r) => r.title);
     JSON.stringify(driveTitles(subBody)));
   const priv = (subBody.results || []).find((r) => r.title === "كتاب الدرايف الخاص");
   check("31b2 private Drive PDF: get + send link, no reader link (PDF is not readable online)",
-    priv && priv.get !== null && priv.get.startsWith("/kindle/get?lib=drive&id=DRIVEPRIVFILEID01&f=pdf&t=")
-    && priv.send !== null && priv.send.startsWith("/api/send-to-kindle?lib=drive&id=DRIVEPRIVFILEID01&f=pdf&t=")
+    priv && priv.get !== null && /^\/kindle\/get\?b=r[0-9a-z]{8}&f=pdf&t=/.test(priv.get)
+    && priv.send !== null && /^\/api\/send-to-kindle\?b=r[0-9a-z]{8}&f=pdf&t=/.test(priv.send)
     && priv.read === null, JSON.stringify(priv));
   // 31c stranger (fp=FP_OTHER): public + legacy only.
   const { body: othBody } = await call(driveEnv(fpEntries()), DRIVE_Q + "&fp=" + FP_OTHER);
@@ -1648,7 +1648,7 @@ ZZDRIVE.forEach((f, j) => {
   check("33a anonymous Drive lookup: public book + get link lib=drive",
     status === 200 && body.book && body.book.title === "كتاب الدرايف العام"
     && body.book.kind === "drive" && body.book.library === "Oriental Music"
-    && body.book.get !== null && body.book.get.startsWith("/kindle/get?lib=drive&id=DRIVEPUBFILEID001&f=epub&t="),
+    && body.book.get !== null && /^\/kindle\/get\?b=r[0-9a-z]{8}&f=epub&t=/.test(body.book.get),
     `status=${status} ` + JSON.stringify(body.book));
   // 33b anonymous ?h=drive&p=<private fileId> -> book null, no leak.
   const { body: privBody } = await call(driveEnv(fpEntries()), "/api/tg-search?h=drive&p=DRIVEPRIVFILEID01");
@@ -1658,7 +1658,7 @@ ZZDRIVE.forEach((f, j) => {
   const { body: subBook } = await call(driveEnv(fpEntries()), "/api/tg-search?h=drive&p=DRIVEPRIVFILEID01&fp=" + FP_SUB);
   check("33c submitter Drive lookup: private book + get link lib=drive",
     subBook.book && subBook.book.title === "كتاب الدرايف الخاص"
-    && subBook.book.get !== null && subBook.book.get.startsWith("/kindle/get?lib=drive&id=DRIVEPRIVFILEID01&f=pdf&t="),
+    && subBook.book.get !== null && /^\/kindle\/get\?b=r[0-9a-z]{8}&f=pdf&t=/.test(subBook.book.get),
     JSON.stringify(subBook.book));
   // 33d pending file: owner sees it, stranger does not.
   const { body: ownPend } = await call(driveEnv(fpEntries()), "/api/tg-search?h=drive&p=DRIVEPENDFILEID01&fp=" + FP_OWNER);

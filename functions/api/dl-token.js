@@ -1147,6 +1147,20 @@ export async function resolveDlProxy(env, token) {
 
 export async function dlProxyParams(env, params) {
   const dlp = (params.get("dlp") || "").trim();
+  const bref = (params.get("b") || "").trim();
+  if (bref && !dlp) {
+    const { resolveBookRef } = await import("./book-ref.js");
+    const pick = await resolveBookRef(env, bref);
+    if (!pick) return null;
+    const out = new URLSearchParams(params);
+    out.delete("b");
+    out.set("lib", pick.lib);
+    if (pick.h) { out.set("h", pick.h); out.set("p", pick.p); }
+    if (pick.id) out.set("id", pick.id);
+    if (pick.fmt && !out.get("f")) out.set("f", pick.fmt);
+    if (pick.title && !out.get("t")) out.set("t", pick.title);
+    return out;
+  }
   if (!dlp) return params;
   const pick = await resolveDlProxy(env, dlp);
   if (!pick || pick.kind !== "tg") return null;

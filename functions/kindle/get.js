@@ -154,6 +154,7 @@ export function bookQuery(book) {
     // convert links keep the dlp token form — h=<channel> never
     // reaches the browser, not even in a secondary button href.
     if (book.dlp) return "lib=tg&amp;dlp=" + encodeURIComponent(book.dlp) + "&amp;f=" + book.fmt;
+    if (book.bref) return "b=" + encodeURIComponent(book.bref) + "&amp;f=" + book.fmt;
     return "lib=tg&amp;h=" + encodeURIComponent(book.handle)
       + "&amp;p=" + book.postId
       + "&amp;f=" + book.fmt;
@@ -211,6 +212,9 @@ export async function onRequest(context) {
   // Opaque dl-proxy token (2026-12-15): ?dlp=<token> resolves
   // server-side to the book identity; the browser only ever sees
   // the token. Unknown/expired = the neutral expired page.
+  const { legacyBookRefRedirect } = await import("../api/book-ref.js");
+  const legacyRedirect = await legacyBookRefRedirect(env, url);
+  if (legacyRedirect) return legacyRedirect;
   const dlp = (url.searchParams.get("dlp") || "").trim();
   const params = await dlProxyParams(env, url.searchParams);
   if (!params) {
@@ -225,6 +229,8 @@ export async function onRequest(context) {
     || (parseCookies(request.headers.get("Cookie") || "")[COOKIE_NAME] || "").trim()).slice(0, 128);
   const book = parseBookParams(params, { defaultFormat: "epub" });
   if (book.ok && dlp) book.dlp = dlp;
+  const bref = (url.searchParams.get("b") || "").trim();
+  if (book.ok && bref) book.bref = bref;
   if (!book.ok) {
     return page("رابط غير صحيح",
       "<p>رابط غير صحيح — لا توجد مكتبة أو كتاب.</p>\n"

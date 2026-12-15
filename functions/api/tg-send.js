@@ -41,7 +41,7 @@
 // shown. The bot enforces the 5/day budget, the 19/40 MB paths, and
 // the file_id cache; this endpoint only pre-checks the shape.
 
-import { isHiddenBook } from "./dl-token.js";
+import { isHiddenBook, dlProxyParams } from "./dl-token.js";
 import { parseCookies, COOKIE_NAME } from "./identify.js";
 
 // The bot worker — the same base [[path]].js uses for the /kindle/
@@ -114,6 +114,9 @@ export async function onRequest(context) {
     return page("خطأ", "<p>هذه الصفحة تعمل برابط GET فقط.</p>" + homeLink(), 405);
   }
   const url = new URL(request.url);
+  const resolvedParams = await dlProxyParams(env, url.searchParams);
+  if (!resolvedParams) return page("انتهى الرابط", "<p>انتهت صلاحية هذا الرابط.</p>" + homeLink(), 404);
+  url.search = resolvedParams.toString();
   const lib = (url.searchParams.get("lib") || "").trim().toLowerCase();
   const handle = (url.searchParams.get("h") || "").trim().replace(/^@+/, "").toLowerCase();
   const postRaw = (url.searchParams.get("p") || "").trim();

@@ -183,6 +183,17 @@
       return { kind: "epub", url: src, title: title, author: author };
     }
 
+    if (params.b) {
+      var bf = String(params.f || "epub").toLowerCase();
+      if (bf !== "epub") {
+        var bRes = { kind: "unsupported", format: bf, title: title };
+        if (bf === "pdf" || bf === "txt") {
+          bRes.plainReaderTokenUrl = "/api/read-token?b=" + encodeURIComponent(String(params.b)) + "&f=" + encodeURIComponent(bf);
+        }
+        return bRes;
+      }
+      return { kind: "token", tokenUrl: "/api/dl-token?b=" + encodeURIComponent(String(params.b)) + "&f=epub", title: title, author: author };
+    }
     if (params.lib) {
       var lib = String(params.lib).toLowerCase();
       if (lib === "hindawi") {
