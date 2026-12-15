@@ -87,6 +87,7 @@ import {
   resolveOpdsAcquisitionUrl,
   makeReaderToken,
   isPersonalBook,
+  dlProxyParams,
   READER_TOKEN_TTL_SECONDS,
 } from "../api/dl-token.js";
 import { detectEReaderFamily, EREADER_FAMILIES } from "./[[path]].js";
@@ -149,6 +150,10 @@ function page(title, bodyHtml, status = 200) {
  *  separately). Exported for tests. */
 export function bookQuery(book) {
   if (book.kind === "tg") {
+    // Opaque dl-proxy arrival (2026-12-15): the reader/email/
+    // convert links keep the dlp token form — h=<channel> never
+    // reaches the browser, not even in a secondary button href.
+    if (book.dlp) return "lib=tg&amp;dlp=" + encodeURIComponent(book.dlp) + "&amp;f=" + book.fmt;
     return "lib=tg&amp;h=" + encodeURIComponent(book.handle)
       + "&amp;p=" + book.postId
       + "&amp;f=" + book.fmt;
@@ -203,12 +208,23 @@ export async function onRequest(context) {
     return page("خطأ", "<p>هذه الصفحة تعمل برابط GET فقط.</p>", 405);
   }
   const url = new URL(request.url);
-  const title = (url.searchParams.get("t") || "").trim().slice(0, 200);
+  // Opaque dl-proxy token (2026-12-15): ?dlp=<token> resolves
+  // server-side to the book identity; the browser only ever sees
+  // the token. Unknown/expired = the neutral expired page.
+  const dlp = (url.searchParams.get("dlp") || "").trim();
+  const params = await dlProxyParams(env, url.searchParams);
+  if (!params) {
+    return page("انتهى الرابط",
+      "<p>انتهت صلاحية هذا الرابط — اطلب الكتاب مجدداً من البوت أو ابحث عنه في الموقع.</p>\n"
+      + "<p><a href=\"/\">← الرئيسية</a></p>", 404);
+  }
+  const title = (params.get("t") || "").trim().slice(0, 200);
   // Auto-recognition (2026-11-20): ?fp= wins; otherwise the rlb_fp
   // cookie set by /api/identify on the first catalog visit.
-  const fp = ((url.searchParams.get("fp") || "").trim()
+  const fp = ((params.get("fp") || "").trim()
     || (parseCookies(request.headers.get("Cookie") || "")[COOKIE_NAME] || "").trim()).slice(0, 128);
-  const book = parseBookParams(url.searchParams, { defaultFormat: "epub" });
+  const book = parseBookParams(params, { defaultFormat: "epub" });
+  if (book.ok && dlp) book.dlp = dlp;
   if (!book.ok) {
     return page("رابط غير صحيح",
       "<p>رابط غير صحيح — لا توجد مكتبة أو كتاب.</p>\n"
@@ -232,7 +248,7 @@ export async function onRequest(context) {
   // unconfigured converter, or for an OPDS book without KV (no
   // short link to carry it), is treated as "orig" — the page
   // below renders normally with no error. Plain HTML, no JS.
-  const dpiChoice = parseDpiParam(url.searchParams.get("dpi"));
+  const dpiChoice = parseDpiParam(params.get("dpi"));
   const dpiNum = typeof dpiChoice === "number" ? dpiChoice : null;
   const dpiHonoured = dpiNum !== null
     && converterConfigured(env)

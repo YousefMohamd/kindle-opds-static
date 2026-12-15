@@ -46,7 +46,7 @@
 // the bot; this endpoint only pre-checks the size so a huge file is
 // never uploaded to the bot in the first place.
 
-import { isHiddenBook } from "./dl-token.js";
+import { isHiddenBook, dlProxyParams } from "./dl-token.js";
 import { magicBytesOk, proxyDownloadUrl, safeFilename } from "./send-to-kindle.js";
 
 // The bot worker — the same base [[path]].js uses for the /kindle/
@@ -137,12 +137,17 @@ export async function onRequest(context) {
     return page("خطأ", "<p>هذه الصفحة تعمل برابط GET فقط.</p>" + homeLink(), 405);
   }
   const url = new URL(request.url);
-  const lib = (url.searchParams.get("lib") || "").trim().toLowerCase();
-  const handle = (url.searchParams.get("h") || "").trim().replace(/^@+/, "").toLowerCase();
-  const postRaw = (url.searchParams.get("p") || "").trim();
-  const fmt = (url.searchParams.get("f") || "").trim().toLowerCase();
-  const title = (url.searchParams.get("t") || "").trim().slice(0, 200);
-  const fp = (url.searchParams.get("fp") || "").trim();
+  const params = await dlProxyParams(env, url.searchParams);
+  if (!params) {
+    return page("انتهى الرابط",
+      "<p>انتهت صلاحية هذا الرابط — اطلب الكتاب مجدداً من البوت.</p>" + homeLink(), 404);
+  }
+  const lib = (params.get("lib") || "").trim().toLowerCase();
+  const handle = (params.get("h") || "").trim().replace(/^@+/, "").toLowerCase();
+  const postRaw = (params.get("p") || "").trim();
+  const fmt = (params.get("f") || "").trim().toLowerCase();
+  const title = (params.get("t") || "").trim().slice(0, 200);
+  const fp = (params.get("fp") || "").trim();
 
   // Telegram books only: OPDS books have no stable Telegram identity
   // for the bot's convert job (same rule as the in-bot Convert button).

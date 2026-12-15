@@ -56,6 +56,7 @@ import {
   viewerTgIdFromFp,
   driveBookLibrary,
   driveLibraryAllows,
+  dlProxyParams,
 } from "./dl-token.js";
 
 function json(status, obj) {
@@ -74,7 +75,9 @@ export async function onRequest(context) {
     return json(405, { ok: false, error: "method_not_allowed" });
   }
   const url = new URL(request.url);
-  const book = parseBookParams(url.searchParams, { defaultFormat: "epub" });
+  const params = await dlProxyParams(env, url.searchParams);
+  if (!params) return json(404, { ok: false, error: "expired" });
+  const book = parseBookParams(params, { defaultFormat: "epub" });
   if (!book.ok) {
     return json(400, { ok: false, error: book.error });
   }
@@ -89,9 +92,9 @@ export async function onRequest(context) {
   // token renews as own, a library token goes through the normal
   // gates. Either proof suffices; both are server-verified, never
   // trusted from the claim alone.
-  const fp = (url.searchParams.get("fp") || "").trim();
-  const title = (url.searchParams.get("t") || "").trim();
-  const rtok = (url.searchParams.get("rtok") || "").trim();
+  const fp = (params.get("fp") || "").trim();
+  const title = (params.get("t") || "").trim();
+  const rtok = (params.get("rtok") || "").trim();
   let own = false;
   if (book.kind === "tg") {
     if (fp && title && (await isPersonalBook(env, fp, title))) own = true;

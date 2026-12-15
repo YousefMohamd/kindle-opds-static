@@ -474,6 +474,16 @@ check("parseConvertBookParams: plain /convert and bad params -> null", () => {
   eq(O.parseConvertBookParams("?h=khazendar&p=12345&f=pdf&ticket=zz"), null);
   eq(O.parseConvertBookParams("?p=12345&f=pdf&ticket=abcdef0123456789"), null);
 });
+check("parseConvertBookParams: opaque dlp form (2026-12-15, no h=<channel>)", () => {
+  eq(
+    O.parseConvertBookParams("?dlp=0123456789abcdef0123456789abcdef&f=pdf&ticket=abcdef0123456789"),
+    { dlp: "0123456789abcdef0123456789abcdef", format: "pdf", ticket: "abcdef0123456789" },
+  );
+  eq(
+    O.convertBookDlTokenUrl({ dlp: "0123456789abcdef0123456789abcdef", format: "pdf" }),
+    "/api/dl-token?lib=tg&dlp=0123456789abcdef0123456789abcdef&f=pdf",
+  );
+});
 check("convertBookDlTokenUrl: the Telegram dl-token URL", () => {
   eq(
     O.convertBookDlTokenUrl({ handle: "khazendar", postId: "12345", format: "pdf" }),

@@ -126,7 +126,7 @@
 // The proxy base URL is NOT set yet (PROXY_BASE_URL unset — the proxy
 // is not deployed); until it is, Telegram sends fail cleanly with an
 // honest "not configured" page (503), never silently.
-import { makeToken, driveFileUrl, driveBookLibrary, driveLibraryAllows } from "./dl-token.js";
+import { makeToken, driveFileUrl, driveBookLibrary, driveLibraryAllows, dlProxyParams } from "./dl-token.js";
 // Re-exported (WAVE 7 follow-up A4): the Drive visibility helpers
 // now live in dl-token.js (single definition shared by the mint
 // side and this serve side); this file imports them, it no longer
@@ -485,27 +485,38 @@ export async function onRequest(context) {
     return page("خطأ", "<p>هذه الصفحة تعمل برابط GET فقط.</p>", 405);
   }
   const url = new URL(request.url);
-  const lib = (url.searchParams.get("lib") || "").trim().toLowerCase();
-  const id = (url.searchParams.get("id") || "").trim();
-  const fmt = (url.searchParams.get("f") || "").trim().toLowerCase();
-  const dpiChoice = parseDpiParam(url.searchParams.get("dpi"));
-  const title = (url.searchParams.get("t") || "").trim().slice(0, 200);
-  const fp = (url.searchParams.get("fp") || "").trim()
+  // Opaque dl-proxy arrival (2026-12-15): ?dlp=<token> resolves
+  // server-side; h=<channel> never reaches the browser/form.
+  const dlp = (url.searchParams.get("dlp") || "").trim();
+  const params = await dlProxyParams(env, url.searchParams);
+  if (!params) {
+    return page("انتهى الرابط",
+      "<p>انتهت صلاحية هذا الرابط — اطلب الكتاب مجدداً من البوت أو ابحث عنه في الموقع.</p>\n"
+      + "<p><a href=\"/\">← الرئيسية</a></p>", 404);
+  }
+  const lib = (params.get("lib") || "").trim().toLowerCase();
+  const id = (params.get("id") || "").trim();
+  const fmt = (params.get("f") || "").trim().toLowerCase();
+  const dpiChoice = parseDpiParam(params.get("dpi"));
+  const title = (params.get("t") || "").trim().slice(0, 200);
+  const fp = (params.get("fp") || "").trim()
     // Auto-recognition (2026-11-20): ?fp= wins; otherwise the rlb_fp
     // cookie set by /api/identify — so a reader recognised on the
     // homepage does not have to re-open the book from the catalog.
     || (parseCookies(request.headers.get("Cookie") || "")[COOKIE_NAME] || "").trim();
-  const to = (url.searchParams.get("to") || "").trim().toLowerCase();
+  const to = (params.get("to") || "").trim().toLowerCase();
   // Telegram books (W6): lib=tg&h=<handle>&p=<post_id> instead of id.
   const isTg = lib === "tg";
-  const tgHandle = (url.searchParams.get("h") || "").trim().replace(/^@+/, "").toLowerCase();
-  const tgPostRaw = (url.searchParams.get("p") || "").trim();
+  const tgHandle = (params.get("h") || "").trim().replace(/^@+/, "").toLowerCase();
+  const tgPostRaw = (params.get("p") || "").trim();
   const tgPostId = /^\d{1,10}$/.test(tgPostRaw) ? Number(tgPostRaw) : null;
   // Hidden form fields that carry the Telegram identity through the
   // typed-email form (the form is a GET back to this same endpoint).
   const formExtra = isTg
-    ? "<input type=\"hidden\" name=\"h\" value=\"" + esc(tgHandle) + "\">\n"
-      + "<input type=\"hidden\" name=\"p\" value=\"" + esc(tgPostRaw) + "\">\n"
+    ? (dlp
+      ? "<input type=\"hidden\" name=\"dlp\" value=\"" + esc(dlp) + "\">\n"
+      : "<input type=\"hidden\" name=\"h\" value=\"" + esc(tgHandle) + "\">\n"
+        + "<input type=\"hidden\" name=\"p\" value=\"" + esc(tgPostRaw) + "\">\n")
     : "";
 
   if (isTg) {

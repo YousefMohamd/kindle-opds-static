@@ -501,20 +501,27 @@ export function buildMiniappStatusPayload(initData, ticket, status, error) {
 }
 
 /** Parse the Convert-button query params from the page URL
- *  (?h=<handle>&p=<postId>&f=pdf&ticket=<id>): the book the bot
- *  pre-loaded for conversion. Returns null when the page was NOT
- *  opened from a Convert tap (plain /convert — the user picks a
- *  file by hand). `search` is the location.search string
- *  (leading "?" optional) so it stays testable in Node. */
+ *  (?dlp=<opaque token>&f=pdf&ticket=<id>): the book the bot
+ *  pre-loaded for conversion. 2026-12-15 source-leak closure:
+ *  the bot no longer puts h=<channel>&p=<post> in the web_app
+ *  URL — the dlp token resolves server-side in /api/dl-token.
+ *  The legacy h/p form still parses (old messages). Returns
+ *  null when the page was NOT opened from a Convert tap (plain
+ *  /convert — the user picks a file by hand). `search` is the
+ *  location.search string (leading "?" optional) so it stays
+ *  testable in Node. */
 export function parseConvertBookParams(search) {
   try {
     const q = new URLSearchParams((search || "").replace(/^\?/, ""));
+    const dlp = (q.get("dlp") || "").trim();
     const handle = (q.get("h") || "").trim();
     const postId = (q.get("p") || "").trim();
     const ticket = (q.get("ticket") || "").trim();
     const format = (q.get("f") || "").trim().toLowerCase();
-    if (!handle || !/^\d+$/.test(postId) || format !== "pdf") return null;
+    if (format !== "pdf") return null;
     if (!/^[0-9a-f]{16}$/.test(ticket)) return null;
+    if (/^[0-9a-f]{32}$/.test(dlp)) return { dlp, format, ticket };
+    if (!handle || !/^\d+$/.test(postId)) return null;
     return { handle, postId, format, ticket };
   } catch {
     return null;
@@ -528,9 +535,11 @@ export function parseConvertBookParams(search) {
  *  from the returned `url` (Telegram books) — in memory only, the
  *  user never gets a download. */
 export function convertBookDlTokenUrl(params) {
+  const identity = params.dlp
+    ? `dlp=${encodeURIComponent(params.dlp)}`
+    : `h=${encodeURIComponent(params.handle)}&p=${encodeURIComponent(params.postId)}`;
   const q =
-    `lib=tg&h=${encodeURIComponent(params.handle)}` +
-    `&p=${encodeURIComponent(params.postId)}` +
+    `lib=tg&${identity}` +
     `&f=${encodeURIComponent(params.format || "pdf")}`;
   return `/api/dl-token?${q}`;
 }

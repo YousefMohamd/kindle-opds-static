@@ -71,7 +71,7 @@
 // a 1102. Zero D1 writes, no KV writes (one hide read for Telegram
 // books, plus the token HMAC).
 
-import { parseBookParams, isHiddenBook, resolveOpdsAcquisitionUrl, verifyReaderToken, readerTokenOwn, makeReaderToken, READER_TOKEN_TTL_SECONDS, OPDS_LIBS, driveBookLibrary, driveLibraryAllows } from "./api/dl-token.js";
+import { parseBookParams, isHiddenBook, resolveOpdsAcquisitionUrl, verifyReaderToken, readerTokenOwn, makeReaderToken, READER_TOKEN_TTL_SECONDS, OPDS_LIBS, driveBookLibrary, driveLibraryAllows, dlProxyParams } from "./api/dl-token.js";
 import { magicBytesOk, proxyDownloadUrl } from "./api/send-to-kindle.js";
 import { parseCookies, COOKIE_NAME } from "./api/identify.js";
 
@@ -1566,18 +1566,29 @@ export async function onRequest(context) {
     return page("خطأ", "<p>هذه الصفحة تعمل برابط GET فقط.</p>", 405);
   }
   const url = new URL(request.url);
-  const book = parseBookParams(url.searchParams, { defaultFormat: "epub" });
+  // Opaque dl-proxy arrival (2026-12-15): ?dlp=<token> resolves
+  // server-side; every link this page emits keeps the dlp form
+  // so h=<channel> never reaches the browser.
+  const dlp = (url.searchParams.get("dlp") || "").trim();
+  const params = await dlProxyParams(env, url.searchParams);
+  if (!params) {
+    return page("انتهى الرابط",
+      "<p>انتهت صلاحية هذا الرابط — اطلب الكتاب مجدداً من البوت أو ابحث عنه في الموقع.</p>\n"
+      + "<p><a href=\"/\">← الرئيسية</a></p>", 404);
+  }
+  const book = parseBookParams(params, { defaultFormat: "epub" });
   if (!book.ok) {
     return page("رابط غير صحيح",
       "<p>رابط غير صحيح — لا توجد مكتبة أو كتاب.</p>\n"
       + "<p><a href=\"/\">← الرئيسية</a></p>", 400);
   }
-  const title = (url.searchParams.get("t") || "").trim().slice(0, 200);
+  const title = (params.get("t") || "").trim().slice(0, 200);
   const backToBook = title
     ? "/book?q=" + encodeURIComponent(title)
     : "/";
   const getQuery = book.kind === "tg"
-    ? "lib=tg&amp;h=" + encodeURIComponent(book.handle) + "&amp;p=" + book.postId
+    ? (dlp ? "lib=tg&amp;dlp=" + encodeURIComponent(dlp)
+      : "lib=tg&amp;h=" + encodeURIComponent(book.handle) + "&amp;p=" + book.postId)
     : "lib=" + encodeURIComponent(book.lib) + "&amp;id=" + encodeURIComponent(book.id);
   const deliveryLink = "/kindle/get?" + getQuery + "&amp;f=" + book.fmt
     + (title ? "&amp;t=" + encodeURIComponent(title) : "");
@@ -1813,7 +1824,8 @@ export async function onRequest(context) {
     || detectDirection(String(unit.html || "").replace(/<[^>]*>/g, " "));
   const otherDir = bookDir === "rtl" ? "ltr" : "rtl";
   const bookParams = (book.kind === "tg"
-    ? "lib=tg&amp;h=" + encodeURIComponent(book.handle) + "&amp;p=" + book.postId
+    ? (dlp ? "lib=tg&amp;dlp=" + encodeURIComponent(dlp)
+      : "lib=tg&amp;h=" + encodeURIComponent(book.handle) + "&amp;p=" + book.postId)
     : "lib=" + encodeURIComponent(book.lib) + "&amp;id=" + encodeURIComponent(book.id))
     + "&amp;f=" + book.fmt;
   const selfParams = bookParams + "&amp;rtok=" + encodeURIComponent(navRtok);
@@ -1852,7 +1864,8 @@ export async function onRequest(context) {
   // appends the current rtok; the endpoint renews an own token as
   // own and a library token through the normal gates.
   const renewBase = "/api/read-token?" + (book.kind === "tg"
-    ? "lib=tg&h=" + encodeURIComponent(book.handle) + "&p=" + book.postId
+    ? (dlp ? "lib=tg&dlp=" + encodeURIComponent(dlp)
+      : "lib=tg&h=" + encodeURIComponent(book.handle) + "&p=" + book.postId)
     : "lib=" + encodeURIComponent(book.lib) + "&id=" + encodeURIComponent(book.id))
     + "&f=" + book.fmt;
   const clientScriptWithRenew = clientScript

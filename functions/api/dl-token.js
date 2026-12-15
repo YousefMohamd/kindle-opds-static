@@ -1098,6 +1098,68 @@ export async function verifyDownloadToken(signingKey, token,
   }
 }
 
+// --- Opaque download-proxy picks (2026-12-15 — source-leak closure)
+// The bot's download button is `<site>/dl/<token>` (128 random
+// bits, no payload); the pick rides in the shared KV under
+// `dlp:<token>` (24 h TTL, written by the bot's Store.setDlProxy)
+// and is resolved HERE, server-side, so the channel handle /
+// external source URL never reaches the browser — not in the
+// button URL a long-press reveals, not in a link preview.
+//   { kind: "tg",  handle, postId, format, title }
+//   { kind: "ext", url, format, title }
+// dlProxyParams rewrites a `?dlp=<token>` query into the classic
+// lib=tg&h=&p=&f=&t= params every endpoint already parses; it
+// returns the params unchanged when no dlp is present, and null
+// when the token is unknown/expired/not a Telegram pick (the
+// caller answers its neutral expired response).
+export const DL_PROXY_TOKEN_RE = /^[0-9a-f]{32}$/;
+
+export async function resolveDlProxy(env, token) {
+  if (!DL_PROXY_TOKEN_RE.test(token || "") || !env || !env.RLIBOOK_KV) return null;
+  let pick;
+  try {
+    pick = await env.RLIBOOK_KV.get("dlp:" + token, "json");
+  } catch {
+    return null;
+  }
+  if (!pick || typeof pick !== "object") return null;
+  if (pick.kind === "tg") {
+    const handle = String(pick.handle || "").trim().toLowerCase();
+    const postId = String(pick.postId || "").trim();
+    if (!/^[a-z0-9_-]{3,64}$/.test(handle) || !/^\d{1,10}$/.test(postId)) return null;
+    return {
+      kind: "tg", handle, postId,
+      format: String(pick.format || "").trim().toLowerCase(),
+      title: String(pick.title || "").slice(0, 200),
+    };
+  }
+  if (pick.kind === "ext") {
+    const url = String(pick.url || "").trim();
+    if (!/^https:\/\//i.test(url)) return null;
+    return {
+      kind: "ext", url,
+      format: String(pick.format || "").trim().toLowerCase(),
+      title: String(pick.title || "").slice(0, 200),
+    };
+  }
+  return null;
+}
+
+export async function dlProxyParams(env, params) {
+  const dlp = (params.get("dlp") || "").trim();
+  if (!dlp) return params;
+  const pick = await resolveDlProxy(env, dlp);
+  if (!pick || pick.kind !== "tg") return null;
+  const out = new URLSearchParams(params);
+  out.delete("dlp");
+  out.set("lib", "tg");
+  out.set("h", pick.handle);
+  out.set("p", pick.postId);
+  if (pick.format) out.set("f", pick.format);
+  if (pick.title && !out.get("t")) out.set("t", pick.title);
+  return out;
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method !== "GET") {
@@ -1105,19 +1167,21 @@ export async function onRequest(context) {
   }
 
   const url = new URL(request.url);
-  const book = parseBookParams(url.searchParams);
+  const params = await dlProxyParams(env, url.searchParams);
+  if (!params) return json(404, { ok: false, error: "expired" });
+  const book = parseBookParams(params);
   if (!book.ok) {
     return json(400, { ok: false, error: book.error });
   }
 
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
-  const fp = (url.searchParams.get("fp") || "").trim();
+  const fp = (params.get("fp") || "").trim();
   // Personal books (2026-11-16): `fp` + `t` (title) let the caller
   // prove the book is their own upload — verified server-side
   // against the private feed (isPersonalBook), never trusted from
   // the claim alone. Own books skip the mint caps in
   // mintTokenForBook (the hidden check still applies).
-  const own = await isPersonalBook(env, fp, url.searchParams.get("t") || "");
+  const own = await isPersonalBook(env, fp, params.get("t") || "");
   // E_LIMIT Option A: the service key is verified here, server-side,
   // and passed to mintTokenForBook as a boolean — the caller can
   // never claim it. Wrong/missing key = normal IP-counted path.
