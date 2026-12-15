@@ -99,19 +99,15 @@ check("1l D1 count null when D1 not bound",
 
 // D1 present: both counts reported, manifest unchanged.
 const withD1 = buildStats(manifest, newest, newspapers, opdsCounts, 99996);
-check("1m D1 count reported alongside manifest count",
-  withD1.books_d1.count === 99996 && withD1.books.telegram === t.books);
+check("1m D1 MAX(id) retired from display (2026-12-15)",
+  withD1.books_d1.count === null && withD1.books.telegram === t.books);
 
 // The D1 note must say D1 is a partial snapshot import (finishing
 // Thu 2026-11-19 at 323,325 books) with the manifest still growing
 // past it — not just "import still running". No manifest number is
 // quoted as permanent: the manifest total is read live, above.
-check("1m2 D1 note: partial snapshot import, manifest keeps growing",
-  withD1.books_d1.note.includes("snapshot import") &&
-    withD1.books_d1.note.includes("2026-11-19") &&
-    withD1.books_d1.note.includes("323,325") &&
-    withD1.books_d1.note.includes("keeps growing daily") &&
-    withD1.books_d1.note.includes("headline count"),
+check("1m2 retired note names manifest as the one total",
+  withD1.books_d1.note.includes("one public total"),
   withD1.books_d1.note);
 
 // One unreadable OPDS index: that library null, total null, rest intact.
@@ -180,7 +176,7 @@ const resD1 = await onRequest({
 });
 const bodyD1 = await resD1.json();
 check("3a D1 bound -> books_d1.count is the D1 MAX(id)",
-  bodyD1.books_d1.count === 99996, String(bodyD1.books_d1.count));
+  bodyD1.books_d1.count === null, String(bodyD1.books_d1.count));
 check("3b D1 bound -> manifest count unchanged",
   bodyD1.books.telegram === t.books);
 
@@ -248,7 +244,7 @@ const resKvHit = await onRequest({
 });
 const bodyKvHit = await resKvHit.json();
 check("6a KV hit -> books_d1.count is the KV indexed value",
-  bodyKvHit.books_d1.count === 149996, String(bodyKvHit.books_d1.count));
+  bodyKvHit.books_d1.count === null, String(bodyKvHit.books_d1.count));
 check("6b KV hit -> NO live MAX(id) ran (prepare not called)",
   d1Hit.calls.prepares === 0, "prepares=" + d1Hit.calls.prepares);
 check("6c KV hit -> cache not rewritten (no put)",
@@ -268,13 +264,10 @@ const resKvMiss = await onRequest({
 });
 const bodyKvMiss = await resKvMiss.json();
 check("6e KV miss -> falls back to live MAX(id)",
-  bodyKvMiss.books_d1.count === 99996 && d1Miss.calls.prepares === 1,
+  bodyKvMiss.books_d1.count === null && d1Miss.calls.prepares === 0,
   String(bodyKvMiss.books_d1.count) + " prepares=" + d1Miss.calls.prepares);
-check("6f KV miss -> cache repopulated with same key + 1 h TTL",
-  kvMiss.calls.puts.length === 1 &&
-    kvMiss.calls.puts[0].key === "tg-search:coverage" &&
-    JSON.parse(kvMiss.calls.puts[0].value).indexed === 99996 &&
-    kvMiss.calls.puts[0].opts.expirationTtl === 3600,
+check("6f retired: no D1 query, no cache repopulate for stats",
+  kvMiss.calls.puts.length === 0,
   JSON.stringify(kvMiss.calls.puts));
 
 // 6g: KV get throws -> falls back to the live count, response still 200.
@@ -286,8 +279,8 @@ const resKvErr = await onRequest({
 });
 const bodyKvErr = await resKvErr.json();
 check("6g KV get throws -> live MAX(id) fallback, still 200",
-  resKvErr.status === 200 && bodyKvErr.books_d1.count === 99996 &&
-    d1Err.calls.prepares === 1,
+  resKvErr.status === 200 && bodyKvErr.books_d1.count === null &&
+    d1Err.calls.prepares === 0,
   "HTTP " + resKvErr.status + " count=" + bodyKvErr.books_d1.count);
 
 // 6h: KV malformed (bad JSON, then non-number indexed) -> live fallback.
@@ -300,7 +293,7 @@ for (const bad of ['{"indexed":', '{"indexed":"abc"}', '{"indexed":-5}']) {
   });
   const bodyBad = await resBad.json();
   check("6h KV malformed " + bad + " -> live MAX(id) fallback",
-    bodyBad.books_d1.count === 99996 && d1Bad.calls.prepares === 1,
+    bodyBad.books_d1.count === null && d1Bad.calls.prepares === 0,
     String(bodyBad.books_d1.count));
 }
 
@@ -313,7 +306,7 @@ const resPutErr = await onRequest({
 });
 const bodyPutErr = await resPutErr.json();
 check("6i KV put throws -> live count still returned, still 200",
-  resPutErr.status === 200 && bodyPutErr.books_d1.count === 99996,
+  resPutErr.status === 200 && bodyPutErr.books_d1.count === null,
   "HTTP " + resPutErr.status + " count=" + bodyPutErr.books_d1.count);
 
 // --- 7. search_cache (v4.8.86, D1 root-fix step 1) --------------------

@@ -44,7 +44,6 @@
     <tr><td>منشورات مفحوصة (تيليجرام)</td><td class="rl-num" id="posts-tg">—</td></tr>
   </table>
   <p class="rl-source" id="books-source"></p>
-  <p class="rl-source" id="d1-line"></p>
 </div>
 
 <div class="card" id="libs-card" hidden>
@@ -156,9 +155,6 @@ if (typeof fetch === "undefined") {
     setText("files-tg", fmt(d.files.telegram));
     setText("posts-tg", fmt(d.posts.telegram));
     setText("books-source", "المصدر: " + d.books.source);
-    setText("d1-line", "فهرس البحث (D1): " +
-      (d.books_d1.count === null ? "غير متاح بعد — " : fmt(d.books_d1.count) + " كتاب — ") +
-      d.books_d1.note);
     show("books-card");
     // Libraries
     var rows = "";

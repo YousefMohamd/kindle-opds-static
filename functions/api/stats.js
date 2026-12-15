@@ -207,13 +207,15 @@ export function buildStats(manifest, newest, newspapers, opdsCounts, d1Count, se
         "); OPDS counts from each library's published search-index.json. " +
         "Total is null until every library count is readable.",
     },
+    // Retired 2026-12-15 (count unification): the D1 MAX(id)
+    // estimate is no longer published anywhere. The one public
+    // book count is the static-index manifest total above
+    // (435,208 at retirement). Field kept null for shape
+    // compatibility; no D1 query runs for stats anymore.
     books_d1: {
-      count: num(d1Count),
-      source: "D1 database (TG_D1) — SELECT MAX(id) FROM books (row-count estimate; ids are sequential, gap <0.01%)",
-      note:
-        d1Count === null
-          ? "D1 is not bound or not readable — the manifest count above is the live total."
-          : "Live search-index count. D1 is a snapshot import of the manifest, still partial (finishing Thu 2026-11-19 at 323,325 books); the manifest keeps growing daily, so this stays below the manifest total. The manifest is the headline count.",
+      count: null,
+      source: null,
+      note: "Retired — the manifest count above is the one public total.",
     },
     files: {
       telegram: num(t.files),
@@ -448,7 +450,7 @@ export async function onRequest(context) {
   // D1 count via the shared KV coverage cache (see d1CountCached):
   // a KV hit avoids the live MAX(id) refresh; a miss/error falls back
   // to the live estimate once. Never fails the response.
-  const d1Count = await d1CountCached(env && env.TG_D1 ? env.TG_D1 : null, env);
+  const d1Count = null; // retired 2026-12-15: no MAX(id) display
 
   // Today's search-cache counters (v4.8.86): a KV read of the key
   // tg-search.js writes — no D1, never fails the response.
