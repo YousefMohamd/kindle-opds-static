@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-15",
-  "generated_at": "2026-12-15T09:44:18.807530+00:00",
+  "generated_at": "2026-12-15T09:53:59.982340+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 50,
+      "entries": 60,
       "detail": ""
     },
     {
@@ -54,6 +54,19 @@
       "handle": "arabJournalism",
       "post_id": 253832,
       "source": "arabJournalism"
+    },
+    {
+      "name": "الأهرام++",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-15",
+      "url": "https://t.me/Arabic_News_Papers/136406",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136406,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الجمهورية",
@@ -132,6 +145,32 @@
       "handle": "arabJournalism",
       "post_id": 253837,
       "source": "arabJournalism"
+    },
+    {
+      "name": "مانشيتات الصحف",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-15",
+      "url": "https://t.me/Arabic_News_Papers/136414",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136414,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "⁨مصر الأهرام المسائى",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-15",
+      "url": "https://t.me/Arabic_News_Papers/136405",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136405,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "⁨مصر الأهرام المسائي ⁩",
@@ -1051,7 +1090,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 9
+      "count": 12
     },
     {
       "code": "SA",
