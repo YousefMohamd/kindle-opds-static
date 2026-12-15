@@ -353,10 +353,13 @@ console.log("3. Legacy Telegram form (h+p, no lib):");
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const r = await call({ h: "khazendar", p: "12345", f: "epub" }, env, "10.0.1.1");
   check("3a legacy form mints: 200 ok", r.status === 200 && r.body.ok === true, "status " + r.status);
-  check("3a url is the signed proxy URL",
-    r.body.url === PROXY + "/dl?h=khazendar&p=12345&f=epub&t=" + encodeURIComponent(r.body.token),
+  check("3a url is the /api/bot-dl route (2026-12-15: Bot API first, proxy fallback)",
+    r.body.url === "/api/bot-dl?t=" + encodeURIComponent(r.body.token),
     r.body.url);
-  check("3a short resolves to the proxy URL",
+  check("3a proxy_url keeps the signed proxy URL for server-side callers",
+    r.body.proxy_url === PROXY + "/dl?h=khazendar&p=12345&f=epub&t=" + encodeURIComponent(r.body.token),
+    r.body.proxy_url);
+  check("3a short resolves to the bot-dl URL",
     (await resolveShortLink(env, r.body.short.slice(3)))?.url === r.body.url);
   const r2 = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" }, env, "10.0.1.2");
   check("3b lib=tg form mints identically", r2.status === 200 && r2.body.ok === true);
@@ -366,7 +369,8 @@ console.log("3. Legacy Telegram form (h+p, no lib):");
     const rSlug = await call({ lib: "tg", h: slug, p: "123", f: "epub" }, env, `10.0.1.${10 + i}`);
     check(`3b-${i} hyphenated slug ${slug} mints`,
       rSlug.status === 200 && rSlug.body.ok === true
-      && rSlug.body.url.startsWith(PROXY + `/dl?h=${slug}&p=123&f=epub&t=`),
+      && rSlug.body.url.startsWith("/api/bot-dl?t=v1.")
+      && rSlug.body.proxy_url.startsWith(PROXY + `/dl?h=${slug}&p=123&f=epub&t=`),
       `status=${rSlug.status} url=${rSlug.body.url}`);
   }
   const badHandle = await call({ h: "x", p: "1", f: "epub" }, env, "10.0.1.3");
@@ -654,8 +658,21 @@ console.log("6. Config / no-KV behaviour:");
     noKey.status === 503 && noKey.body.error === "not_configured", JSON.stringify(noKey.body));
   const noProxy = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" },
     { RLIBOOK_KV: makeKv(), PROXY_SIGNING_KEY: KEY }, "10.0.4.2");
-  check("6b proxy base unset -> 503 proxy_not_configured (Telegram)",
+  check("6b proxy base unset + no Bot API path -> 503 proxy_not_configured (Telegram)",
     noProxy.status === 503 && noProxy.body.error === "proxy_not_configured", JSON.stringify(noProxy.body));
+  // 2026-12-15: no proxy, but bot token + tgfile2 cache -> mints
+  // (bot-dl serves via Bot API; proxy_url null).
+  const noProxyCached = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" },
+    { RLIBOOK_KV: makeKv({ "tgfile2:kotobkhana:7559:epub": "FILEID" }),
+      PROXY_SIGNING_KEY: KEY, TELEGRAM_BOT_TOKEN: "123:fake" }, "10.0.4.5");
+  check("6b2 proxy unset + bot token + cache -> mints, url bot-dl, proxy_url null",
+    noProxyCached.status === 200 && noProxyCached.body.url.startsWith("/api/bot-dl?t=v1.")
+    && noProxyCached.body.proxy_url === null, JSON.stringify(noProxyCached.body));
+  const noProxyNoCache = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" },
+    { RLIBOOK_KV: makeKv(), PROXY_SIGNING_KEY: KEY, TELEGRAM_BOT_TOKEN: "123:fake" }, "10.0.4.6");
+  check("6b3 proxy unset + bot token but NO cache -> 503 proxy_not_configured",
+    noProxyNoCache.status === 503 && noProxyNoCache.body.error === "proxy_not_configured",
+    JSON.stringify(noProxyNoCache.body));
   const opdsNoProxy = await call({ lib: "hindawi", id: "13028368", f: "epub" },
     { RLIBOOK_KV: makeKv(), PROXY_SIGNING_KEY: KEY }, "10.0.4.3");
   check("6c proxy base unset -> OPDS still mints (url null, short present)",

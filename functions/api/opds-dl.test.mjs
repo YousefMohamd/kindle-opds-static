@@ -18,7 +18,9 @@
 //      book -> 403; flagged book -> 200 (flag is badge-only, flag
 //      policy 2026-12-01 — NOT a delivery gate); no signing key /
 //      no proxy base / no D1 -> 503; proxy 404 -> 404, proxy 429
-//      -> 429, proxy 500 / fetch throw -> 502; POST -> 405.
+//      -> 429, proxy 500 / fetch throw -> degraded 503 text
+//      (2026-12-15, was opaque 502); POST -> 405. Bot API path
+//      + Range + degraded body: bot-dl.test.mjs §6.
 // The signing key + proxy URL below are FAKE test data.
 
 import {
@@ -267,11 +269,11 @@ console.log("6. Config + proxy failures:");
     check("6e proxy 429 -> 429",
       (await call(env(), `/api/opds-dl?id=1042&f=epub&t=${encodeURIComponent(tok)}`)).status === 429);
     globalThis.fetch = makeProxyFetch({ status: 500, body: "boom" });
-    check("6f proxy 500 -> 502",
-      (await call(env(), `/api/opds-dl?id=1042&f=epub&t=${encodeURIComponent(tok)}`)).status === 502);
+    check("6f proxy 500 -> degraded 503",
+      (await call(env(), `/api/opds-dl?id=1042&f=epub&t=${encodeURIComponent(tok)}`)).status === 503);
     globalThis.fetch = async () => { throw new Error("network down"); };
-    check("6g fetch throw -> 502",
-      (await call(env(), `/api/opds-dl?id=1042&f=epub&t=${encodeURIComponent(tok)}`)).status === 502);
+    check("6g fetch throw -> degraded 503",
+      (await call(env(), `/api/opds-dl?id=1042&f=epub&t=${encodeURIComponent(tok)}`)).status === 503);
   } finally {
     globalThis.fetch = saved;
   }

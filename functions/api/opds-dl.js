@@ -7,8 +7,10 @@
 //        Content-Disposition attachment), streamed from the
 //        download proxy. 400 bad params, 403 bad/expired token or
 //        hidden book, 404 unknown id / wrong format / no file,
-//        429 proxy rate limit, 502 proxy fetch failed, 503 proxy
-//        or signing key not configured.
+//        429 proxy rate limit, 503 explicit degraded text when
+//        neither the Bot API (cached <=20MiB) nor the proxy can
+//        serve, or signing key not configured. Range is
+//        forwarded upstream and 206/content-range pass through.
 //
 // WHY THIS ROUTE EXISTS: the OPDS Telegram feed
 // (functions/opds/[[fp]].js /telegram) lists EVERY Telegram book
@@ -57,8 +59,10 @@
 // A FLAG is NOT a gate (flag policy 2026-12-01: 🚩/► is a badge
 // only — flagged books download like any other; the feed already
 // excludes flagged rows at render time, and this route does not
-// re-impose it). Proxy base unset -> 503; proxy 404/429 pass
-// through as 404/429; any other proxy failure -> 502.
+// re-impose it). Upstream: Bot API first (cached tgfile2,
+// <=20MiB), proxy fallback; proxy 404/429 pass through as
+// 404/429; proxy dead/5xx/unconfigured with no Bot API path ->
+// explicit degraded 503 (bot-dl.js degradedResponse).
 //
 // COMPRESSION (Item 1, 2026-12-01): ?dpi=150|100|72 asks for a
 // compressed copy (the feed offers it only when the DPI rule
@@ -74,7 +78,8 @@
 //
 // Env (same values as the token issuer):
 //   PROXY_SIGNING_KEY (required) — same value as the proxy's.
-//   PROXY_BASE_URL    (required) — e.g. https://<proxy>/.
+//   PROXY_BASE_URL    (fallback upstream) — e.g. https://<proxy>/.
+//   TELEGRAM_BOT_TOKEN (optional — enables the Bot API path).
 //   PROXY_TOKEN_TTL_SECONDS (optional, default 600)
 // D1 binding: TG_D1 (the catalog books table). KV binding:
 //   RLIBOOK_KV (optional — only for the hidden re-check; without
@@ -83,9 +88,14 @@
 import {
   ALLOWED_FORMATS,
   isHiddenBook,
-  makeToken,
   verifyOpdsDlToken,
 } from "./dl-token.js";
+import {
+  bookFilename,
+  bookStreamHeaders,
+  degradedResponse,
+  fetchBookUpstream,
+} from "./bot-dl.js";
 import { mimeForPrivateFormat } from "./private-books.js";
 import { guardStream } from "./download-guard.js";
 import {
@@ -95,7 +105,10 @@ import {
   parseDpiParam,
 } from "./send-to-kindle.js";
 
-const DEFAULT_TTL_SECONDS = 600;
+/** ASCII filename for Content-Disposition (§26, 2026-12-06) —
+ *  shared with /api/bot-dl (bookFilename there), re-exported
+ *  under its old name for tests/callers. */
+export const downloadFilename = bookFilename;
 
 // Converter max input (same as functions/api/convert-book.js
 // CONVERT_MAX_INPUT_BYTES): a larger original is served as-is,
@@ -107,33 +120,6 @@ export const COMPRESS_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 // Used ONLY to recover handle/post server-side; neither ever
 // reaches the response.
 const TG_POST_RE = /^https:\/\/t\.me\/([A-Za-z0-9_-]{3,64})\/(\d{1,10})$/;
-
-function clampTtl(env) {
-  let ttl = Number((env && env.PROXY_TOKEN_TTL_SECONDS) || DEFAULT_TTL_SECONDS);
-  if (!Number.isFinite(ttl)) ttl = DEFAULT_TTL_SECONDS;
-  return Math.max(60, Math.min(3600, Math.floor(ttl)));
-}
-
-/** ASCII filename for Content-Disposition (§26, 2026-12-06): the
- *  unified "[RliBook] Title - Author.ext" name, ASCII-slugged
- *  (Content-Disposition filenames must survive old readers, so
- *  non-ASCII titles slug to empty and fall back to book-<id>).
- *  Exported for tests. */
-export function downloadFilename(title, id, fmt, author) {
-  const slug = String(title || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-  const authorSlug = String(author || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
-  const base = slug || "book-" + id;
-  const name = authorSlug ? base + " - " + authorSlug : base;
-  return "[RliBook] " + name + "." + fmt;
-}
 
 function text(status, body) {
   return new Response(body, {
@@ -221,45 +207,32 @@ export async function onRequest(context) {
   const streamGuard = await guardStream(env, { ip: clientIp });
   if (!streamGuard.release) return text(streamGuard.status, streamGuard.error);
   const releaseSlot = streamGuard.release;
-  const base = (env.PROXY_BASE_URL || "").trim().replace(/\/+$/, "");
-  if (!base) {
+  // Upstream (2026-12-15): Bot API first for a cached <=20MiB
+  // book (no proxy at all), proxy fallback with Range forwarded
+  // (the proxy answers 206 now) — shared with /api/bot-dl so
+  // KOReader and the browser degrade identically. A Range
+  // request is served as-is and skips compression (a partial
+  // body cannot be compressed); compression needs the whole
+  // file, so it fetches without Range. Proxy dead / 5xx /
+  // unconfigured with no Bot API path -> explicit degraded 503
+  // text instead of the old opaque proxy_fetch_failed. Still
+  // ONE plain GET answering with bytes — no redirect for
+  // KOReader to follow.
+  const range = request.headers.get("range");
+  const wantCompressEarly = !range && typeof dpiChoice === "number"
+    && (fmt === "pdf" || fmt === "epub")
+    && converterConfigured(env);
+  const upstream = await fetchBookUpstream(env, {
+    handle, postId, fmt, signingKey,
+    range: wantCompressEarly ? null : range,
+  });
+  if (!upstream.ok) {
     await releaseSlot();
-    return text(503, "proxy_not_configured");
+    if (upstream.degraded) return degradedResponse();
+    if (upstream.status === 404) return text(404, "not_found");
+    return text(429, "too_many_requests");
   }
-  const ttl = clampTtl(env);
-  const now = Math.floor(Date.now() / 1000);
-  const proxyToken = await makeToken(signingKey, handle, postId, fmt, ttl, now);
-  const dlUrl =
-    `${base}/dl?h=${encodeURIComponent(handle)}&p=${postId}` +
-    `&f=${encodeURIComponent(fmt)}&t=${encodeURIComponent(proxyToken)}`;
-  // One retry on a transient proxy failure (2026-12-15): the proxy
-  // is slow (~0.67MB/s) and has no Range/resume, so a dropped
-  // CONNECT costs the whole download; a single re-try BEFORE any
-  // byte is streamed (same signed URL, token still inside its
-  // 10-min life) rescues the common hiccup. Never retries
-  // 404/429 (real answers) and never retries mid-stream (bytes
-  // already sent cannot be unsent — that stays a re-open).
-  let res;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      res = await fetch(dlUrl);
-    } catch (e) {
-      console.warn("[opds-dl] proxy fetch failed:", e && e.message);
-      res = null;
-    }
-    if (res && res.status !== 502 && res.status !== 503 && res.status !== 504) break;
-    if (attempt === 0) await new Promise((r) => setTimeout(r, 400));
-  }
-  if (!res) {
-    await releaseSlot();
-    return text(502, "proxy_fetch_failed");
-  }
-  if (!res.ok) {
-    await releaseSlot();
-    if (res.status === 404) return text(404, "not_found");
-    if (res.status === 429) return text(429, "too_many_requests");
-    return text(502, "proxy_fetch_failed");
-  }
+  const res = upstream.res;
 
   // Release the concurrency slot when the stream finishes.
   const withSlot = (body) => {
@@ -271,40 +244,32 @@ export async function onRequest(context) {
       flush() { releaseSlot(); },
     }));
   };
-  const outHeaders = {
-    "content-type": mimeForPrivateFormat(fmt),
-    "content-disposition": 'attachment; filename="' + downloadFilename(row.title, bookId, fmt, row.author) + '"',
-    "cache-control": "no-store",
-    // Honest progress contract: the proxy ignores Range, so no
-    // resume exists — say so instead of letting readers retry
-    // range requests that restart from byte 0.
-    "accept-ranges": "none",
-  };
+  // accept-ranges: bytes + content-range/content-length pass
+  // through from whichever upstream served (Bot API or proxy).
+  const outHeaders = bookStreamHeaders(
+    fmt, downloadFilename(row.title, bookId, fmt, row.author), res);
   const len = res.headers && res.headers.get ? res.headers.get("content-length") : null;
-  // No compression asked (or not compressible / not configured):
-  // stream the original bytes exactly as before — no buffering.
-  const wantCompress = typeof dpiChoice === "number"
-    && (fmt === "pdf" || fmt === "epub")
-    && converterConfigured(env);
+  // No compression asked (or not compressible / not configured /
+  // a Range request): stream the bytes exactly as upstream sent
+  // them (200 or 206) — no buffering.
+  const wantCompress = wantCompressEarly && res.status === 200;
   if (!wantCompress) {
-    if (len) outHeaders["content-length"] = len;
-    return new Response(withSlot(res.body), { status: 200, headers: outHeaders });
+    return new Response(withSlot(res.body), { status: res.status, headers: outHeaders });
   }
   // Compression asked: the original must be buffered to compress
   // it, so a declared size over the converter max serves the
   // original stream untouched (no buffer, no failed attempt).
   const declared = Number(len);
   if (Number.isFinite(declared) && declared > COMPRESS_MAX_INPUT_BYTES) {
-    if (len) outHeaders["content-length"] = len;
     return new Response(withSlot(res.body), { status: 200, headers: outHeaders });
   }
   let bytes;
   try {
     bytes = new Uint8Array(await res.arrayBuffer());
   } catch (e) {
-    console.warn("[opds-dl] proxy read failed:", e && e.message);
+    console.warn("[opds-dl] upstream read failed:", e && e.message);
     await releaseSlot();
-    return text(502, "proxy_fetch_failed");
+    return degradedResponse();
   }
   // Soft-fail to the original bytes on EVERY compression-side
   // problem: oversized, bad magic, converter down / error / empty.

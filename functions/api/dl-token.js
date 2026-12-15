@@ -7,7 +7,7 @@
 //
 //   GET /api/dl-token?h=khazendar&p=12345&f=epub
 //     -> 200 { ok: true, token: "v1....", exp: 179..., ttl: 600,
-//              url: "https://<proxy>/dl?h=khazendar&p=12345&f=epub&t=v1....",
+//              url: "/api/bot-dl?t=v1....", proxy_url: "https://<proxy>/dl?...",
 //              short: "/k/Ab3dEf9hJk2mNn4p" }
 //   GET /api/dl-token?lib=hindawi&id=13028368&f=epub
 //     -> 200 { ok: true, token: "v1....", exp: ..., ttl: 600,
@@ -127,11 +127,14 @@
 //   PROXY_SIGNING_KEY   (required) — the SAME value as the proxy's
 //                         secret. Generate once (openssl rand -hex 32)
 //                         and reuse it for both sides.
-//   PROXY_BASE_URL      (required for Telegram books) — e.g.
+//   PROXY_BASE_URL      (Telegram books) — e.g.
 //                         https://rlibook-download.injectcloud.space
-//                         Unset -> Telegram minting is 503;
-//                         OPDS minting is unaffected (its target is
-//                         the public acquisition URL).
+//                         Unset -> Telegram minting still succeeds
+//                         when the Bot API path can serve the book
+//                         (TELEGRAM_BOT_TOKEN set + a tgfile2 cache
+//                         entry, see functions/api/bot-dl.js);
+//                         503 proxy_not_configured only when NEITHER
+//                         path exists. OPDS minting is unaffected.
 //   DL_TOKEN_SERVICE_KEY (optional — E_LIMIT Option A, 2026-11-26)
 //                         the shared service secret the bot Worker
 //                         sends as `Authorization: Bearer <key>` on
@@ -791,10 +794,13 @@ export function isServiceKeyRequest(request, env) {
  *  exp, ttl, url } or { ok: false, status, error } with error one
  *  of: not_configured, proxy_not_configured, hidden,
  *  private_library, mint_cap_ip, mint_cap_user.
- *  `url` is the signed proxy URL for Telegram books (null when the
- *  proxy base is unset — impossible here, that is proxy_not_configured)
- *  and null for OPDS books (see the file header: no proxy URL exists
- *  for OPDS yet; the short link is the OPDS download path). */
+ *  `url` is the /api/bot-dl route for Telegram books (2026-12-15:
+ *  Bot API first for cached <=20MiB books, proxy fallback, explicit
+ *  degraded 503 when the proxy is dead — see bot-dl.js; the token
+ *  carries the identity, so no handle appears in the URL) and null
+ *  for OPDS books (see the file header). `proxyUrl` keeps the old
+ *  signed proxy URL for callers that fetch server-side (null when
+ *  the proxy base is unset or the book is OPDS). */
 export async function mintTokenForBook(env, book, opts = {}) {
   const signingKey = (env.PROXY_SIGNING_KEY || "").trim();
   if (!signingKey) {
@@ -802,7 +808,23 @@ export async function mintTokenForBook(env, book, opts = {}) {
   }
   const base = (env.PROXY_BASE_URL || "").trim().replace(/\/+$/, "");
   if (book.kind === "tg" && !base) {
-    return { ok: false, status: 503, error: "proxy_not_configured" };
+    // No proxy configured: the mint still succeeds when the Bot
+    // API path can serve this book (bot token + tgfile2 cache —
+    // bot-dl.js). Size is only known at download time; an
+    // over-20MiB cached book then gets the explicit degraded
+    // 503 instead of a mint refusal. Neither path -> refuse
+    // BEFORE any counter, as before.
+    const botToken = (env.TELEGRAM_BOT_TOKEN || "").trim();
+    let cached = null;
+    if (botToken && env.RLIBOOK_KV) {
+      try {
+        cached = await env.RLIBOOK_KV.get(
+          `tgfile2:${book.handle}:${book.postId}:${book.fmt}`);
+      } catch { cached = null; }
+    }
+    if (!cached) {
+      return { ok: false, status: 503, error: "proxy_not_configured" };
+    }
   }
   const own = opts.own === true;
   // No flag gate here (flag policy 2026-12-01): a flagged book
@@ -893,9 +915,12 @@ export async function mintTokenForBook(env, book, opts = {}) {
   const token = await makeToken(signingKey, handle, postId, book.fmt, ttl, now);
   const exp = now + ttl;
   const dlUrl = book.kind === "tg"
+    ? "/api/bot-dl?t=" + encodeURIComponent(token)
+    : null;
+  const proxyUrl = book.kind === "tg" && base
     ? `${base}/dl?h=${encodeURIComponent(handle)}&p=${postId}&f=${encodeURIComponent(book.fmt)}&t=${encodeURIComponent(token)}`
     : null;
-  return { ok: true, token, exp, ttl, url: dlUrl };
+  return { ok: true, token, exp, ttl, url: dlUrl, proxyUrl };
 }
 
 const SHORT_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -1002,7 +1027,7 @@ export async function resolveAndConsumeShortLink(env, code) {
 }
 
 /** Build the short link for a freshly minted token: the download
- *  target is the signed proxy URL for Telegram books and the public
+ *  target is the /api/bot-dl route for Telegram books and the public
  *  acquisition URL for OPDS books. Returns "/k/<code>" or null when
  *  there is no KV binding, no target, or the store failed — in which
  *  case the caller falls back to showing the target URL itself.
@@ -1104,6 +1129,7 @@ export async function onRequest(context) {
     exp: result.exp,
     ttl: result.ttl,
     url: result.url,
+    proxy_url: result.proxyUrl || null,
     short,
   });
 }
