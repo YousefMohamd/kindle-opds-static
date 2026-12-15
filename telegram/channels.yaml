@@ -97,6 +97,14 @@ channels:
   # Owner-submitted 2026-12-06, accepted in monitor; bridged to
   # allowlist 2026-12-15, added here so history backfill can run.
   - https://t.me/tm_epub_books
+  # Reclassified 2026-12-15: t.me/s preview verified live on two
+  # probes (newest post 3260, 2026-12-15) — moved from groups: so
+  # the session-less poller covers it when the MTProto session is
+  # down (44 -> 45 poller channels; total sources unchanged 216).
+  # bookstoragebox preview was checked the same day and rejected:
+  # it serves an unrelated 3-post public page, not the private
+  # source — it stays API-only.
+  - https://t.me/bookspsychology101
 
 # Dropped — 8 channels with 0 book files in the full first run
 # (2026-11-06). Removed from the ACTIVE list (v0.3), so the
@@ -145,7 +153,6 @@ groups:
   - name: "BOOK_HOUSE_INTERNATIONAL"
   - name: "bookjunkieb"
   - name: "bookpdfepub"
-  - name: "bookspsychology101"
   - name: "CoolBooks"
   - name: "e_books_eng"
   - name: "ebookstoread"
