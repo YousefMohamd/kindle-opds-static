@@ -7,7 +7,8 @@
 //
 //   GET /api/dl-token?h=khazendar&p=12345&f=epub
 //     -> 200 { ok: true, token: "v1....", exp: 179..., ttl: 600,
-//              url: "/api/bot-dl?t=v1....", proxy_url: "https://<proxy>/dl?...",
+//              url: "https://rlibook.tech/api/bot-dl?t=v1....",
+//              proxy_url: "https://<proxy>/dl?...",
 //              short: "/k/Ab3dEf9hJk2mNn4p" }
 //   GET /api/dl-token?lib=hindawi&id=13028368&f=epub
 //     -> 200 { ok: true, token: "v1....", exp: ..., ttl: 600,
@@ -158,6 +159,7 @@
 // heavy work. Zero D1 writes.
 
 import { guardMint, downloadsKilled, takeMintCaps } from "./download-guard.js";
+import SITE from "../../site/assets/site-config.js";
 
 export const ALLOWED_FORMATS = new Set(["epub", "pdf", "mobi", "azw3", "kfx", "txt", "doc", "docx"]);
 const DEFAULT_TTL_SECONDS = 600;
@@ -797,7 +799,10 @@ export function isServiceKeyRequest(request, env) {
  *  `url` is the /api/bot-dl route for Telegram books (2026-12-15:
  *  Bot API first for cached <=20MiB books, proxy fallback, explicit
  *  degraded 503 when the proxy is dead — see bot-dl.js; the token
- *  carries the identity, so no handle appears in the URL) and null
+ *  carries the identity, so no handle appears in the URL), ABSOLUTE
+ *  (SITE.ORIGIN + path): the Telegram bot Worker fetches data.url
+ *  server-side, where a relative URL throws and breaks in-bot book
+ *  sending (regression fixed 2026-12-15); null
  *  for OPDS books (see the file header). `proxyUrl` keeps the old
  *  signed proxy URL for callers that fetch server-side (null when
  *  the proxy base is unset or the book is OPDS). */
@@ -915,7 +920,7 @@ export async function mintTokenForBook(env, book, opts = {}) {
   const token = await makeToken(signingKey, handle, postId, book.fmt, ttl, now);
   const exp = now + ttl;
   const dlUrl = book.kind === "tg"
-    ? "/api/bot-dl?t=" + encodeURIComponent(token)
+    ? SITE.ORIGIN + "/api/bot-dl?t=" + encodeURIComponent(token)
     : null;
   const proxyUrl = book.kind === "tg" && base
     ? `${base}/dl?h=${encodeURIComponent(handle)}&p=${postId}&f=${encodeURIComponent(book.fmt)}&t=${encodeURIComponent(token)}`

@@ -188,8 +188,8 @@ console.log("2. Telegram delivery page:");
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const r = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub", t: "TG Book" }, env, "10.1.0.2");
   check("2a 200", r.status === 200, "status " + r.status);
-  check("2b short link resolves to the /api/bot-dl route (2026-12-15)",
-    ((await resolveShortLink(env, shortCodeIn(r.body)))?.url || "").startsWith("/api/bot-dl?t=v1."));
+  check("2b short link resolves to the ABSOLUTE /api/bot-dl route (2026-12-15)",
+    ((await resolveShortLink(env, shortCodeIn(r.body)))?.url || "").startsWith("https://rlibook.tech/api/bot-dl?t=v1."));
   check("2c reader + email links use the Telegram identity",
     r.body.includes("/read?lib=tg") && r.body.includes("h=kotobkhana")
     && r.body.includes("rtok=v1.")

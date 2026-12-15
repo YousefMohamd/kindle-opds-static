@@ -353,8 +353,8 @@ console.log("3. Legacy Telegram form (h+p, no lib):");
   const env = { RLIBOOK_KV: kv, PROXY_SIGNING_KEY: KEY, PROXY_BASE_URL: PROXY };
   const r = await call({ h: "khazendar", p: "12345", f: "epub" }, env, "10.0.1.1");
   check("3a legacy form mints: 200 ok", r.status === 200 && r.body.ok === true, "status " + r.status);
-  check("3a url is the /api/bot-dl route (2026-12-15: Bot API first, proxy fallback)",
-    r.body.url === "/api/bot-dl?t=" + encodeURIComponent(r.body.token),
+  check("3a url is the ABSOLUTE /api/bot-dl route (2026-12-15: Bot API first, proxy fallback; absolute because the bot Worker fetches data.url server-side)",
+    r.body.url === "https://rlibook.tech/api/bot-dl?t=" + encodeURIComponent(r.body.token),
     r.body.url);
   check("3a proxy_url keeps the signed proxy URL for server-side callers",
     r.body.proxy_url === PROXY + "/dl?h=khazendar&p=12345&f=epub&t=" + encodeURIComponent(r.body.token),
@@ -369,7 +369,7 @@ console.log("3. Legacy Telegram form (h+p, no lib):");
     const rSlug = await call({ lib: "tg", h: slug, p: "123", f: "epub" }, env, `10.0.1.${10 + i}`);
     check(`3b-${i} hyphenated slug ${slug} mints`,
       rSlug.status === 200 && rSlug.body.ok === true
-      && rSlug.body.url.startsWith("/api/bot-dl?t=v1.")
+      && rSlug.body.url.startsWith("https://rlibook.tech/api/bot-dl?t=v1.")
       && rSlug.body.proxy_url.startsWith(PROXY + `/dl?h=${slug}&p=123&f=epub&t=`),
       `status=${rSlug.status} url=${rSlug.body.url}`);
   }
@@ -666,7 +666,7 @@ console.log("6. Config / no-KV behaviour:");
     { RLIBOOK_KV: makeKv({ "tgfile2:kotobkhana:7559:epub": "FILEID" }),
       PROXY_SIGNING_KEY: KEY, TELEGRAM_BOT_TOKEN: "123:fake" }, "10.0.4.5");
   check("6b2 proxy unset + bot token + cache -> mints, url bot-dl, proxy_url null",
-    noProxyCached.status === 200 && noProxyCached.body.url.startsWith("/api/bot-dl?t=v1.")
+    noProxyCached.status === 200 && noProxyCached.body.url.startsWith("https://rlibook.tech/api/bot-dl?t=v1.")
     && noProxyCached.body.proxy_url === null, JSON.stringify(noProxyCached.body));
   const noProxyNoCache = await call({ lib: "tg", h: "kotobkhana", p: "7559", f: "epub" },
     { RLIBOOK_KV: makeKv(), PROXY_SIGNING_KEY: KEY, TELEGRAM_BOT_TOKEN: "123:fake" }, "10.0.4.6");
