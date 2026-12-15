@@ -1,5 +1,5 @@
 // Tests: download-path protection (2026-12-15).
-import { downloadsKilled, takeIpRate, takeGlobalQuota, acquireStreamSlot, guardMint, atomicTake, atomicRefund } from "./download-guard.js";
+import { downloadsKilled, takeIpRate, takeGlobalQuota, acquireStreamSlot, guardMint, guardStream, takeMintCaps } from "./download-guard.js";
 
 let pass = 0, fail = 0;
 function check(name, cond) {
@@ -55,65 +55,61 @@ check("no kv rate open", await takeIpRate({}, "1.1.1.1"));
 check("no kv quota open", await takeGlobalQuota({}));
 check("no kv slot open", !!(await acquireStreamSlot({})));
 
-
-// D1 atomic counters (2026-12-15): fake D1 with true conditional-
-// UPSERT semantics (applied synchronously = atomically).
-function fakeD1() {
-  const rows = new Map();
-  return {
-    rows,
-    prepare(sql) {
-      return {
-        _args: [],
-        bind(...a) { this._args = a; return this; },
-        async run() {
-          if (sql.startsWith("UPDATE")) {
-            const k = this._args[0];
-            if (rows.has(k)) rows.set(k, Math.max(rows.get(k) - 1, 0));
-          }
-          return { success: true };
-        },
-        async first() {
-          const [k, , limit] = this._args;
-          const cur = rows.get(k) || 0;
-          if (cur >= limit) return null;
-          rows.set(k, cur + 1);
-          return { n: cur + 1 };
-        },
+// Atomic DO path (2026-12-15): a serialized fake guard server
+// (one queue = the DO's single thread) behind global fetch.
+// Parallel bursts must respect limits EXACTLY — the KV version
+// let 100/100 through a limit of 10.
+{
+  const counters = new Map();
+  let slots = 0;
+  let queue = Promise.resolve();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (url, init) => {
+    const run = async () => {
+      const body = JSON.parse(init.body);
+      const take = (key, limit, exempt) => {
+        const cur = counters.get(key) || 0;
+        if (!exempt && cur >= limit) return false;
+        counters.set(key, cur + 1);
+        return true;
       };
-    },
+      let out;
+      if (body.op === "mint") {
+        if (body.service !== true && !take("rate:" + body.ip, body.rateLimit)) out = { ok: false, error: "rate_limited" };
+        else if (!take("quota", body.quotaLimit, body.owner)) out = { ok: false, error: "daily_quota" };
+        else out = { ok: true };
+      } else if (body.op === "stream") {
+        if (!take("rate:" + body.ip, body.rateLimit)) out = { ok: false, error: "rate_limited" };
+        else if (!take("quota", body.quotaLimit, false)) out = { ok: false, error: "daily_quota" };
+        else if (slots >= body.slotLimit) out = { ok: false, error: "too_many_concurrent" };
+        else { slots++; out = { ok: true, slotId: "s" + slots }; }
+      } else if (body.op === "release") { slots = Math.max(0, slots - 1); out = { ok: true }; }
+      else if (body.op === "mintcaps") {
+        if (body.service !== true && !take("mintip:" + body.ip, body.ipLimit)) out = { ok: false, error: "mint_cap_ip" };
+        else if (!take("mintuser:" + body.userKey, body.userLimit)) out = { ok: false, error: "mint_cap_user" };
+        else out = { ok: true };
+      } else out = { ok: false, error: "unknown" };
+      return { ok: true, json: async () => out };
+    };
+    queue = queue.then(run, run);
+    return queue;
   };
-}
-{
-  const env = { TG_D1: fakeD1(), DL_RATE_PER_MIN: "10" };
-  const results = await Promise.all(
-    Array.from({ length: 30 }, () => takeIpRate(env, "9.9.9.9")));
-  check("atomic rate: exactly 10/30 parallel pass",
-    results.filter(Boolean).length === 10);
-}
-{
-  const env = { TG_D1: fakeD1(), DL_GLOBAL_DAILY: "5" };
-  const results = await Promise.all(
-    Array.from({ length: 20 }, () => takeGlobalQuota(env)));
-  check("atomic quota: exactly 5/20 parallel pass",
-    results.filter(Boolean).length === 5);
-}
-{
-  const env = { TG_D1: fakeD1(), DL_MAX_CONCURRENT: "8" };
-  const slots = await Promise.all(
-    Array.from({ length: 20 }, () => acquireStreamSlot(env)));
-  check("atomic concurrency: exactly 8/20 slots",
-    slots.filter(Boolean).length === 8);
-  await slots.find(Boolean)();
-  check("atomic release frees one", !!(await acquireStreamSlot(env)));
-}
-{
-  // D1 error -> null -> KV fallback still enforces.
-  const badD1 = { prepare() { throw new Error("d1 down"); } };
-  check("atomicTake d1 error = null", (await atomicTake({ TG_D1: badD1 }, "k", 1, 60)) === null);
-  const env = { TG_D1: badD1, RLIBOOK_KV: fakeKv(), DL_RATE_PER_MIN: "1" };
-  check("kv fallback after d1 error", await takeIpRate(env, "5.5.5.5") && !(await takeIpRate(env, "5.5.5.5")));
-  check("atomicRefund no d1 = false", !(await atomicRefund({}, "k")));
+  const env = { RLIBOOK_KV: fakeKv(), DL_TOKEN_SERVICE_KEY: "test-key",
+    DL_RATE_PER_MIN: "10", DL_GLOBAL_DAILY: "100000", DL_MAX_CONCURRENT: "8" };
+  const mints = await Promise.all(Array.from({ length: 100 }, () => guardMint(env, { ip: "9.9.9.9" })));
+  check("DO mint burst: exactly 10/100 allowed", mints.filter((g) => g === null).length === 10);
+  check("DO mint burst: 90 rate_limited", mints.filter((g) => g && g.error === "rate_limited").length === 90);
+  const streams = await Promise.all(Array.from({ length: 20 }, (_, i) => guardStream(env, { ip: "8.8.8." + i })));
+  check("DO stream burst: exactly 8/20 slots", streams.filter((g) => g.release).length === 8);
+  check("DO stream burst: 12 too_many_concurrent", streams.filter((g) => g.error === "too_many_concurrent").length === 12);
+  const caps = await Promise.all(Array.from({ length: 20 }, () =>
+    takeMintCaps(env, { ip: "7.7.7.7", userKey: "fp:x", ipLimit: 5, userLimit: 5 })));
+  check("DO mintcaps burst: exactly 5/20 allowed", caps.filter((g) => g === null).length === 5);
+  // Kill switch still wins locally before any counter.
+  await env.RLIBOOK_KV.put("dl:kill", "1");
+  const killed = await guardStream(env, { ip: "8.8.8.1" });
+  check("kill switch beats DO stream", killed.status === 503 && killed.error === "downloads_paused");
+  globalThis.fetch = realFetch;
 }
 
 console.log(`download-guard: ${pass} passed, ${fail} failed`);

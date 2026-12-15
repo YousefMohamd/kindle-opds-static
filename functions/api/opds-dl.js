@@ -87,7 +87,7 @@ import {
   verifyOpdsDlToken,
 } from "./dl-token.js";
 import { mimeForPrivateFormat } from "./private-books.js";
-import { downloadsKilled, takeIpRate, takeGlobalQuota, acquireStreamSlot } from "./download-guard.js";
+import { guardStream } from "./download-guard.js";
 import {
   compressBookBytes,
   converterConfigured,
@@ -212,15 +212,15 @@ export async function onRequest(context) {
   if (await isHiddenBook(env, handle, postId)) {
     return text(403, "hidden");
   }
-  // Download-path protection (2026-12-15): kill switch, per-IP
-  // minute rate, global daily quota, concurrency slot. KOReader
-  // cannot solve Turnstile, so these are its abuse floor.
-  if (await downloadsKilled(env)) return text(503, "downloads_paused");
+  // Download-path protection (2026-12-15): kill switch, then
+  // per-IP minute rate + global daily quota + concurrency slot
+  // atomically in the bot Durable Object (KV fallback only when
+  // the guard endpoint is unreachable). KOReader cannot solve
+  // Turnstile, so these are its abuse floor.
   const clientIp = request.headers.get("cf-connecting-ip") || "unknown";
-  if (!(await takeIpRate(env, clientIp))) return text(429, "rate_limited");
-  if (!(await takeGlobalQuota(env))) return text(429, "daily_quota");
-  const releaseSlot = await acquireStreamSlot(env);
-  if (!releaseSlot) return text(429, "too_many_concurrent");
+  const streamGuard = await guardStream(env, { ip: clientIp });
+  if (!streamGuard.release) return text(streamGuard.status, streamGuard.error);
+  const releaseSlot = streamGuard.release;
   const base = (env.PROXY_BASE_URL || "").trim().replace(/\/+$/, "");
   if (!base) {
     await releaseSlot();
@@ -232,25 +232,11 @@ export async function onRequest(context) {
   const dlUrl =
     `${base}/dl?h=${encodeURIComponent(handle)}&p=${postId}` +
     `&f=${encodeURIComponent(fmt)}&t=${encodeURIComponent(proxyToken)}`;
-  // One retry on a transient proxy failure (2026-12-15): the proxy
-  // is slow (~0.67MB/s) and has no Range/resume, so a dropped
-  // CONNECT costs the whole download; a single re-try BEFORE any
-  // byte is streamed (same signed URL, token still inside its
-  // 10-min life) rescues the common hiccup. Never retries
-  // 404/429 (real answers) and never retries mid-stream (bytes
-  // already sent cannot be unsent — that stays a re-open).
   let res;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      res = await fetch(dlUrl);
-    } catch (e) {
-      console.warn("[opds-dl] proxy fetch failed:", e && e.message);
-      res = null;
-    }
-    if (res && res.status !== 502 && res.status !== 503 && res.status !== 504) break;
-    if (attempt === 0) await new Promise((r) => setTimeout(r, 400));
-  }
-  if (!res) {
+  try {
+    res = await fetch(dlUrl);
+  } catch (e) {
+    console.warn("[opds-dl] proxy fetch failed:", e && e.message);
     await releaseSlot();
     return text(502, "proxy_fetch_failed");
   }
@@ -275,10 +261,6 @@ export async function onRequest(context) {
     "content-type": mimeForPrivateFormat(fmt),
     "content-disposition": 'attachment; filename="' + downloadFilename(row.title, bookId, fmt, row.author) + '"',
     "cache-control": "no-store",
-    // Honest progress contract: the proxy ignores Range, so no
-    // resume exists — say so instead of letting readers retry
-    // range requests that restart from byte 0.
-    "accept-ranges": "none",
   };
   const len = res.headers && res.headers.get ? res.headers.get("content-length") : null;
   // No compression asked (or not compressible / not configured):
