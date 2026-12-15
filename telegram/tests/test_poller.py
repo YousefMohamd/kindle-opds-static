@@ -358,3 +358,34 @@ def test_poller_imports_without_telethon(tmp_path):
     )
     assert out.returncode == 0, out.stderr[-2000:]
     assert "no-telethon OK" in out.stdout
+
+
+# --- session-degraded marker + flow share (2026-12-15) --------------------
+
+def test_degraded_stats_from_full_scan():
+    prev = {"total_sources": 216, "finished_at": "2026-12-15T08:00:00+00:00"}
+    s = poller.degraded_stats(prev, "stale")
+    assert s["session_degraded"] is True
+    assert s["last_full_scan_at"] == "2026-12-15T08:00:00+00:00"
+    assert s["last_full_scan_sources"] == 216
+
+
+def test_degraded_stats_carries_last_full_across_poller_runs():
+    prev = {"total_sources": 44, "session_degraded": True,
+            "last_full_scan_at": "2026-12-15T08:00:00+00:00",
+            "last_full_scan_sources": 216}
+    s = poller.degraded_stats(prev, "partial")
+    assert s["session_degraded"] is True
+    assert s["last_full_scan_at"] == "2026-12-15T08:00:00+00:00"
+
+
+def test_degraded_stats_forced_run_is_not_an_outage():
+    prev = {"total_sources": 216, "finished_at": "2026-12-15T08:00:00+00:00"}
+    s = poller.degraded_stats(prev, "", forced=True)
+    assert s["session_degraded"] is False
+    assert s["realtime_stale_reason"] == ""
+
+
+def test_books_by_kind():
+    books = [{"kind": "group"}, {"kind": "group"}, {"kind": "channel"}, {}]
+    assert poller.books_by_kind(books) == {"group": 2, "channel": 1, "unknown": 1}
