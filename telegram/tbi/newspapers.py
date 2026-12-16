@@ -250,6 +250,7 @@ COUNTRIES = {
     "PS": {"name": "فلسطين", "flag": "🇵🇸", "region": "arab"},
     "MR": {"name": "موريتانيا", "flag": "🇲🇷", "region": "arab"},
     "GB": {"name": "لندن", "flag": "🇬🇧", "region": "london"},
+    "US": {"name": "أمريكا", "flag": "🇺🇸", "region": "other"},
 }
 UNKNOWN_COUNTRY = {"name": "غير محدد", "flag": "🌍", "region": "other"}
 
@@ -326,6 +327,29 @@ KNOWN_PAPERS = {
     "الأهالي": "EG",
     "البوابة": "EG",
     "التحرير": "EG",
+    "صباح الخير": "EG",
+    "أخبار الرياضة": "EG",
+    "أخبار اليوم": "EG",
+    "الأهرام الرياضي": "EG",
+    "الأهرام الاقتصادي": "EG",
+    "الأهرام العربي": "EG",
+    "آخر ساعة": "EG",
+    "حواء": "EG",
+    "الكواكب": "EG",
+    "الشباب": "EG",
+    "نصف الدنيا": "EG",
+    "حريتي": "EG",
+    "عقيدتي": "EG",
+    "اللواء الإسلامي": "EG",
+    "صوت الأزهر": "EG",
+    "وطني": "EG",
+    "فيتو": "EG",
+    "المشهد": "EG",
+    "المال": "EG",
+    "البورصة": "EG",
+    "العالم اليوم": "EG",
+    "المصريون": "EG",
+    "مانشيتات الصحف": "EG",
     # Gulf
     "الرياض": "SA",
     "عكاظ": "SA",
@@ -356,6 +380,15 @@ KNOWN_PAPERS = {
     "المدى": "IQ",
     "الشروق التونسية": "TN",
     "الحياة الجديدة": "PS",
+    "مكة": "SA",
+    "اليوم": "SA",
+    "البلاد": "SA",
+    "الكأس": "QA",
+    "الجريدة": "KW",
+    "الوسط": "KW",
+    "الشاهد": "KW",
+    "كويت تايمز": "KW",
+    "عرب تايمز": "US",
     # English / transliterated names, as the hub posts them (matched
     # case-insensitively — see normalize_arabic). Observed live
     # 2026-11-14 on the Arabic_News_Papers posts: "AKHBAR ELYOUM",
@@ -611,7 +644,7 @@ _WEEKDAY_RE = re.compile(
 # hamza below — "الأردن" is alef + U+0654, not precomposed "أ"):
 # NFC composes them, the regex below strips any that survive.
 _DIACRITICS_RE = re.compile(r"[\u064b-\u0655\u0640]")
-_INVISIBLE_RE = re.compile(r"[\u200b-\u200f\ufeff\u00ad]")
+_INVISIBLE_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u00ad]")
 _EMOJI_RE = re.compile(
     "[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u2190-\u21FF"
     "\u2300-\u23FF\u203C\u2049\u00A9\u00AE\u3030\u303D\uFE0F\u200D]"
@@ -1310,18 +1343,30 @@ def collect(today: date, *, use_api: bool = True, max_pages: int = 3, delay: flo
     # Keep reports in SOURCES order.
     order = {s["key"]: i for i, s in enumerate(SOURCES)}
     reports.sort(key=lambda r: order.get(r["key"], 99))
-    # Newest day with entries wins; each attempt uses a fresh dropped
-    # list so junk titles are reported once, for the winning day only.
+    # Latest VERIFIED edition per paper across the window (2026-12-16
+    # owner fix): papers drop at different hours per country, so a
+    # single winning day left Egypt showing 14/15 Dec while today's
+    # Egyptian papers were already in the channel. Each paper keeps
+    # its own verified date (explicit filename/post date, else post
+    # Cairo date); today's edition replaces yesterday's the moment it
+    # appears, and a paper not yet out today stays labelled with its
+    # real date instead of vanishing or masquerading as today's.
+    best: dict[tuple, dict] = {}
+    dropped: list[dict] = []
     for back in range(lookback_days + 1):
         day = today - timedelta(days=back)
-        entries: list[dict] = []
-        dropped: list[dict] = []
         for posts, source in fetched:
-            entries.extend(entries_from_posts(posts, day, source, dropped=dropped))
-        if entries:
-            for report in reports:
-                report["entries"] = sum(1 for e in entries if e["source"] == report["key"])
-            return build_data(day, entries, reports, dropped=dropped)
+            for entry in entries_from_posts(posts, day, source, dropped=dropped if back == 0 else None):
+                key = (normalize_arabic(entry["name"]), entry["country"],
+                       entry.get("edition", "morning"))
+                if key not in best:  # newest day first: first seen wins
+                    best[key] = entry
+    entries = list(best.values())
+    if entries:
+        for report in reports:
+            report["entries"] = sum(1 for e in entries if e["source"] == report["key"])
+        newest = max(e["date"] for e in entries)
+        return build_data(date.fromisoformat(newest), entries, reports, dropped=dropped)
     for report in reports:
         report["entries"] = 0
     return build_data(today, [], reports, dropped=[])
@@ -1493,7 +1538,8 @@ def watch_check(today: date, *, limit: int = 15, out=None):
         reports.append(report)
         if report["status"] == "error":
             any_error = True
-        entries.extend(entries_from_posts(posts, today, source))
+        for _back in range(3):
+            entries.extend(entries_from_posts(posts, today - timedelta(days=_back), source))
     if any_error:
         return "unknown", entries, reports
     new_entries = [e for e in entries if e.get("url") not in old_urls]

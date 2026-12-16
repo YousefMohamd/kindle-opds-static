@@ -832,7 +832,7 @@ def test_classify_unclassifiable_stays_xx_and_is_kept():
     # Supplements / section names, not newspapers with a known country
     # — kept in the listing under XX, recorded in "unmatched", never
     # guessed and never dropped.
-    for name in ("كبسولة", "اليوم", "الرحلة", "الكأس"):
+    for name in ("كبسولة", "الرحلة"):
         assert newspapers.classify(name)[1] == "XX"
 
 
@@ -981,9 +981,9 @@ LIVE_TITLES = [
     ("Saudi Gazette 14 Nov 2026", "Saudi Gazette", "SA", "morning"),
     ("alwafd", "Al Wafd", "EG", "morning"),
     ("كبسولة", "كبسولة", "XX", "morning"),
-    ("اليوم", "اليوم", "XX", "morning"),
+    ("اليوم", "اليوم", "SA", "morning"),
     ("الرحلة", "الرحلة", "XX", "morning"),
-    ("الكأس", "الكأس", "XX", "morning"),
+    ("الكأس", "الكأس", "QA", "morning"),
 ]
 
 LIVE_DROPPED = [
@@ -1388,3 +1388,35 @@ def test_realtime_workflow_has_no_yaml_schedule():
     assert '"*/5 * * * *"' not in text
     assert "\n  schedule:" not in text
     assert "workflow_dispatch" in text
+
+
+def test_egyptian_registry_and_bidi_isolates_2026_12_16():
+    # Owner screenshot names classify Egyptian, with or without مصر prefix.
+    for name in ("صباح الخير", "أخبار الرياضة", "الأخبار", "الجمهورية", "الوفد"):
+        assert newspapers.classify("مصر - " + name)[1] == "EG"
+    assert newspapers.classify("صباح الخير")[1] == "EG"
+    assert newspapers.classify("أخبار الرياضة")[1] == "EG"
+    # Bidi isolates around the hub title must not pollute the name.
+    name, code = newspapers.classify("\u2068مصر الأهرام المسائي \u2069")
+    assert (name, code) == ("الأهرام المسائي", "EG")
+
+
+def test_latest_edition_per_paper_keeps_own_date():
+    # صباح الخير dated 15th stays labelled 15th; الأهرام 16th replaces 15th.
+    posts = [
+        _post(10, "2026-12-16T08:00:00+00:00",
+              files=[_doc("مصر - صباح الخير ١٥ ديسمبر ٢٠٢٦.pdf")]),
+        _post(11, "2026-12-16T08:05:00+00:00",
+              files=[_doc("مصر - الأهرام ١٦ ديسمبر ٢٠٢٦.pdf")]),
+        _post(12, "2026-12-15T08:05:00+00:00",
+              files=[_doc("مصر - الأهرام ١٥ ديسمبر ٢٠٢٦.pdf")]),
+    ]
+    best = {}
+    for back in range(3):
+        day = date(2026, 12, 16) - newspapers.timedelta(days=back)
+        for e in newspapers.entries_from_posts(posts, day, HUB):
+            key = (newspapers.normalize_arabic(e["name"]), e["country"], e["edition"])
+            best.setdefault(key, e)
+    by_name = {e["name"]: e["date"] for e in best.values()}
+    assert by_name["صباح الخير"] == "2026-12-15"
+    assert by_name["الأهرام"] == "2026-12-16"
