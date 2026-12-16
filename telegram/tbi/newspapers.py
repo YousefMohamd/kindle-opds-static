@@ -678,7 +678,7 @@ def normalize_arabic(text: str) -> str:
     text = _norm_digits(text)
     text = _DIACRITICS_RE.sub("", text)
     text = re.sub(r"[أإآٱ]", "ا", text)
-    text = text.replace("ة", "ه")
+    text = text.replace("ة", "ه").replace("ى", "ي")
     text = re.sub(r"\s+", " ", text).strip().lower()
     return text
 
@@ -789,7 +789,7 @@ def clean_filename(filename: str) -> str:
     # Trailing single Latin letter ("Al Ahram m").
     if tokens and re.fullmatch(r"[A-Za-z]", tokens[-1]):
         tokens.pop()
-    name = " ".join(tokens)
+    name = " ".join(t.rstrip("+") for t in tokens if t.rstrip("+"))
     for prefix in ("صحيفة ", "جريدة ", "جريده ", "صحيفه "):
         if name.startswith(prefix):
             name = name[len(prefix):].strip()
@@ -939,6 +939,8 @@ def classify(raw_name: str, context_text: str = "", default_country=None):
     for known, code in KNOWN_PAPERS.items():
         if _norm_exact(known) == exact:
             return display, code
+        if normalize_arabic(known) == norm and any("\u0600" <= c <= "\u06FF" for c in known):
+            return known, code
     # 2. Leading country prefix (longest form first: "saudi arabia"
     #    before "saudi").
     for word, code in sorted(COUNTRY_PREFIXES, key=lambda wc: -len(wc[0])):
