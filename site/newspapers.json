@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-17",
-  "generated_at": "2026-12-16T22:01:12.570545+00:00",
+  "generated_at": "2026-12-16T22:03:41.444293+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 21,
+      "entries": 16,
       "detail": ""
     },
     {
@@ -69,19 +69,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "الأهرام المسائى",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-15",
-      "url": "https://t.me/Arabic_News_Papers/136405",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136405,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "الأهرام المسائي",
       "country": "EG",
       "country_name": "مصر",
@@ -93,32 +80,6 @@
       "handle": "arabJournalism",
       "post_id": 253989,
       "source": "arabJournalism"
-    },
-    {
-      "name": "الاهرام+",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-12",
-      "url": "https://t.me/Arabic_News_Papers/136213",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136213,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "الأهرام++",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-15",
-      "url": "https://t.me/Arabic_News_Papers/136406",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136406,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الجمهورية",
@@ -171,19 +132,6 @@
       "handle": "arabJournalism",
       "post_id": 253990,
       "source": "arabJournalism"
-    },
-    {
-      "name": "المصرى اليوم",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-14",
-      "url": "https://t.me/Arabic_News_Papers/136325",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136325,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "المصري اليوم",
@@ -558,11 +506,11 @@
       "flag": "🇰🇼",
       "region": "gulf",
       "edition": "morning",
-      "date": "2026-12-16",
-      "url": "https://t.me/arabJournalism/253952",
-      "handle": "arabJournalism",
-      "post_id": 253952,
-      "source": "arabJournalism"
+      "date": "2026-12-17",
+      "url": "https://t.me/Arabic_News_Papers/136509",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136509,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الراية",
@@ -994,19 +942,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "العربى الجديد",
-      "country": "GB",
-      "country_name": "لندن",
-      "flag": "🇬🇧",
-      "region": "london",
-      "edition": "morning",
-      "date": "2026-12-15",
-      "url": "https://t.me/Arabic_News_Papers/136364",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136364,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "العربي الجديد",
       "country": "GB",
       "country_name": "لندن",
@@ -1182,11 +1117,11 @@
       "flag": "🇯🇴",
       "region": "arab",
       "edition": "morning",
-      "date": "2026-12-17",
-      "url": "https://t.me/Arabic_News_Papers/136509",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136509,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253979",
+      "handle": "arabJournalism",
+      "post_id": 253979,
+      "source": "arabJournalism"
     },
     {
       "name": "الزمان",
@@ -1428,7 +1363,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 16
+      "count": 12
     },
     {
       "code": "SA",
@@ -1470,7 +1405,7 @@
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
-      "count": 6
+      "count": 5
     },
     {
       "code": "LB",
