@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-16",
-  "generated_at": "2026-12-16T08:04:29.630748+00:00",
+  "generated_at": "2026-12-16T08:14:49.642399+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 61,
+      "entries": 65,
       "detail": ""
     },
     {
@@ -682,6 +682,19 @@
     },
     {
       "name": "الدستور",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253982",
+      "handle": "arabJournalism",
+      "post_id": 253982,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الدستور",
       "country": "JO",
       "country_name": "الأردن",
       "flag": "🇯🇴",
@@ -704,6 +717,45 @@
       "url": "https://t.me/arabJournalism/253979",
       "handle": "arabJournalism",
       "post_id": 253979,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الزمان",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253985",
+      "handle": "arabJournalism",
+      "post_id": 253985,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الصباح",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253983",
+      "handle": "arabJournalism",
+      "post_id": 253983,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الصباح الثقافي",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253984",
+      "handle": "arabJournalism",
+      "post_id": 253984,
       "source": "arabJournalism"
     },
     {
@@ -961,7 +1013,7 @@
       "code": "IQ",
       "name": "العراق",
       "flag": "🇮🇶",
-      "count": 1
+      "count": 5
     },
     {
       "code": "XX",
@@ -986,6 +1038,16 @@
     "الشاهد"
   ],
   "dropped": [
+    {
+      "name": "🇪🇬",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇮🇶",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
     {
       "name": "🇯🇴",
       "reason": "flag_or_emoji_only",
@@ -1037,22 +1099,12 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇮🇶",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "🇱🇧",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
     {
       "name": "🇵🇸",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇪🇬",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
