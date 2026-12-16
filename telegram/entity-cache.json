@@ -1514,6 +1514,13 @@
       "access_hash": 5699504401308579886,
       "type": "channel",
       "resolved_at": "2026-12-15T05:34:45.913247+00:00"
+    },
+    "epubb": {
+      "handle": "epubb",
+      "id": 1371691404,
+      "access_hash": -7137757976242816636,
+      "type": "channel",
+      "resolved_at": "2026-12-16T12:45:29.352320+00:00"
     }
   }
 }

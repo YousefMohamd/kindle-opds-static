@@ -92,7 +92,7 @@
 
 <div class="card">
   <h2>ابحث في كل المكتبات</h2>
-  <p>بحث واحد بلا حد يومي يدوّر في <b>كل المكتبات</b>: مكتبات تيليجرام (225 مكتبة)
+  <p>بحث واحد بلا حد يومي يدوّر في <b>كل المكتبات</b>: مكتبات تيليجرام (226 مكتبة)
   وخازندار وصحوه والمكتبة الإلكترونية وهنداوي وDOAB — بالعنوان أو المؤلف.</p>
   <form id="searchform" action="/" method="get">
     <input type="search" id="q" name="q" placeholder="ابحث بالعنوان أو المؤلف… مثل: متون، العقيدة، العلم" aria-label="ابحث في كل المكتبات">
@@ -156,7 +156,7 @@
 
 <div class="card">
   <h2>المكتبات</h2>
-  <p id="tgcount">225 مكتبة — 435,356 كتاب مميز، 639,562 ملف — من قنوات
+  <p id="tgcount">226 مكتبة — 435,556 كتاب مميز، 639,747 ملف — من قنوات
   وجروبات تيليجرام العامة.</p>
   <a class="btn" href="/telegram/libraries.html">تصفّح المكتبات ←</a>
   <a class="btn" href="/telegram/">🔍 ابحث في الكتب</a>
@@ -835,7 +835,7 @@ qEl.addEventListener("input", function () {
 // from site/telegram/index.json by scripts/refresh-counts.py — run
 // it after each manifest regeneration (the daily telegram-sync
 // workflow runs it with the new staging manifest). Never edit the
-// numbers by hand. Manifest used here: generated 2026-12-16T02:05:52.614932+00:00.
+// numbers by hand. Manifest used here: generated 2026-12-16T12:46:09.626479+00:00.
 fetch("/telegram/index.json").then(function (r) { return r.json(); }).then(function (d) {
   var t = d.totals || {};
   if (t.sources && t.books) {

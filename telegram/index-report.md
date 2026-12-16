@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-16T05:26:53.137528+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 10s
+**Date:** 2026-12-16T12:45:56.507826+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 29s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 53 of 53 walkable** — **1203311 posts, 639568 book files** (435380 distinct books)
+- **Channels with data: 54 of 54 walkable** — **1203794 posts, 639747 book files** (435556 distinct books)
 - **Channels with 0 book files: 7** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,9 +17,9 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| lenaqra3 (group) | 155 | 62 | export |
+| [epubb](https://t.me/epubb) | 483 | 179 | api-backfill |
 
-## Indexed channels (53)
+## Indexed channels (54)
 
 | Channel | Posts | Book files | Scope |
 |---|---|---|---|
@@ -45,6 +45,7 @@
 | [eBookRoom](https://t.me/eBookRoom) | 1670 | 0 | — |
 | [Ebookspdfdownload](https://t.me/Ebookspdfdownload) | 2 | 0 | — |
 | [ekraly](https://t.me/ekraly) | 55098 | 20033 | — |
+| [epubb](https://t.me/epubb) | 483 | 179 | api-backfill |
 | [Goldenshamelaepub](https://t.me/Goldenshamelaepub) | 30649 | 29093 | — |
 | [HAYA_NAQRA](https://t.me/HAYA_NAQRA) | 4596 | 317 | — |
 | [hazem_massaod_kindle_books](https://t.me/hazem_massaod_kindle_books) | 1185 | 1608 | — |
