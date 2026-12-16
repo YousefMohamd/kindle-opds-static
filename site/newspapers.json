@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-16",
-  "generated_at": "2026-12-16T00:54:33.111936+00:00",
+  "generated_at": "2026-12-16T07:34:22.011796+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 0,
+      "entries": 5,
       "detail": ""
     },
     {
@@ -70,6 +70,58 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "الشرق الأوسط",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253916",
+      "handle": "arabJournalism",
+      "post_id": 253916,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "العرب",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253915",
+      "handle": "arabJournalism",
+      "post_id": 253915,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "العربي الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253914",
+      "handle": "arabJournalism",
+      "post_id": 253914,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "القدس العربي",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253917",
+      "handle": "arabJournalism",
+      "post_id": 253917,
+      "source": "arabJournalism"
+    },
+    {
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
@@ -81,6 +133,19 @@
       "handle": "Arabic_News_Papers",
       "post_id": 136434,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الصباح الرياضي",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/arabJournalism/253904",
+      "handle": "arabJournalism",
+      "post_id": 253904,
+      "source": "arabJournalism"
     },
     {
       "name": "النهار",
@@ -169,6 +234,12 @@
       "count": 3
     },
     {
+      "code": "GB",
+      "name": "لندن",
+      "flag": "🇬🇧",
+      "count": 4
+    },
+    {
       "code": "LB",
       "name": "لبنان",
       "flag": "🇱🇧",
@@ -178,6 +249,12 @@
       "code": "JO",
       "name": "الأردن",
       "flag": "🇯🇴",
+      "count": 1
+    },
+    {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
       "count": 1
     },
     {
@@ -197,17 +274,32 @@
   ],
   "dropped": [
     {
+      "name": "🇬🇧",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "16 Dec 2026",
+      "reason": "bare_date",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇾🇪",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇮🇶",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
       "name": "🇱🇧",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
     {
       "name": "🇵🇸",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇮🇶",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
@@ -252,18 +344,8 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇬🇧",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "15 Dec 2026",
       "reason": "bare_date",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇾🇪",
-      "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
     {
