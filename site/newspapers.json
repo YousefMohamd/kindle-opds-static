@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-16",
-  "generated_at": "2026-12-16T11:54:44.840262+00:00",
+  "generated_at": "2026-12-16T12:05:03.287114+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 62,
+      "entries": 63,
       "detail": ""
     },
     {
@@ -132,6 +132,19 @@
       "handle": "arabJournalism",
       "post_id": 253996,
       "source": "arabJournalism"
+    },
+    {
+      "name": "مانشيتات الصحف",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-16",
+      "url": "https://t.me/Arabic_News_Papers/136503",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136503,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "⁨مصر الأهرام المسائي ⁩",
@@ -1090,7 +1103,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 9
+      "count": 10
     },
     {
       "code": "SA",
