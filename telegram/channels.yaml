@@ -105,6 +105,7 @@ channels:
   # it serves an unrelated 3-post public page, not the private
   # source — it stays API-only.
   - https://t.me/bookspsychology101
+  - https://t.me/epubb  # auto-added by dispatcher on approval
 
 # Dropped — 8 channels with 0 book files in the full first run
 # (2026-11-06). Removed from the ACTIVE list (v0.3), so the
