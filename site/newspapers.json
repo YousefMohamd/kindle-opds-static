@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-16",
-  "generated_at": "2026-12-16T21:44:44.692974+00:00",
+  "generated_at": "2026-12-16T21:54:25.092548+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -1269,6 +1269,21 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄  صحف الكويت  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف الخميس 17-12-26  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "https://t.me/joinchat/VGPv_tnlgUJlNjdl",
+      "reason": "url",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف مصر  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -1314,18 +1329,8 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
-      "name": "😄😁😄  صحف الكويت  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "😄😁😄  صحف يوم الاربعاء 16-12-26  😁😁😁",
       "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "https://t.me/joinchat/VGPv_tnlgUJlNjdl",
-      "reason": "url",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -1366,11 +1371,6 @@
     {
       "name": "😄😁😄  صحف اليوم الاحد 13-12-26  😁😁😁",
       "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "https://share.google/MrVN2YIB1YBgRPZnd",
-      "reason": "url",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
   ]
