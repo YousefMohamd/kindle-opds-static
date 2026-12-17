@@ -715,7 +715,7 @@ def test_parse_explicit_date_english_months():
     assert newspapers.parse_explicit_date("14 November 2026") == date(2026, 11, 14)
     assert newspapers.parse_explicit_date("Nov 14, 2026") == date(2026, 11, 14)
     assert newspapers.parse_explicit_date("QATAR GT 14 Nov 2026") == date(2026, 11, 14)
-    assert newspapers.parse_explicit_date("14 Nov 26") is None  # two-digit year: no
+    assert newspapers.parse_explicit_date("14 Nov 26") == date(2026, 11, 14)  # two-digit year (live 2026-12-17)
 
 
 def test_clean_filename_english_dates_and_trailing_numbers():
@@ -1412,7 +1412,7 @@ def test_latest_edition_per_paper_keeps_own_date():
               files=[_doc("مصر - الأهرام ١٥ ديسمبر ٢٠٢٦.pdf")]),
     ]
     best = {}
-    for back in range(3):
+    for back in range(newspapers.FALLBACK_LOOKBACK_DAYS + 1):
         day = date(2026, 12, 16) - newspapers.timedelta(days=back)
         for e in newspapers.entries_from_posts(posts, day, HUB):
             key = (newspapers.normalize_arabic(e["name"]), e["country"], e["edition"])
@@ -1420,3 +1420,156 @@ def test_latest_edition_per_paper_keeps_own_date():
     by_name = {e["name"]: e["date"] for e in best.values()}
     assert by_name["صباح الخير"] == "2026-12-15"
     assert by_name["الأهرام"] == "2026-12-16"
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-17 regression: old dates on the page after the Dec 16 fix.
+# Live evidence that day: Egypt 16 papers (9x Dec 17, 5x Dec 16,
+# 2x Dec 15), other 93 (69x Dec 17, 14x Dec 16, 7x Dec 15, 2x Dec 14,
+# 1x Dec 12) — the 7-day window kept week-old papers, name variants
+# duplicated papers, and the Saudi batch's الوطن/كبسولة landed in XX
+# because the country was only in the preceding header message.
+# ---------------------------------------------------------------------------
+
+DEC17 = date(2026, 12, 17)
+
+
+def _latest_per_paper(posts, today=DEC17, source=HUB):
+    best = {}
+    for back in range(newspapers.FALLBACK_LOOKBACK_DAYS + 1):
+        day = today - newspapers.timedelta(days=back)
+        for e in newspapers.entries_from_posts(posts, day, source):
+            key = (newspapers.canonical_paper_key(e["name"]),
+                   e["country"], e["edition"])
+            best.setdefault(key, e)
+    return list(best.values())
+
+
+def test_window_is_today_plus_yesterday_only_2026_12_17():
+    assert newspapers.FALLBACK_LOOKBACK_DAYS == 1
+    posts = [
+        # Today's Egypt batch (hub, ~11:30 Cairo).
+        _post(254090, "2026-12-17T09:30:00+00:00",
+              files=[_doc("مصر - الأهرام ١٧ ديسمبر ٢٠٢٦.pdf")]),
+        # Yesterday's issue, not yet replaced: stays, honestly dated.
+        _post(253988, "2026-12-16T09:30:00+00:00",
+              files=[_doc("مصر - أخبار الرياضة ١٦ ديسمبر ٢٠٢٦.pdf")]),
+        # Two days old (weekly صباح الخير Dec 15): drops off.
+        _post(253987, "2026-12-16T09:29:00+00:00",
+              files=[_doc("مصر - صباح الخير ١٥ ديسمبر ٢٠٢٦.pdf")]),
+        # Five days old (الثورة تعز Dec 12): drops off.
+        _post(253799, "2026-12-12T09:29:00+00:00",
+              files=[_doc("اليمن - الثورة تعز ١٢ ديسمبر ٢٠٢٦.pdf")]),
+    ]
+    by_name = {e["name"]: e["date"] for e in _latest_per_paper(posts)}
+    assert by_name == {"الأهرام": "2026-12-17",
+                       "أخبار الرياضة": "2026-12-16"}
+
+
+def test_old_issue_reposted_today_is_never_relabelled_2026_12_17():
+    # Explicit Dec 12 date on a Dec 17 message: true date wins, so
+    # the today+yesterday window excludes it instead of showing it
+    # as today's paper.
+    post = _post(254100, "2026-12-17T09:30:00+00:00",
+                 files=[_doc("مصر - الأهرام 12-12-2026.pdf")])
+    assert newspapers.entry_for_date(post, "الأهرام", DEC17, HUB) is None
+    assert _latest_per_paper([post]) == []
+
+
+def test_stale_caption_date_does_not_beat_filename_date_2026_12_17():
+    # Caption carries yesterday's section-header date; the file
+    # itself is today's. Filename candidates win.
+    post = _post(254088, "2026-12-17T09:30:00+00:00",
+                 text="صحف الأربعاء 16-12-2026",
+                 files=[_doc("مصر - الدستور ١٧ ديسمبر ٢٠٢٦.pdf")])
+    entry = newspapers.entry_for_date(post, "الدستور", DEC17, HUB)
+    assert entry is not None and entry["date"] == "2026-12-17"
+    # And the reverse: filename truly dated yesterday, posted today
+    # in today's batch — stays yesterday, never relabelled.
+    post2 = _post(254089, "2026-12-17T09:31:00+00:00",
+                  text="صحف الخميس 17-12-2026",
+                  files=[_doc("مصر - اليوم السابع ١٦ ديسمبر ٢٠٢٦.pdf")])
+    assert newspapers.entry_for_date(post2, "اليوم السابع", DEC17, HUB) is None
+    entry2 = newspapers.entry_for_date(
+        post2, "اليوم السابع", date(2026, 12, 16), HUB)
+    assert entry2 is not None and entry2["date"] == "2026-12-16"
+
+
+def test_two_digit_year_and_iso_dates_2026_12_17():
+    assert newspapers.parse_explicit_date("17-12-26") == DEC17
+    assert newspapers.parse_explicit_date("14/12/26") == date(2026, 12, 14)
+    assert newspapers.parse_explicit_date("2026-12-17") == DEC17
+    assert newspapers.parse_explicit_date("17 Dec 26") == DEC17
+    # The live duplicate "Gulf Daily News 14/12/26" cleans to the
+    # paper name and classifies Bahrain, not XX.
+    assert newspapers.clean_filename("Gulf Daily News 14/12/26.pdf") == \
+        "Gulf Daily News"
+    assert newspapers.classify("Gulf Daily News") == \
+        ("Gulf Daily News", "BH")
+
+
+def test_day_month_without_year_uses_post_date_2026_12_17():
+    post = _post(254090, "2026-12-17T09:30:00+00:00",
+                 files=[_doc("مصر - الأهرام ١٧ ديسمبر.pdf")])
+    entry = newspapers.entry_for_date(post, "الأهرام", DEC17, HUB)
+    assert entry is not None and entry["date"] == "2026-12-17"
+
+
+def test_name_variants_dedupe_to_latest_2026_12_17():
+    posts = [
+        _post(254061, "2026-12-17T07:30:00+00:00",
+              files=[_doc("Bahrain Dt 17 Dec 2026.pdf")]),
+        _post(136362, "2026-12-15T07:30:00+00:00",
+              files=[_doc("Bahrain The Daily Tribune 15 Dec 2026.pdf")]),
+        _post(254050, "2026-12-17T07:31:00+00:00",
+              files=[_doc("Kuwait Kuwait Times 17 Dec 2026.pdf")]),
+        _post(136514, "2026-12-17T07:32:00+00:00",
+              files=[_doc("الكويت - كويت تايمز ١٧ ديسمبر ٢٠٢٦.pdf")]),
+        _post(254058, "2026-12-17T07:33:00+00:00",
+              files=[_doc("الكويت - السياسية ١٧ ديسمبر ٢٠٢٦.pdf")]),
+        _post(136516, "2026-12-16T07:33:00+00:00",
+              files=[_doc("الكويت - السياسة ١٦ ديسمبر ٢٠٢٦.pdf")]),
+    ]
+    entries = _latest_per_paper(posts)
+    assert len(entries) == 3
+    assert all(e["date"] == "2026-12-17" for e in entries)
+    assert {e["country"] for e in entries} == {"BH", "KW"}
+
+
+def test_section_header_country_fills_ambiguous_names_2026_12_17():
+    # Hub order: flag header, then the country's batch. الوطن and
+    # كبسولة carry no country on the paper itself.
+    posts = [
+        _post(254028, "2026-12-17T07:30:00+00:00",
+              files=[_doc("الوطن ١٧ ديسمبر ٢٠٢٦.pdf")]),
+        _post(254017, "2026-12-17T07:29:00+00:00", text="🇸🇦"),
+        _post(254031, "2026-12-17T07:31:00+00:00",
+              files=[_doc("كبسولة ١٧ ديسمبر ٢٠٢٦.pdf")]),
+        _post(254085, "2026-12-17T09:29:00+00:00", text="🇪🇬"),
+        _post(254086, "2026-12-17T09:30:00+00:00",
+              files=[_doc("الوطن ١٧ ديسمبر ٢٠٢٦.pdf")]),
+    ]
+    entries = newspapers.entries_from_posts(posts, DEC17, HUB)
+    by_id = {e["post_id"]: e["country"] for e in entries}
+    assert by_id == {254028: "SA", 254031: "SA", 254086: "EG"}
+
+
+def test_fallback_header_country_2026_12_17():
+    posts = [
+        _post(136500, "2026-12-17T07:29:00+00:00",
+              text="😄😁😄\xa0 صحف البحرين\xa0 😁😁😁"),
+        _post(136537, "2026-12-17T07:30:00+00:00",
+              files=[_doc("Gulf Daily News 17-12-26.pdf")]),
+    ]
+    entries = newspapers.entries_from_posts(posts, DEC17, HUB)
+    assert [(e["name"], e["country"], e["date"]) for e in entries] == [
+        ("Gulf Daily News", "BH", "2026-12-17")]
+
+
+def test_registry_gaps_2026_12_17():
+    assert newspapers.classify("القدس") == ("القدس", "PS")
+    assert newspapers.classify("القدس العربي") == ("القدس العربي", "GB")
+    assert newspapers.classify("الرأي") == ("الرأي", "JO")
+    assert newspapers.classify("الراي") == ("الراي", "KW")
+    assert newspapers.classify("Bahrain Dt") == \
+        ("Bahrain Daily Tribune", "BH")
