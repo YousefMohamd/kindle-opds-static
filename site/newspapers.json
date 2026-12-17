@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-17",
-  "generated_at": "2026-12-17T08:14:15.215636+00:00",
+  "generated_at": "2026-12-17T08:24:34.340538+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -1099,6 +1099,19 @@
     },
     {
       "name": "الدستور",
+      "country": "JO",
+      "country_name": "الأردن",
+      "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-17",
+      "url": "https://t.me/arabJournalism/254078",
+      "handle": "arabJournalism",
+      "post_id": 254078,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الدستور",
       "country": "IQ",
       "country_name": "العراق",
       "flag": "🇮🇶",
@@ -1111,29 +1124,16 @@
       "source": "arabJournalism"
     },
     {
-      "name": "الدستور",
-      "country": "JO",
-      "country_name": "الأردن",
-      "flag": "🇯🇴",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-16",
-      "url": "https://t.me/arabJournalism/253978",
-      "handle": "arabJournalism",
-      "post_id": 253978,
-      "source": "arabJournalism"
-    },
-    {
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
       "flag": "🇯🇴",
       "region": "arab",
       "edition": "morning",
-      "date": "2026-12-16",
-      "url": "https://t.me/arabJournalism/253979",
+      "date": "2026-12-17",
+      "url": "https://t.me/arabJournalism/254079",
       "handle": "arabJournalism",
-      "post_id": 253979,
+      "post_id": 254079,
       "source": "arabJournalism"
     },
     {
@@ -1195,10 +1195,10 @@
       "flag": "🇯🇴",
       "region": "arab",
       "edition": "morning",
-      "date": "2026-12-16",
-      "url": "https://t.me/arabJournalism/253980",
+      "date": "2026-12-17",
+      "url": "https://t.me/arabJournalism/254080",
       "handle": "arabJournalism",
-      "post_id": 253980,
+      "post_id": 254080,
       "source": "arabJournalism"
     },
     {
@@ -1580,6 +1580,16 @@
       "source": "arabJournalism"
     },
     {
+      "name": "😄😁😄  صحف مصر  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف الاردن  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف الامارات  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -1630,17 +1640,7 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
-      "name": "😄😁😄  صحف مصر  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "😄😁😄  صحف العراق  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف الاردن  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
