@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-17",
-  "generated_at": "2026-12-17T07:24:17.337343+00:00",
+  "generated_at": "2026-12-17T07:34:20.418964+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 88,
+      "entries": 89,
       "detail": ""
     },
     {
@@ -493,10 +493,10 @@
       "flag": "🇴🇲",
       "region": "gulf",
       "edition": "morning",
-      "date": "2026-12-16",
-      "url": "https://t.me/arabJournalism/253935",
+      "date": "2026-12-17",
+      "url": "https://t.me/arabJournalism/254038",
       "handle": "arabJournalism",
-      "post_id": 253935,
+      "post_id": 254038,
       "source": "arabJournalism"
     },
     {
@@ -584,10 +584,10 @@
       "flag": "🇴🇲",
       "region": "gulf",
       "edition": "morning",
-      "date": "2026-12-16",
-      "url": "https://t.me/arabJournalism/253939",
+      "date": "2026-12-17",
+      "url": "https://t.me/arabJournalism/254040",
       "handle": "arabJournalism",
-      "post_id": 253939,
+      "post_id": 254040,
       "source": "arabJournalism"
     },
     {
@@ -714,10 +714,10 @@
       "flag": "🇴🇲",
       "region": "gulf",
       "edition": "morning",
-      "date": "2026-12-16",
-      "url": "https://t.me/arabJournalism/253937",
+      "date": "2026-12-17",
+      "url": "https://t.me/arabJournalism/254035",
       "handle": "arabJournalism",
-      "post_id": 253937,
+      "post_id": 254035,
       "source": "arabJournalism"
     },
     {
@@ -761,6 +761,19 @@
     },
     {
       "name": "الوطن",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-17",
+      "url": "https://t.me/arabJournalism/254037",
+      "handle": "arabJournalism",
+      "post_id": 254037,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الوطن",
       "country": "AE",
       "country_name": "الإمارات",
       "flag": "🇦🇪",
@@ -796,19 +809,6 @@
       "url": "https://t.me/arabJournalism/253948",
       "handle": "arabJournalism",
       "post_id": 253948,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "الوطن",
-      "country": "OM",
-      "country_name": "عُمان",
-      "flag": "🇴🇲",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-16",
-      "url": "https://t.me/arabJournalism/253938",
-      "handle": "arabJournalism",
-      "post_id": 253938,
       "source": "arabJournalism"
     },
     {
@@ -857,10 +857,23 @@
       "flag": "🇴🇲",
       "region": "gulf",
       "edition": "morning",
-      "date": "2026-12-16",
-      "url": "https://t.me/arabJournalism/253940",
+      "date": "2026-12-17",
+      "url": "https://t.me/arabJournalism/254039",
       "handle": "arabJournalism",
-      "post_id": 253940,
+      "post_id": 254039,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "عُمان الاقتصادي",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-17",
+      "url": "https://t.me/arabJournalism/254036",
+      "handle": "arabJournalism",
+      "post_id": 254036,
       "source": "arabJournalism"
     },
     {
@@ -1425,7 +1438,7 @@
       "code": "OM",
       "name": "عُمان",
       "flag": "🇴🇲",
-      "count": 7
+      "count": 8
     },
     {
       "code": "GB",
