@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-17T02:05:36.030521+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 20s
+**Date:** 2026-12-17T04:02:39.501926+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 1s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 54 of 54 walkable** — **1203861 posts, 639768 book files** (435657 distinct books)
+- **Channels with data: 54 of 54 walkable** — **1207349 posts, 641719 book files** (436867 distinct books)
 - **Channels with 0 book files: 7** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,7 +17,7 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | api-backfill |
+| MaktabaBook (group) | 0 | 0 | export |
 
 ## Indexed channels (54)
 
@@ -73,7 +73,7 @@
 | [Sumarians](https://t.me/Sumarians) | 52 | 0 | — |
 | [thedevilshours](https://t.me/thedevilshours) | 2086 | 169 | — |
 | [TheEbookStop](https://t.me/TheEbookStop) | 4812 | 1568 | — |
-| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | api-backfill |
+| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | — |
 | [twinkling4](https://t.me/twinkling4) | 977 | 301 | — |
 | [your_books](https://t.me/your_books) | 126 | 0 | — |
 | [zamerican0english](https://t.me/zamerican0english) | 1039 | 344 | — |
@@ -238,7 +238,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - lenaqra3 — 8475 posts, 2886 book files (ok)
 - llllTTTWW — 9008 posts, 2062 book files (ok)
 - lovekotob — 9000 posts, 8294 book files (ok)
-- M3RFAHALKOTOB — 9112 posts, 5776 book files (ok)
+- M3RFAHALKOTOB — 12761 posts, 7727 book files (ok)
 - magazineguy — 80 posts, 77 book files (ok)
 - Mahmoud_Salem_5 — 184 posts, 183 book files (ok)
 - MaktabaBook — 7322 posts, 3918 book files (ok)
