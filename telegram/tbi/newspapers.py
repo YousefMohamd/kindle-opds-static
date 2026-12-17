@@ -64,12 +64,15 @@ Reading paths (in order, per source):
      ``unavailable_no_credentials`` and are skipped.
 
 Daily rotation: the generator OVERWRITES ``site/newspapers.json`` on
-every run, so yesterday's papers disappear the moment today's are
-written — EXCEPT when today has no papers yet. When today yields 0
-entries, the generator FALLS BACK to the most recent day WITH entries
-inside the lookback window (:data:`FALLBACK_LOOKBACK_DAYS`, 7 days):
-the page then shows that day's papers, and the JSON ``"date"`` field
-is that day's date, not today's. If NO day in the window has entries,
+every run. The window is TODAY + YESTERDAY only (owner design
+2026-12-17: look at the last messages of the previous day and today
+after midnight): each paper shows its latest verified issue inside
+that window with its own true date beside its name, and anything
+older drops off instead of lingering for a week (the 7-day window
+left Dec 12/14/15 papers on the Dec 17 page). Before today's batch
+for a country drops, yesterday's issue stays, honestly dated
+yesterday; the moment today's issue appears it replaces it. If NO
+day in the window has entries,
 the run writes NOTHING: the previous JSON and the two baked HTML
 pages are left untouched and the run exits 0 with a
 ``NO ENTRIES — keeping previous files`` log line. A 0-entry file is
@@ -183,18 +186,18 @@ from .scrape import Post
 
 CAIRO_TZ = ZoneInfo("Africa/Cairo") if ZoneInfo is not None else timezone(timedelta(hours=2))
 
-# Fallback window: when today has 0 entries, try each earlier day in
-# turn, back to this many days ago (7 days + today = an 8-day window).
-# The papers' own dates decide — the first day with >= 1 entry wins
-# and its date becomes the output's "date". 7 days covers a long
-# holiday / posting gap; anything older than that is too stale to
-# show as "today's" papers, so the run then keeps the previous files.
-FALLBACK_LOOKBACK_DAYS = 7
+# Freshness window: today + yesterday (owner design 2026-12-17).
+# Latest verified issue per paper inside this window, each with its
+# own true date; older issues (weeklies, supplements, one-offs,
+# stale variants) drop off. A longer window (7 days, until
+# 2026-12-17) kept Dec 12/14/15 papers on the Dec 17 page all day.
+# If the channel is silent for both days the publish guard keeps
+# the previous files instead of writing an empty page.
+FALLBACK_LOOKBACK_DAYS = 1
 
-# How many recent messages the API path reads per source. 60 was
-# enough when only today mattered; the fallback needs the window's
-# posts in hand, so this covers roughly a week of hub traffic
-# (metadata only, no downloads — still a tiny read).
+# How many recent messages the API path reads per source. The hub
+# posts ~110 papers + headers a day, so 300 covers today + yesterday
+# with headroom (metadata only, no downloads — still a tiny read).
 API_FETCH_LIMIT = 300
 
 # ---------------------------------------------------------------------------
@@ -389,6 +392,18 @@ KNOWN_PAPERS = {
     "الشاهد": "KW",
     "كويت تايمز": "KW",
     "عرب تايمز": "US",
+    # Live 2026-12-17 registry gaps: القدس (Palestine) was landing in
+    # London/XX through hints, السياسية is Kuwait's السياسة variant,
+    # and the English Gulf papers below were XX or split variants.
+    "القدس": "PS",
+    "السياسية": "KW",
+    "gulf daily news": "BH",
+    "bahrain dt": "BH",
+    "bahrain the daily tribune": "BH",
+    "kuwait times": "KW",
+    "arab times": "KW",
+    "qatar tribune": "QA",
+    "qatar qt": "QA",
     # English / transliterated names, as the hub posts them (matched
     # case-insensitively — see normalize_arabic). Observed live
     # 2026-11-14 on the Arabic_News_Papers posts: "AKHBAR ELYOUM",
@@ -422,7 +437,43 @@ ENGLISH_DISPLAY = {
     "arab news": "Arab News",
     "gulf times": "Gulf Times",
     "qatar gt": "Qatar GT",
+    "bahrain dt": "Bahrain Daily Tribune",
+    "bahrain the daily tribune": "Bahrain Daily Tribune",
+    "kuwait arab times": "Arab Times",
+    "kuwait kuwait times": "Kuwait Times",
+    "qatar qt": "Qatar Tribune",
 }
+
+# Same paper, different posted name -> one dedupe key (display name
+# is kept as posted; only the latest-per-paper key is unified, so a
+# stale variant can no longer sit beside today's issue: live
+# 2026-12-17 "Bahrain Dt" Dec 17 + "Bahrain The Daily Tribune"
+# Dec 15, "Kuwait Kuwait Times" + "كويت تايمز", "السياسة" +
+# "السياسية", English transliterations beside the Arabic name).
+# Keys and values are normalize_arabic() forms.
+PAPER_ALIASES = {
+    "bahrain dt": "bahrain daily tribune",
+    "bahrain the daily tribune": "bahrain daily tribune",
+    "kuwait kuwait times": "kuwait times",
+    "كويت تايمز": "kuwait times",
+    "kuwait arab times": "arab times",
+    "السياسيه": "السياسه",
+    "qatar gt": "gulf times",
+    "qatar qt": "qatar tribune",
+    "al ahram": "الاهرام",
+    "alwafd": "الوفد",
+    "al wafd": "الوفد",
+    "akhbar elyoum": "اخبار اليوم",
+    "akhbar al youm": "اخبار اليوم",
+    "akhbar alyoum": "اخبار اليوم",
+    "masa": "المساء",
+}
+
+
+def canonical_paper_key(name: str) -> str:
+    """Dedupe key for a paper name: normalized, alias-unified."""
+    norm = normalize_arabic(name)
+    return PAPER_ALIASES.get(norm, norm)
 
 # Country hint words in a post's text/filename -> country. Checked only
 # when the name itself is not in KNOWN_PAPERS (a hint never overrides a
@@ -616,6 +667,17 @@ _EN_WEEKDAYS = (
 _DATE_NUM_RE = re.compile(
     r"(\d{1,2})[\s/\-.]+(\d{1,2})[\s/\-.]+(\d{4})"
 )
+# ISO order (2026-12-17) and two-digit years (17-12-26, 14/12/26 —
+# the fallback channel's own header form, live 2026-12-17). The
+# two-digit form is only trusted through the post-date proximity
+# check in entry_for_date, never on its own.
+_DATE_ISO_RE = re.compile(r"(\d{4})[\s/\-.]+(\d{1,2})[\s/\-.]+(\d{1,2})")
+_DATE_NUM2_RE = re.compile(
+    r"(?<!\d)(\d{1,2})[\s/\-.]+(\d{1,2})[\s/\-.]+(\d{2})(?!\d)"
+)
+_DATE_EN2_RE = re.compile(
+    r"(\d{1,2})\s+(" + _EN_MONTH_NAMES + r")\s+(\d{2})(?!\d)", re.IGNORECASE
+)
 _DATE_AR_RE = re.compile(
     r"(\d{1,2})\s+(" + "|".join(_ARABIC_MONTHS) + r")\s+(\d{4})"
 )
@@ -683,42 +745,93 @@ def normalize_arabic(text: str) -> str:
     return text
 
 
-def parse_explicit_date(text: str):
-    """A date written IN the post/filename -> datetime.date, or None.
+def explicit_date_candidates(text: str, post_date=None) -> list:
+    """Every date written IN the text, in text order (deduplicated).
 
-    Accepts ``12/11/2026``, ``12-11-2026``, ``12.11.2026`` (day first —
-    the Arabic convention), ``12 نوفمبر 2026`` (Arabic month names,
-    incl. Arabic-Indic digits), and ``14 Nov 2026`` / ``Nov 14, 2026``
-    (English month names). Two-digit years are not accepted.
+    Full dates: ``17-12-2026`` / ``17/12/2026`` (day first — the
+    Arabic convention), ISO ``2026-12-17``, two-digit years
+    ``17-12-26`` / ``14/12/26`` / ``17 Dec 26``, Arabic months
+    (``17 ديسمبر 2026``, Arabic-Indic digits included) and English
+    months (``17 Dec 2026`` / ``Dec 17, 2026``). Day + month with no
+    year (``17 ديسمبر``, ``17 Dec``) is included only when
+    ``post_date`` is given, with the year inferred as the one
+    closest to the post date. Invalid dates are skipped, never
+    guessed. Order is by position in the text, NOT by pattern type:
+    the old parser tried numeric dates across the whole caption
+    first, so a stale numeric section-header date beat the paper's
+    own Arabic filename date (live 2026-12-17 Egypt batch).
     """
     if not text:
-        return None
+        return []
     text = _norm_digits(text)
-    m = _DATE_NUM_RE.search(text)
-    if m:
+    found = []  # (position, date)
+
+    def _add(pos, year, month, day):
         try:
-            return date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+            found.append((pos, date(year, month, day)))
         except ValueError:
-            return None
-    m = _DATE_AR_RE.search(text)
-    if m:
-        try:
-            return date(int(m.group(3)), _ARABIC_MONTHS[m.group(2)], int(m.group(1)))
-        except ValueError:
-            return None
-    m = _DATE_EN_RE.search(text)
-    if m:
-        try:
-            return date(int(m.group(3)), _EN_MONTHS[m.group(2).lower()], int(m.group(1)))
-        except ValueError:
-            return None
-    m = _DATE_EN_RE2.search(text)
-    if m:
-        try:
-            return date(int(m.group(3)), _EN_MONTHS[m.group(1).lower()], int(m.group(2)))
-        except ValueError:
-            return None
-    return None
+            pass
+
+    for m in _DATE_ISO_RE.finditer(text):
+        _add(m.start(), int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    for m in _DATE_NUM_RE.finditer(text):
+        _add(m.start(), int(m.group(3)), int(m.group(2)), int(m.group(1)))
+    for m in _DATE_NUM2_RE.finditer(text):
+        _add(m.start(), 2000 + int(m.group(3)), int(m.group(2)),
+             int(m.group(1)))
+    for m in _DATE_AR_RE.finditer(text):
+        _add(m.start(), int(m.group(3)), _ARABIC_MONTHS[m.group(2)],
+             int(m.group(1)))
+    for m in _DATE_EN_RE.finditer(text):
+        _add(m.start(), int(m.group(3)),
+             _EN_MONTHS[m.group(2).lower()], int(m.group(1)))
+    for m in _DATE_EN_RE2.finditer(text):
+        _add(m.start(), int(m.group(3)),
+             _EN_MONTHS[m.group(1).lower()], int(m.group(2)))
+    for m in _DATE_EN2_RE.finditer(text):
+        _add(m.start(), 2000 + int(m.group(3)),
+             _EN_MONTHS[m.group(2).lower()], int(m.group(1)))
+    if post_date is not None:
+        short = []
+        for m in _DATE_AR_SHORT_RE.finditer(text):
+            short.append((m.start(), _ARABIC_MONTHS[m.group(2)],
+                          int(m.group(1))))
+        for m in _DATE_EN_SHORT_RE.finditer(text):
+            short.append((m.start(), _EN_MONTHS[m.group(2).lower()],
+                          int(m.group(1))))
+        for m in _DATE_EN_SHORT_RE2.finditer(text):
+            short.append((m.start(), _EN_MONTHS[m.group(1).lower()],
+                          int(m.group(2))))
+        for pos, month, day in short:
+            # Year closest to the post date (Dec/Jan boundary safe).
+            best = None
+            for year in (post_date.year - 1, post_date.year,
+                         post_date.year + 1):
+                try:
+                    cand = date(year, month, day)
+                except ValueError:
+                    continue
+                if best is None or abs((cand - post_date).days) < \
+                        abs((best - post_date).days):
+                    best = cand
+            if best is not None:
+                found.append((pos, best))
+    found.sort(key=lambda pd: pd[0])
+    out = []
+    for _pos, cand in found:
+        if cand not in out:
+            out.append(cand)
+    return out
+
+
+def parse_explicit_date(text: str):
+    """The first date written IN the post/filename -> date, or None.
+
+    Kept for callers that only need one date (junk detection);
+    :func:`entry_for_date` uses :func:`explicit_date_candidates`.
+    """
+    candidates = explicit_date_candidates(text)
+    return candidates[0] if candidates else None
 
 
 def post_cairo_date(post: Post):
@@ -767,7 +880,10 @@ def clean_filename(filename: str) -> str:
     # Separators first: "12_11_2026" must become "12 11 2026" BEFORE the
     # date patterns run, or the date is never recognised as a date.
     name = re.sub(r"[_\-\.]+", " ", name)
+    name = _DATE_ISO_RE.sub(" ", name)
     name = _DATE_NUM_RE.sub(" ", name)
+    name = _DATE_NUM2_RE.sub(" ", name)
+    name = _DATE_EN2_RE.sub(" ", name)
     name = _DATE_AR_RE.sub(" ", name)
     name = _DATE_EN_RE.sub(" ", name)
     name = _DATE_EN_RE2.sub(" ", name)
@@ -936,9 +1052,13 @@ def classify(raw_name: str, context_text: str = "", default_country=None):
     # 1. Exact known name (NFC-only comparison, so "الرأي" Jordan and
     #    "الراي" Kuwait stay distinct — see _norm_exact).
     exact = _norm_exact(display)
+    # Exact pass over ALL names first: a single interleaved loop let
+    # the normalized match for "الراي" (KW, earlier in the map) beat
+    # the exact match for "الرأي" (JO) — bare الرأي classified Kuwaiti.
     for known, code in KNOWN_PAPERS.items():
         if _norm_exact(known) == exact:
             return display, code
+    for known, code in KNOWN_PAPERS.items():
         if normalize_arabic(known) == norm and any("\u0600" <= c <= "\u06FF" for c in known):
             return known, code
     # 2. Leading country prefix (longest form first: "saudi arabia"
@@ -964,13 +1084,24 @@ def classify(raw_name: str, context_text: str = "", default_country=None):
     return display, "XX"
 
 
-def entry_for_date(post: Post, raw_name: str, today: date, source: dict):
+def entry_for_date(post: Post, raw_name: str, today: date, source: dict,
+                   context_country=None):
     """One candidate name -> a newspaper entry, or None (not today's paper).
 
-    The entry's date is the explicit date written on the post/file when
-    it is close to the post date (<= 2 days off — guards against a
-    misparsed number), otherwise the post's Cairo date. Only papers
-    dated ``today`` are kept: the daily file holds today's papers only.
+    The entry's date is the explicit date written on the FILE first
+    (the paper's own label), else in the post text, else the post's
+    Cairo (message) date. Among the explicit candidates the latest
+    plausible one wins (<= 1 day after the post date — an evening /
+    next-day edition posted tonight), so a stale section-header date
+    in the caption can no longer beat the paper's own date. An
+    explicit date older than yesterday is kept as the paper's true
+    date (the today+yesterday window then drops it) — an old issue
+    reposted today is NEVER relabelled with today's message date.
+    Only papers dated ``today`` are kept by this call; collect()
+    calls it for today and yesterday. ``context_country`` is the
+    country of the section header preceding the post in its channel
+    (see entries_from_posts); it only fills an otherwise-unknown
+    (XX) classification, never overrides a known name or prefix.
     The entry's ``url`` is the DIRECT message link built from the
     post's own ``post_id`` + handle/channel id (see
     :func:`message_url_for_post`) — never ``post.url`` verbatim, and
@@ -981,9 +1112,18 @@ def entry_for_date(post: Post, raw_name: str, today: date, source: dict):
     post_date = post_cairo_date(post)
     if post_date is None:
         return None
-    explicit = parse_explicit_date((post.text or "") + " " + " ".join(f.filename for f in post.files))
-    if explicit is not None and abs((explicit - post_date).days) <= 2:
-        paper_date = explicit
+    candidates = explicit_date_candidates(
+        " ".join(f.filename for f in post.files), post_date)
+    if not candidates:
+        candidates = explicit_date_candidates(post.text or "", post_date)
+    plausible = [c for c in candidates
+                 if c <= post_date + timedelta(days=1)]
+    if plausible:
+        paper_date = max(plausible)
+    elif candidates:
+        # Only future dates (> tomorrow): a misparsed number, not an
+        # issue date — fall back to the message date.
+        paper_date = post_date
     else:
         paper_date = post_date
     if paper_date != today:
@@ -992,6 +1132,8 @@ def entry_for_date(post: Post, raw_name: str, today: date, source: dict):
     if url is None:
         return None
     name, code = classify(raw_name, post.text or "", source.get("default_country"))
+    if code == "XX" and context_country in COUNTRIES:
+        code = context_country
     info = COUNTRIES.get(code, UNKNOWN_COUNTRY)
     return {
         "name": name,
@@ -1028,8 +1170,8 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
     other: list[dict] = []
     unmatched: list[str] = []
     for entry in entries:
-        key = (normalize_arabic(entry["name"]), entry["country"], entry["date"],
-               entry.get("edition", "morning"))
+        key = (canonical_paper_key(entry["name"]), entry["country"],
+               entry["date"], entry.get("edition", "morning"))
         if key in seen:
             continue
         seen.add(key)
@@ -1076,20 +1218,69 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
     }
 
 
+# Flag emoji -> country code, for the hub's per-country section
+# header posts (a lone 🇪🇬 / 🇸🇦 / ... message before each batch).
+_FLAG_TO_COUNTRY = {info["flag"]: code for code, info in COUNTRIES.items()}
+
+
+def _header_country(post: Post):
+    """Country named by a section-header post, else None.
+
+    The hub posts a lone flag emoji before each country's batch;
+    the fallback channel posts "😄 صحف مصر 😁" / "صحف سلطنه عمان"
+    style headers. A bare-date header ("17 Dec 2026") returns ""
+    (reset: a new day's batches follow, country unknown until the
+    next country header). Anything else returns None (not a header).
+    """
+    texts = [post.text or ""] + [f.filename for f in post.files]
+    for raw in texts:
+        text = _strip_invisible(raw).strip()
+        if not text:
+            continue
+        if text in _FLAG_TO_COUNTRY:
+            return _FLAG_TO_COUNTRY[text]
+        cleaned = clean_filename(text)
+        if cleaned and _is_header_line(cleaned):
+            haystack = normalize_arabic(cleaned)
+            for word, code in COUNTRY_HINTS:
+                if normalize_arabic(word) in haystack:
+                    return code
+            return ""
+        if junk_reason(text) == "bare_date":
+            return ""
+    return None
+
+
 def entries_from_posts(posts: list[Post], today: date, source: dict, dropped: list | None = None) -> list[dict]:
     """All of today's entries from one source's recent posts. Junk
     titles skipped during extraction are appended to ``dropped`` (when
-    given) with their source, for the run report."""
+    given) with their source, for the run report.
+
+    Posts are walked in channel order (post_id ascending) so each
+    paper inherits the country of the section header preceding it
+    (flag emoji / "صحف مصر" header) when its own name carries no
+    country — live 2026-12-17 the Saudi batch's الوطن / كبسولة /
+    الرحلة / مجلة اليمامة landed in غير محدد because the country
+    was only in the header message, never on the paper. The header
+    country only fills an XX classification (see entry_for_date).
+    Entries are returned newest-first, as before, so a reposted
+    correction still wins dedupe."""
     entries: list[dict] = []
-    for post in posts:
+    header_country = None
+    for post in sorted(posts, key=lambda p: p.post_id):
+        header = _header_country(post)
+        if header is not None:
+            header_country = header or None
         post_dropped: list[dict] = []
         for raw_name in extract_names(post, dropped=post_dropped):
-            entry = entry_for_date(post, raw_name, today, source)
+            entry = entry_for_date(post, raw_name, today, source,
+                                   context_country=header_country)
             if entry is not None:
                 entries.append(entry)
         if dropped is not None:
             for d in post_dropped:
                 dropped.append({**d, "source": source["key"]})
+    entries.sort(key=lambda e: e["post_id"], reverse=True)
     return entries
 
 
@@ -1283,11 +1474,11 @@ def collect(today: date, *, use_api: bool = True, max_pages: int = 3, delay: flo
     Invite-link sources are API-only by construction.
 
     The posts are fetched ONCE, then tried day by day, newest first:
-    ``today``, ``today - 1 day``, ... back to ``today - lookback_days``.
-    The first day with >= 1 entry wins and its date becomes the
-    output's ``"date"`` (so a run before today's papers drop shows
-    yesterday's papers instead of an empty page). With
-    ``lookback_days=0`` this is the old today-only behaviour. When NO
+    ``today``, then ``today - 1 day`` (``lookback_days`` defaults to
+    1 — the owner window: previous day + today after midnight).
+    Latest verified issue per paper across that window wins; the
+    output's ``"date"`` is the newest entry date. With
+    ``lookback_days=0`` this is today-only. When NO
     day in the window has entries, the empty-day dict for ``today`` is
     returned — :func:`main` then keeps the previous files instead of
     writing it, so an empty file never overwrites a good page.
@@ -1345,22 +1536,23 @@ def collect(today: date, *, use_api: bool = True, max_pages: int = 3, delay: flo
     # Keep reports in SOURCES order.
     order = {s["key"]: i for i, s in enumerate(SOURCES)}
     reports.sort(key=lambda r: order.get(r["key"], 99))
-    # Latest VERIFIED edition per paper across the window (2026-12-16
-    # owner fix): papers drop at different hours per country, so a
-    # single winning day left Egypt showing 14/15 Dec while today's
+    # Latest VERIFIED edition per paper across the today+yesterday
+    # window (2026-12-16 owner fix, window narrowed 2026-12-17):
+    # papers drop at different hours per country, so a single
+    # winning day left Egypt showing 14/15 Dec while today's
     # Egyptian papers were already in the channel. Each paper keeps
-    # its own verified date (explicit filename/post date, else post
-    # Cairo date); today's edition replaces yesterday's the moment it
-    # appears, and a paper not yet out today stays labelled with its
-    # real date instead of vanishing or masquerading as today's.
+    # its own verified date (explicit filename date, else message
+    # Cairo date); today's edition replaces yesterday's the moment
+    # it appears, a paper not yet out today stays labelled with
+    # yesterday's real date, and anything older drops off.
     best: dict[tuple, dict] = {}
     dropped: list[dict] = []
     for back in range(lookback_days + 1):
         day = today - timedelta(days=back)
         for posts, source in fetched:
             for entry in entries_from_posts(posts, day, source, dropped=dropped if back == 0 else None):
-                key = (normalize_arabic(entry["name"]), entry["country"],
-                       entry.get("edition", "morning"))
+                key = (canonical_paper_key(entry["name"]),
+                       entry["country"], entry.get("edition", "morning"))
                 if key not in best:  # newest day first: first seen wins
                     best[key] = entry
     entries = list(best.values())
@@ -1540,7 +1732,7 @@ def watch_check(today: date, *, limit: int = 15, out=None):
         reports.append(report)
         if report["status"] == "error":
             any_error = True
-        for _back in range(3):
+        for _back in range(FALLBACK_LOOKBACK_DAYS + 1):
             entries.extend(entries_from_posts(posts, today - timedelta(days=_back), source))
     if any_error:
         return "unknown", entries, reports
