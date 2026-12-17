@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-17",
-  "generated_at": "2026-12-17T08:04:40.163552+00:00",
+  "generated_at": "2026-12-17T08:14:15.215636+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 10,
+      "entries": 9,
       "detail": ""
     },
     {
@@ -838,19 +838,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "اﻻوطن",
-      "country": "BH",
-      "country_name": "البحرين",
-      "flag": "🇧🇭",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-13",
-      "url": "https://t.me/Arabic_News_Papers/136245",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136245,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "عكاظ",
       "country": "SA",
       "country_name": "السعودية",
@@ -1325,10 +1312,10 @@
       "flag": "🌍",
       "region": "other",
       "edition": "morning",
-      "date": "2026-12-15",
-      "url": "https://t.me/Arabic_News_Papers/136357",
+      "date": "2026-12-17",
+      "url": "https://t.me/Arabic_News_Papers/136537",
       "handle": "Arabic_News_Papers",
-      "post_id": 136357,
+      "post_id": 136537,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
@@ -1445,7 +1432,7 @@
       "code": "BH",
       "name": "البحرين",
       "flag": "🇧🇭",
-      "count": 8
+      "count": 7
     },
     {
       "code": "OM",
@@ -1513,6 +1500,11 @@
   ],
   "dropped": [
     {
+      "name": "🇯🇴",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
       "name": "🇦🇪",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -1578,11 +1570,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇯🇴",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "16 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
@@ -1591,6 +1578,36 @@
       "name": "15 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
+    },
+    {
+      "name": "😄😁😄  صحف الامارات  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف السعودية  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "https://share.google/lx3K4Byugm7npWKvM",
+      "reason": "url",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف البحرين  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف قطر  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "😄😁😄  صحف لندن  😁😁😁",
@@ -1628,31 +1645,6 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
-      "name": "😄😁😄  صحف الامارات  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف البحرين  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف قطر  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف السعودية  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "😄😁😄  صحف يوم الاربعاء 16-12-26  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -1684,16 +1676,6 @@
     },
     {
       "name": "😄😁😄  صحف الاثنين 14-12-26  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "https://www.gdnonline.com/ePaperInteractive",
-      "reason": "url",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف اليوم الاحد 13-12-26  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
