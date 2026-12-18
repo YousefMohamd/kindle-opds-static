@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-18",
-  "generated_at": "2026-12-18T12:04:44.088317+00:00",
+  "generated_at": "2026-12-18T12:14:46.790780+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 65,
+      "entries": 59,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 11,
+      "entries": 18,
       "detail": ""
     },
     {
@@ -30,30 +30,30 @@
   ],
   "egypt": [
     {
-      "name": "الأخبار",
+      "name": "الاخبار",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
-      "date": "2026-12-17",
-      "url": "https://t.me/arabJournalism/254095",
-      "handle": "arabJournalism",
-      "post_id": 254095,
-      "source": "arabJournalism"
+      "date": "2026-12-18",
+      "url": "https://t.me/Arabic_News_Papers/136602",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136602,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
-      "name": "الأهرام",
+      "name": "الاهرام",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
-      "date": "2026-12-17",
-      "url": "https://t.me/arabJournalism/254090",
-      "handle": "arabJournalism",
-      "post_id": 254090,
-      "source": "arabJournalism"
+      "date": "2026-12-18",
+      "url": "https://t.me/Arabic_News_Papers/136596",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136596,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الأهرام المسائي",
@@ -69,17 +69,17 @@
       "source": "arabJournalism"
     },
     {
-      "name": "الجمهورية",
+      "name": "الجمهوريه",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
-      "date": "2026-12-17",
-      "url": "https://t.me/arabJournalism/254097",
-      "handle": "arabJournalism",
-      "post_id": 254097,
-      "source": "arabJournalism"
+      "date": "2026-12-18",
+      "url": "https://t.me/Arabic_News_Papers/136601",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136601,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الشروق",
@@ -88,11 +88,11 @@
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
-      "date": "2026-12-17",
-      "url": "https://t.me/arabJournalism/254094",
-      "handle": "arabJournalism",
-      "post_id": 254094,
-      "source": "arabJournalism"
+      "date": "2026-12-18",
+      "url": "https://t.me/Arabic_News_Papers/136598",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136598,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "اللواء الإسلامي",
@@ -114,24 +114,24 @@
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
-      "date": "2026-12-17",
-      "url": "https://t.me/arabJournalism/254091",
-      "handle": "arabJournalism",
-      "post_id": 254091,
-      "source": "arabJournalism"
+      "date": "2026-12-18",
+      "url": "https://t.me/Arabic_News_Papers/136597",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136597,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
-      "name": "المصري اليوم",
+      "name": "المصرى اليوم",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
-      "date": "2026-12-17",
-      "url": "https://t.me/arabJournalism/254096",
-      "handle": "arabJournalism",
-      "post_id": 254096,
-      "source": "arabJournalism"
+      "date": "2026-12-18",
+      "url": "https://t.me/Arabic_News_Papers/136600",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136600,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الوفد",
@@ -145,6 +145,19 @@
       "handle": "arabJournalism",
       "post_id": 254093,
       "source": "arabJournalism"
+    },
+    {
+      "name": "مصرى الوفد",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-18",
+      "url": "https://t.me/Arabic_News_Papers/136599",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136599,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
   ],
   "other": [
@@ -1025,7 +1038,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 9
+      "count": 10
     },
     {
       "code": "SA",
@@ -1184,21 +1197,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "https://t.me/joinchat/VGPv_tnlgUJlNjdl",
-      "reason": "url",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف الاثنين 14-12-26  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف الكويت  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "😄😁😄  صحف البحرين  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -1229,7 +1227,17 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "https://t.me/joinchat/VGPv_tnlgUJlNjdl",
+      "reason": "url",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف الثلاثاء 15-12-26  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف الكويت  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
