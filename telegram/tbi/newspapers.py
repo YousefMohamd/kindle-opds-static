@@ -467,12 +467,66 @@ PAPER_ALIASES = {
     "akhbar al youm": "اخبار اليوم",
     "akhbar alyoum": "اخبار اليوم",
     "masa": "المساء",
+    # Live 2026-12-18: the fallback channel posted today's الوفد as
+    # "مصرى الوفد" while the hub's yesterday issue sat beside it as
+    # "الوفد" — same paper, two entries, the stale one looking like
+    # a missing today issue. The adjective forms are unified
+    # generically in canonical_paper_key/classify below; these two
+    # are spelled out so the live case is greppable.
+    "مصري الوفد": "الوفد",
+    "الوطن السعوديه": "الوطن",
+    "الوطن القطريه": "الوطن",
+}
+
+# Country adjectives a channel may glue onto a paper name, as a
+# prefix ("مصرى الوفد", "الكويتية الأنباء") or a suffix ("الوفد
+# المصرية", "الرياضية السعودية") — live 2026-12-18, fallback
+# channel. Keys are normalize_arabic() forms (ة->ه, ى->ي, alefs
+# folded). The adjective names the country, never the paper: it is
+# stripped for display and for the dedupe key, EXCEPT when the whole
+# title is a known paper whose name contains it ("المصري اليوم",
+# "الوطن السعودية" — exact match in classify runs first, and
+# canonical_paper_key checks the known-name set before stripping).
+COUNTRY_ADJECTIVES = {
+    "مصري": "EG", "مصريه": "EG", "المصري": "EG", "المصريه": "EG",
+    "سعودي": "SA", "سعوديه": "SA", "السعودي": "SA", "السعوديه": "SA",
+    "اماراتي": "AE", "اماراتيه": "AE", "الاماراتي": "AE", "الاماراتيه": "AE",
+    "قطري": "QA", "قطريه": "QA", "القطري": "QA", "القطريه": "QA",
+    "كويتي": "KW", "كويتيه": "KW", "الكويتي": "KW", "الكويتيه": "KW",
+    "بحريني": "BH", "بحرينيه": "BH", "البحريني": "BH", "البحرينيه": "BH",
+    "عماني": "OM", "عمانيه": "OM", "العماني": "OM", "العمانيه": "OM",
+    "لبناني": "LB", "لبنانيه": "LB", "اللبناني": "LB", "اللبنانيه": "LB",
+    "اردني": "JO", "اردنيه": "JO", "الاردني": "JO", "الاردنيه": "JO",
+    "عراقي": "IQ", "عراقيه": "IQ", "العراقي": "IQ", "العراقيه": "IQ",
+    "سوري": "SY", "سوريه": "SY", "السوري": "SY", "السوريه": "SY",
+    "يمني": "YE", "يمنيه": "YE", "اليمني": "YE", "اليمنيه": "YE",
+    "سوداني": "SD", "سودانيه": "SD", "السوداني": "SD", "السودانيه": "SD",
+    "ليبي": "LY", "ليبيه": "LY", "الليبي": "LY", "الليبيه": "LY",
+    "تونسي": "TN", "تونسيه": "TN", "التونسي": "TN", "التونسيه": "TN",
+    "جزائري": "DZ", "جزائريه": "DZ", "الجزائري": "DZ", "الجزائريه": "DZ",
+    "مغربي": "MA", "مغربيه": "MA", "المغربي": "MA", "المغربيه": "MA",
+    "فلسطيني": "PS", "فلسطينيه": "PS", "الفلسطيني": "PS", "الفلسطينيه": "PS",
+    "موريتاني": "MR", "موريتانيه": "MR", "الموريتاني": "MR", "الموريتانيه": "MR",
 }
 
 
 def canonical_paper_key(name: str) -> str:
-    """Dedupe key for a paper name: normalized, alias-unified."""
+    """Dedupe key for a paper name: normalized, alias-unified, with a
+    glued-on country adjective stripped ("مصرى الوفد" / "الوفد
+    المصرية" -> "الوفد") so the fallback channel's today issue
+    replaces the hub's yesterday issue of the same paper instead of
+    sitting beside it. A whole title that IS a known paper
+    ("المصري اليوم") is never stripped."""
     norm = normalize_arabic(name)
+    if norm in PAPER_ALIASES:
+        return PAPER_ALIASES[norm]
+    tokens = norm.split(" ")
+    if len(tokens) >= 2 and norm not in {
+            normalize_arabic(known) for known in KNOWN_PAPERS}:
+        if tokens[0] in COUNTRY_ADJECTIVES:
+            norm = " ".join(tokens[1:])
+        elif tokens[-1] in COUNTRY_ADJECTIVES:
+            norm = " ".join(tokens[:-1])
     return PAPER_ALIASES.get(norm, norm)
 
 # Country hint words in a post's text/filename -> country. Checked only
@@ -1061,6 +1115,32 @@ def classify(raw_name: str, context_text: str = "", default_country=None):
     for known, code in KNOWN_PAPERS.items():
         if normalize_arabic(known) == norm and any("\u0600" <= c <= "\u06FF" for c in known):
             return known, code
+    # 1b. Country adjective glued onto the name, prefix or suffix
+    # ("مصرى الوفد" — the fallback channel's live 2026-12-18 form
+    # for today's الوفد — "الوفد المصرية", "الكويتية الأنباء"): the
+    # adjective is the country, the remainder is the paper. Exact
+    # known names already returned above, so "المصري اليوم" and
+    # "الوطن السعودية" are never shortened here. The remainder is
+    # canonicalized to its known display form when it has one.
+    _tokens = norm.split(" ")
+    if len(_tokens) >= 2 and (_tokens[0] in COUNTRY_ADJECTIVES
+                              or _tokens[-1] in COUNTRY_ADJECTIVES):
+        if _tokens[0] in COUNTRY_ADJECTIVES:
+            _code = COUNTRY_ADJECTIVES[_tokens[0]]
+            _remainder_norm = " ".join(_tokens[1:])
+            _remainder = _drop_first_word(display)
+        else:
+            _code = COUNTRY_ADJECTIVES[_tokens[-1]]
+            _remainder_norm = " ".join(_tokens[:-1])
+            _remainder = " ".join(display.split(" ")[:-1]).strip()
+        for known, _known_code in KNOWN_PAPERS.items():
+            if _norm_exact(known) == _norm_exact(_remainder):
+                return known, _code
+        for known, _known_code in KNOWN_PAPERS.items():
+            if normalize_arabic(known) == _remainder_norm and any(
+                    "\u0600" <= c <= "\u06FF" for c in known):
+                return known, _code
+        return _remainder, _code
     # 2. Leading country prefix (longest form first: "saudi arabia"
     #    before "saudi").
     for word, code in sorted(COUNTRY_PREFIXES, key=lambda wc: -len(wc[0])):
