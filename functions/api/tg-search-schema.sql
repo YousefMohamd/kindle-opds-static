@@ -43,6 +43,10 @@ CREATE TABLE IF NOT EXISTS books (
   id INTEGER PRIMARY KEY,
   title TEXT NOT NULL,
   author TEXT NOT NULL DEFAULT '',
+  -- Newspaper country-as-author, preserved here (2026-12-18
+  -- cleanup) instead of polluting author. Existing DBs:
+  -- ALTER TABLE books ADD COLUMN country TEXT NOT NULL DEFAULT '';
+  country TEXT NOT NULL DEFAULT '',
   source TEXT NOT NULL,
   kind TEXT NOT NULL DEFAULT 'channel',
   ext TEXT NOT NULL DEFAULT '',
