@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { onRequest, cleanList, aggregateCells, PURPOSES } from "./profile.js";
+import { onRequest, cleanList, cleanFirstName, aggregateCells, PURPOSES } from "./profile.js";
 function fakeKV(){const m=new Map();return{get:async(k,t)=>{const v=m.get(k);if(v===undefined)return null;return t==="json"?JSON.parse(v):v;},put:async(k,v)=>{m.set(k,v);},delete:async(k)=>{m.delete(k);},_m:m};}
 async function setup(){
   const kv=fakeKV();
@@ -60,6 +60,33 @@ test("export and delete cover profile + reading",async()=>{
   assert.equal(await kv.get("reading:google:sub-123"),null);
   const after=await (await call(null)).json();
   assert.equal(after.profile,null);
+});
+test("export and GET include the bot-captured first name (name), cleaned",async()=>{
+  const {kv,call}=await setup();
+  // No name stored yet: export reports name:null, never omits the key.
+  const exp0=await (await call({action:"export"})).json();
+  assert.equal(exp0.export.profile,null);
+  await call({action:"consent",purpose:"preferences",granted:true});
+  const exp1=await (await call({action:"export"})).json();
+  assert.equal(exp1.export.profile.name,null);
+  // Simulate the bot's captureTelegramFirstName writing `name` on the
+  // same shared record (with control chars / extra spaces to clean).
+  const pkey=[...kv._m.keys()].find(k=>k.startsWith("profile:"));
+  const rec=JSON.parse(kv._m.get(pkey));
+  rec.name="  أحمد\u0007  علي  ";
+  await kv.put(pkey,JSON.stringify(rec));
+  const exp2=await (await call({action:"export"})).json();
+  assert.equal(exp2.export.profile.name,"أحمد علي");
+  const view=await (await call(null)).json();
+  assert.equal(view.profile.name,"أحمد علي");
+  // A later website write (prefs) must not drop the stored name.
+  await call({action:"prefs",topics:["history"]});
+  const exp3=await (await call({action:"export"})).json();
+  assert.equal(exp3.export.profile.name,"أحمد علي");
+  // cleanFirstName mirrors the bot: cap 64 code points, non-string -> "".
+  assert.equal(cleanFirstName("x".repeat(100)).length,64);
+  assert.equal(cleanFirstName(42),"");
+  assert.equal(cleanFirstName(undefined),"");
 });
 test("cleanList caps and aggregate suppresses small cells",()=>{
   assert.equal(cleanList(Array.from({length:50},(_,i)=>"t"+i)).length,30);
