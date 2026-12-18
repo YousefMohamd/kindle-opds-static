@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-18",
-  "generated_at": "2026-12-18T20:15:01.147501+00:00",
+  "generated_at": "2026-12-18T20:25:21.315429+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -1280,6 +1280,11 @@
     },
     {
       "name": "😄😁😄  صحف الجمعه 18-12-26  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف السبت 19-12-26  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     }
