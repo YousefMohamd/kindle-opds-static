@@ -1573,3 +1573,70 @@ def test_registry_gaps_2026_12_17():
     assert newspapers.classify("الراي") == ("الراي", "KW")
     assert newspapers.classify("Bahrain Dt") == \
         ("Bahrain Daily Tribune", "BH")
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-18 regression: hub silent for today, fallback covered Egypt
+# per-paper, but today's الوفد arrived from the fallback channel as
+# "مصرى الوفد" (Arabic_News_Papers/136599) while the hub's yesterday
+# issue stayed beside it as "الوفد" (arabJournalism/254093) — owner
+# screenshot: duplicate-looking truncated name + الوفد dated
+# yesterday. اللواء الإسلامي that day was honestly yesterday's
+# (weekly, Thursday issue; no Friday issue in either channel).
+# ---------------------------------------------------------------------------
+
+DEC18 = date(2026, 12, 18)
+
+
+def test_country_adjective_variants_classify_to_the_paper_2026_12_18():
+    for raw in ("مصرى الوفد", "مصري الوفد", "مصرية الوفد",
+                "المصري الوفد", "الوفد المصرية", "الوفد المصري"):
+        assert newspapers.classify(raw) == ("الوفد", "EG"), raw
+        assert newspapers.canonical_paper_key(raw) == \
+            newspapers.canonical_paper_key("الوفد"), raw
+    # Other countries' adjective forms unify the same way.
+    assert newspapers.classify("الكويتية الأنباء") == ("الأنباء", "KW")
+    assert newspapers.classify("الرياضية السعودية") == ("الرياضية", "SA")
+    # Whole known names containing an adjective are never shortened.
+    assert newspapers.classify("المصري اليوم") == ("المصري اليوم", "EG")
+    assert newspapers.classify("المصرى اليوم") == ("المصري اليوم", "EG")
+    assert newspapers.canonical_paper_key("المصري اليوم") != \
+        newspapers.canonical_paper_key("اليوم")
+    assert newspapers.classify("الوطن السعودية") == ("الوطن السعودية", "SA")
+    # A weekly with no today issue keeps its honest yesterday date:
+    # never relabelled, and it drops off after the window.
+    assert newspapers.classify("اللواء الإسلامي") == ("اللواء الإسلامي", "EG")
+
+
+def test_fallback_today_issue_replaces_hub_yesterday_2026_12_18():
+    # Live shape: hub's last Egypt batch is Dec 17 (الوفد +
+    # اللواء الإسلامي), fallback posts Dec 18 Egypt with الوفد
+    # named "مصرى الوفد". Merged per-paper, today wins and no
+    # duplicate/stale الوفد remains; اللواء الإسلامي (no Dec 18
+    # issue anywhere) stays honestly dated Dec 17.
+    hub_posts = [
+        _post(254093, "2026-12-17T09:30:00+00:00",
+              files=[_doc("مصر - الوفد ١٧ ديسمبر ٢٠٢٦.pdf")]),
+        _post(254092, "2026-12-17T09:29:00+00:00",
+              files=[_doc("مصر - اللواء الإسلامي ١٧ ديسمبر ٢٠٢٦.pdf")]),
+    ]
+    fallback_posts = [
+        _post(136599, "2026-12-18T08:30:00+00:00",
+              channel="Arabic_News_Papers",
+              files=[_doc("مصرى الوفد 18-12-2026.pdf")]),
+        _post(136596, "2026-12-18T08:29:00+00:00",
+              channel="Arabic_News_Papers",
+              files=[_doc("الاهرام 18-12-2026.pdf")]),
+    ]
+    best = {}
+    for back in range(newspapers.FALLBACK_LOOKBACK_DAYS + 1):
+        day = DEC18 - newspapers.timedelta(days=back)
+        for posts in (hub_posts, fallback_posts):
+            for e in newspapers.entries_from_posts(posts, day, HUB):
+                key = (newspapers.canonical_paper_key(e["name"]),
+                       e["country"], e["edition"])
+                best.setdefault(key, e)
+    by_name = {e["name"]: e["date"] for e in best.values()}
+    assert by_name == {"الوفد": "2026-12-18",
+                       "الأهرام": "2026-12-18",
+                       "اللواء الإسلامي": "2026-12-17"}
