@@ -378,6 +378,61 @@ export function queryWords(text) {
     .filter((w) => w.length >= 2);
 }
 
+// --- author display guard (2026-12-18) -------------------------------------
+// Mirror of the bot's author-rules.ts denylist (incl. the
+// 2026-12-16 ecosystem extension): a stale D1 row whose author is
+// a country / generic word / source name / junk phrase /
+// placeholder must never SHOW that junk on the website, even
+// before a maintenance pass cleans the row. D1 itself was cleaned
+// 2026-12-18 (~30k rows, country preserved in books.country);
+// this is the display-time belt to that braces. Real surnames
+// (البخاري, الطبري, نجيب محفوظ) are deliberately NOT listed.
+const AUTHOR_DENYLIST_RAW = [
+  "الإمارات", "مصر", "الكويت", "عمان", "البحرين", "قطر", "لندن",
+  "اليمن", "فلسطين", "الأردن", "العراق", "لبنان", "السعودية",
+  "دبي", "السعودي", "qatar", "oman", "kuwait",
+  "المتميزون", "مجلة", "ملحق", "موسوعة", "الثاني", "الأول", "الثالث",
+  "العربي", "العربية", "الإسلامي", "الإسلامية", "الإسلام", "القرآن",
+  "الحديث", "تفسير", "تاريخ", "الكتب", "سلسلة", "دراسة", "هجرية",
+  "إعراب", "الخاصة", "حاشية", "السلام", "نظم", "نهاية", "النبوية",
+  "عمدة", "أسلوبية", "الميزان", "للقراءة", "العثمانية", "الاضواء",
+  "شرح", "مجموع", "المعاصر", "جريدة", "دكتور", "الله", "والسنة",
+  "sk,", "sk", "lib.sk)", "lib", "Foulabook.com", "Science",
+  "englishare", "almanahil", "A", "z", "s", "com", "،العدد",
+  "في", "فيها", "من", "المصري", "وخاطئة",
+  "Z-Library", "z-lib.org", "ketabpedia.com", "حبًا للقراءة",
+  "ساحر الكتب", "عصير الكتب", "التفسير", "الموسوعة", "التاريخ",
+  "الدكتور", "مؤسسة النقد السعودية",
+];
+function squashAuthor(text) {
+  return normalizeArabic(String(text || "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ""))
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+const AUTHOR_DENYLIST = new Set(AUTHOR_DENYLIST_RAW.map(squashAuthor));
+const AUTHOR_JUNK_FIRST = new Set(
+  ["الجزء", "المجلد", "العدد", "الكتاب", "مكتبة", "دار", "سلسلة"].map((w) => normalizeQuery(w)),
+);
+const AUTHOR_PLACEHOLDERS = new Set([
+  "اسم المولف", "غير معروف", "مولف غير معروف", "unknown", "unknown author",
+]);
+
+/** Author safe to DISPLAY, or null: placeholder / denylisted
+ *  (incl. ال-variants) / junk-phrase authors are dropped; a real
+ *  name passes through unchanged. Exported for tests. */
+export function cleanDisplayAuthor(author) {
+  const a = author && String(author).trim() ? String(author).trim() : "";
+  if (!a) return null;
+  const norm = normalizeQuery(a).replace(/[^\p{L}\p{N} ]+/gu, "").replace(/\s+/g, " ").trim();
+  if (AUTHOR_PLACEHOLDERS.has(norm)) return null;
+  const sq = squashAuthor(a);
+  if (AUTHOR_DENYLIST.has(sq)) return null;
+  if (sq.startsWith("ال") && sq.length > 2 && AUTHOR_DENYLIST.has(sq.slice(2))) return null;
+  const first = normalizeQuery(a).split(/[^\p{L}\p{N}]+/u).filter(Boolean)[0];
+  if (first && AUTHOR_JUNK_FIRST.has(first)) return null;
+  return a;
+}
+
 // --- format token ------------------------------------------------------
 // The 22 book formats the indexer recognises (BOOK_EXTS in
 // bot/src/group-index.ts, a port of tbi/books.py). A query whose LAST
@@ -1443,7 +1498,7 @@ export async function d1SearchLadder(db, words, limit, offset, source, format, v
 // user-reported, ► = system/moderation flag). The result carries it
 // so the website + bot can render the two badges differently.
 function toResult(row, flagged, includeUrl, fp = "", reported = false) {
-  const author = row.author && String(row.author).trim() ? row.author : null;
+  const author = cleanDisplayAuthor(row.author);
   const ext = (row.ext || "").trim().toUpperCase();
   const links = gatedLinks(row, !!flagged, fp);
   const out = {
@@ -1840,7 +1895,7 @@ export async function d1Autocomplete(db, rawPrefix, limit = 10) {
       .prepare("SELECT title, author, cnt FROM prefix_counts WHERE prefix = ? ORDER BY cnt DESC, title ASC LIMIT ?")
       .bind(key, limit)
       .all();
-    return (results || []).map((r) => ({ title: r.title, author: r.author || null }));
+    return (results || []).map((r) => ({ title: r.title, author: cleanDisplayAuthor(r.author) }));
   } catch {
     return [];
   }
