@@ -13,6 +13,12 @@
 //   session cookie; any user id in the body is ignored.
 // - Export and delete from day one. Delete removes the profile record
 //   and the reading-sync record for the same identity.
+// - Display name (2026-12-18, owner-approved): the bot captures the
+//   Telegram FIRST name only on this same record under `name` (for
+//   the owner-only monitor name+ID table). It is not a consent
+//   purpose, is shown back only to the user themself (publicView,
+//   so GET and export include it), and delete removes it with the
+//   record. Mirrors bot src/profile-prefs.ts publicView exactly.
 // Storage: KV profile:<pseudonym> (one record per user; a dedicated
 // D1 is the documented next step when volume justifies it).
 function json(o,s=200){return new Response(JSON.stringify(o),{status:s,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});}
@@ -58,8 +64,17 @@ function blankProfile(){
   return {consent:{},prefs:{topics:[],authors:[],languages:[]},
     contact:{},created_at:new Date().toISOString()};
 }
+// Same cleaning as the bot's cleanFirstName (profile-prefs.ts):
+// control characters stripped, whitespace collapsed, capped at 64
+// code points. Returns "" for anything empty/non-string.
+export function cleanFirstName(v){
+  if(typeof v!=="string")return "";
+  const s=v.replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim();
+  return [...s].slice(0,64).join("").trim();
+}
 function publicView(p){
-  return {consent:p.consent||{},prefs:p.prefs||{topics:[],authors:[],languages:[]},
+  return {name:cleanFirstName(p.name)||null,
+    consent:p.consent||{},prefs:p.prefs||{topics:[],authors:[],languages:[]},
     contact:{email:(p.contact&&p.contact.email)||null,
       has_email_hash:!!(p.contact&&p.contact.email_hash),
       has_phone_hash:!!(p.contact&&p.contact.phone_hash)},
