@@ -178,6 +178,15 @@ _DENYLIST_JUNK = [
 _DENYLIST_PRONOUNS = ["في", "فيها", "من"]
 # Known-wrong single-word authors from the user reports.
 _DENYLIST_KNOWN = ["المصري", "وخاطئة"]
+# 2026-12-16 ecosystem extension (D1 audit gaps, mirrored from the
+# bot's author-rules.ts 2026-12-18): source/site names and generic
+# subject words, never a person's name. Z-Library alone was 3,437
+# D1 rows. Multi-word entries match by whole squashed form only.
+_DENYLIST_ECOSYSTEM = [
+    "Z-Library", "z-lib.org", "ketabpedia.com", "حبًا للقراءة",
+    "ساحر الكتب", "عصير الكتب", "التفسير", "الموسوعة", "التاريخ",
+    "الدكتور", "مؤسسة النقد السعودية",
+]
 
 _DENYLIST_RAW: list[str] = (
     _DENYLIST_COUNTRIES_AR
@@ -186,6 +195,7 @@ _DENYLIST_RAW: list[str] = (
     + _DENYLIST_JUNK
     + _DENYLIST_PRONOUNS
     + _DENYLIST_KNOWN
+    + _DENYLIST_ECOSYSTEM
 )
 
 # Normalized (squashed) forms — the lookup set.
@@ -204,7 +214,69 @@ def is_denylisted_author(author: str) -> bool:
     happens for a real name)."""
     if not author or not author.strip():
         return False
-    return _squash(author) in _DENYLIST_NORM
+    sq = _squash(author)
+    if sq in _DENYLIST_NORM:
+        return True
+    # ال-variant escape (audit 2026-12-15): "الموسوعة" vs "موسوعة".
+    # Only fires when the stripped base is itself denylisted, so a
+    # real surname starting with ال (البخاري) is never cleared.
+    if sq.startswith("ال") and len(sq) > 2:
+        return sq[2:] in _DENYLIST_NORM
+    return False
+
+
+# --- placeholder authors ---------------------------------------------------
+# Mirrors the bot's PLACEHOLDER_AUTHORS (normalized forms).
+_PLACEHOLDER_AUTHORS = frozenset({
+    "اسم المولف", "غير معروف", "مولف غير معروف",
+    "unknown", "unknown author",
+})
+
+
+def is_placeholder_author(author: str) -> bool:
+    """True when an author string is a placeholder / "unknown"
+    value rather than a real name."""
+    norm = re.sub(r"[^\w ]", "", normalize_for_author(author or ""))
+    return re.sub(r"\s+", " ", norm).strip() in _PLACEHOLDER_AUTHORS
+
+
+# --- author verdict + newspaper country (2026-12-16/18 ecosystem) ----------
+# One classification every path can share (index, D1 sync guard,
+# cleanup): WHY an author would be cleared, so newspaper
+# country-as-author is preserved into books.country instead of
+# silently deleted. Mirrors authorVerdict in author-rules.ts.
+_COUNTRY_CANONICAL = {
+    _squash(k): v for k, v in {
+        "الإمارات": "الإمارات", "مصر": "مصر", "الكويت": "الكويت",
+        "عمان": "عُمان", "البحرين": "البحرين", "قطر": "قطر",
+        "اليمن": "اليمن", "فلسطين": "فلسطين", "الأردن": "الأردن",
+        "العراق": "العراق", "لبنان": "لبنان", "السعودية": "السعودية",
+        "دبي": "دبي", "لندن": "لندن",
+        "qatar": "قطر", "oman": "عُمان", "kuwait": "الكويت",
+    }.items()
+}
+
+
+def country_author(author: str) -> str:
+    """Canonical country name when the author IS a newspaper
+    country-as-author value, else "". Bidi/emoji/punctuation
+    variants squash to the same key."""
+    return _COUNTRY_CANONICAL.get(_squash(author or ""), "")
+
+
+def author_verdict(author: str, title: str) -> str:
+    """keep | empty | country | denylist | junk-phrase | fragment."""
+    if not author or not author.strip() or is_placeholder_author(author):
+        return "empty"
+    if country_author(author):
+        return "country"
+    if is_denylisted_author(author):
+        return "denylist"
+    if is_junk_phrase_author(author):
+        return "junk-phrase"
+    if is_title_fragment_author(author, title):
+        return "fragment"
+    return "keep"
 
 
 def is_title_fragment_author(author: str, title: str) -> bool:
@@ -236,6 +308,8 @@ def clean_author(title: str, author: str) -> str:
     runtime lookup verifies it at search time)."""
     author = (author or "").strip()
     if not author:
+        return extract_author_from_title(title)
+    if is_placeholder_author(author):
         return extract_author_from_title(title)
     if is_denylisted_author(author):
         return extract_author_from_title(title)
