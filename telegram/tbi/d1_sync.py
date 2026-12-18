@@ -99,6 +99,32 @@ import sys
 import unicodedata
 from pathlib import Path
 
+# Author guard (2026-12-18): a re-sync from uncleaned shards/index
+# must never reintroduce junk authors cleaned out of D1 on
+# 2026-12-18 (~30k rows). Every SQL path below emits the GUARDED
+# author; newspaper country-as-author is preserved into
+# books.country instead of being deleted.
+try:
+    from . import author_rules as _author_rules
+except ImportError:  # standalone file next to author_rules.py
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import author_rules as _author_rules  # type: ignore
+
+
+def guarded_author(b: dict) -> tuple[str, str]:
+    """(author, country) safe to store for book dict ``b``:
+    country-as-author -> ("", canonical country); denylist /
+    junk-phrase / placeholder / title-fragment -> ("", "");
+    a plausible name is returned unchanged. Clear-only — no
+    name recovery here (that stays at index time)."""
+    author = b.get("author") or ""
+    verdict = _author_rules.author_verdict(author, b.get("title") or "")
+    if verdict == "country":
+        return "", _author_rules.country_author(author)
+    if verdict == "keep":
+        return author, b.get("country") or ""
+    return "", b.get("country") or ""
+
 # D1 free tier: 100,000 rows written/day (the hard cap the whole
 # project shares). One book DIRECTLY costs 2 rows (books +
 # books_fts). FTS5 also writes its shadow tables (fts_data /
@@ -315,11 +341,13 @@ def update_sql(b: dict) -> str:
     fresh one inserted for the same rowid. No new id is consumed
     (unlike the INSERT path), so a changed book never shifts the
     id sequence."""
+    author, country = guarded_author(b)
     fts_title = normalize_for_fts(b["title"])
-    fts_author = normalize_for_fts(b["author"])
+    fts_author = normalize_for_fts(author)
     return "\n".join([
         "UPDATE books SET "
-        f"title={sql_escape(b['title'])},author={sql_escape(b['author'])},"
+        f"title={sql_escape(b['title'])},author={sql_escape(author)},"
+        f"country={sql_escape(country)},"
         f"source={sql_escape(b['source'])},kind={sql_escape(b['kind'])},"
         f"ext={sql_escape(b['ext'])},size={sql_escape(b['size'])},"
         f"date={sql_escape(b['date'])},filename={sql_escape(b['filename'])} "
@@ -356,14 +384,16 @@ def update_sql_by_url(b: dict, row_id: int | None = None) -> str:
     The older duplicate rows are left untouched (metadata is NEVER
     deleted) and listed in the sync report.
     """
+    author, country = guarded_author(b)
     fts_title = normalize_for_fts(b["title"])
-    fts_author = normalize_for_fts(b["author"])
+    fts_author = normalize_for_fts(author)
     where = f"url={sql_escape(b['url'])}"
     if row_id is not None:
         where += f" AND id={int(row_id)}"
     return "\n".join([
         "UPDATE books SET "
-        f"title={sql_escape(b['title'])},author={sql_escape(b['author'])},"
+        f"title={sql_escape(b['title'])},author={sql_escape(author)},"
+        f"country={sql_escape(country)},"
         f"source={sql_escape(b['source'])},kind={sql_escape(b['kind'])},"
         f"ext={sql_escape(b['ext'])},size={sql_escape(b['size'])},"
         f"date={sql_escape(b['date'])},filename={sql_escape(b['filename'])} "
@@ -400,12 +430,12 @@ def batch_sql(books: list[dict], start_id: int, changed: Optional[list[dict]] = 
         bid = next_id
         next_id += 1
         title = b["title"]
-        author = b["author"]
+        author, country = guarded_author(b)
         url = b["url"]
         filename = b["filename"]
         lines.append(
-            "INSERT OR IGNORE INTO books(id,title,author,source,kind,ext,size,date,url,filename) VALUES "
-            f"({bid},{sql_escape(title)},{sql_escape(author)},"
+            "INSERT OR IGNORE INTO books(id,title,author,country,source,kind,ext,size,date,url,filename) VALUES "
+            f"({bid},{sql_escape(title)},{sql_escape(author)},{sql_escape(country)},"
             f"{sql_escape(b['source'])},{sql_escape(b['kind'])},"
             f"{sql_escape(b['ext'])},{sql_escape(b['size'])},"
             f"{sql_escape(b['date'])},{sql_escape(url)},{sql_escape(filename)});"
