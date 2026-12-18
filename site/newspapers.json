@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-18",
-  "generated_at": "2026-12-18T12:34:20.648333+00:00",
+  "generated_at": "2026-12-18T12:41:50.868626+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 59,
+      "entries": 58,
       "detail": ""
     },
     {
@@ -135,19 +135,6 @@
     },
     {
       "name": "الوفد",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-17",
-      "url": "https://t.me/arabJournalism/254093",
-      "handle": "arabJournalism",
-      "post_id": 254093,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "مصرى الوفد",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
@@ -1038,7 +1025,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 10
+      "count": 9
     },
     {
       "code": "SA",
