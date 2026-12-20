@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-20",
-  "generated_at": "2026-12-20T02:44:45.085099+00:00",
+  "generated_at": "2026-12-20T03:05:01.494328+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 42,
+      "entries": 41,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 9,
+      "entries": 10,
       "detail": ""
     },
     {
@@ -623,11 +623,11 @@
       "flag": "🇯🇴",
       "region": "arab",
       "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254208",
-      "handle": "arabJournalism",
-      "post_id": 254208,
-      "source": "arabJournalism"
+      "date": "2026-12-20",
+      "url": "https://t.me/Arabic_News_Papers/136651",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136651,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الغد",
@@ -851,11 +851,6 @@
       "name": "19 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
-    },
-    {
-      "name": "😄😁😄  صحف الثلاثاء 15-12-26  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "😄😁😄  صحف الكويت  😁😁😁",
