@@ -267,8 +267,7 @@
             authors: split("prefs-authors"), languages: split("prefs-languages") });
       }).then(function () {
         var email = document.getElementById("contact-email").value.trim();
-        var phone = document.getElementById("contact-phone").value.trim();
-        if (email || phone) return api({ action: "contact", email: email, phone: phone });
+        if (email) return api({ action: "contact", email: email });
       }).then(function () { line.textContent = "Saved. Unticking a box deletes that data."; })
         .catch(function () { line.textContent = "Could not save — try again."; });
     };
