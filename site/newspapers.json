@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-20",
-  "generated_at": "2026-12-20T10:24:23.798758+00:00",
+  "generated_at": "2026-12-20T10:47:54.165685+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -1267,11 +1267,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "😄😁😄  صحف الامارات  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "😄😁😄  صحف الاردن  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -1323,6 +1318,11 @@
     },
     {
       "name": "😄😁😄  صحف البحرين  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف الامارات  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
