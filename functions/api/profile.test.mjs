@@ -34,7 +34,7 @@ test("prefs require consent; consent then prefs saved under pseudonym",async()=>
   const after=await (await call(null)).json();
   assert.deepEqual(after.profile.prefs.topics,[]);
 });
-test("phone stored only as hash; email raw only with newsletter consent",async()=>{
+test("website never stores a typed phone; email raw only with newsletter consent",async()=>{
   const {kv,call}=await setup();
   await call({action:"contact",phone:"+201012345678",email:"A@B.com"});
   const raw=[...kv._m.values()].join(" ");
@@ -44,7 +44,9 @@ test("phone stored only as hash; email raw only with newsletter consent",async()
   await call({action:"contact",email:"a@b.com"});
   const view=await (await call(null)).json();
   assert.equal(view.profile.contact.email,"a@b.com");
-  assert.equal(view.profile.contact.has_phone_hash,true);
+  assert.equal(view.profile.contact.has_phone_hash,false); // typed phone ignored (2026-12-20)
+  // Phone-only contact saves nothing.
+  assert.equal((await call({action:"contact",phone:"+201012345678"})).status,400);
   await call({action:"consent",purpose:"newsletter",granted:false});
   const view2=await (await call(null)).json();
   assert.equal(view2.profile.contact.email,null);
