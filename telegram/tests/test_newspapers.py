@@ -385,7 +385,7 @@ def test_render_home_static_egypt_empty_notice():
     data["egypt"] = []
     data["empty"] = False
     html = newspapers.render_home_section(data)
-    assert "لا توجد جرائد مصرية اليوم" in html
+    assert "🇪🇬 مصر — غير متوفر اليوم" in html
     # No "مصر" section heading when there are no Egyptian papers.
     assert "<h3>🇪🇬 مصر</h3>" not in html
     # The other countries' papers are still reachable from here.
@@ -398,7 +398,7 @@ def test_render_static_empty_day_notice():
     assert data["empty"] is True
     for html in (newspapers.render_home_section(data),
                  newspapers.render_other_section(data)):
-        assert "لا يوجد جرائد اليوم" in html
+        assert "غير متوفر اليوم" in html
         assert "fetch(" not in html
         assert "<ul>" not in html
 
@@ -477,7 +477,7 @@ def test_main_write_empty_bakes_pages(tmp_path):
     assert rc == 0
     front = (tmp_path / "index.html").read_text(encoding="utf-8")
     other = (tmp_path / "site" / "newspapers" / "index.html").read_text(encoding="utf-8")
-    assert "لا يوجد جرائد اليوم" in front and "لا يوجد جرائد اليوم" in other
+    assert "غير متوفر اليوم" in front and "غير متوفر اليوم" in other
     assert "fetch(" not in front and "fetch(" not in other
 
 
@@ -492,7 +492,8 @@ def test_committed_pages_are_static_no_fetch():
         # The loading placeholder is gone — the page shows real content
         # (an empty-day notice, or the paper list) with JS disabled.
         assert "جارٍ تحميل جرائد اليوم" not in html
-        assert ("لا يوجد جرائد اليوم" in html
+        assert ("غير متوفر اليوم" in html
+                or "لا يوجد جرائد اليوم" in html
                 or "لا توجد جرائد مصرية اليوم" in html
                 or ("<ul>" in html and "t.me/" in html))
         # No PDF link is ever served from our site.
@@ -1126,11 +1127,13 @@ def test_guard_backstop_empty_new_day_allowed():
     assert reason.startswith("G3")
 
 
-def test_guard_watch_empty_new_day_blocked():
+def test_guard_watch_empty_new_day_publishes_unavailable_2026_12_20():
+    # Today-only: yesterday's papers must come down even in watch
+    # mode when sources read OK — «غير متوفر اليوم» instead.
     old = _gdata(date(2026, 11, 11), 10, 68)
     new = _gdata(TODAY, 0, 0)
     allowed, reason = newspapers.guard_publish(new, old, backstop=False)
-    assert allowed is False
+    assert allowed is True
     assert reason.startswith("G3")
 
 
@@ -1402,7 +1405,8 @@ def test_egyptian_registry_and_bidi_isolates_2026_12_16():
 
 
 def test_latest_edition_per_paper_keeps_own_date():
-    # صباح الخير dated 15th stays labelled 15th; الأهرام 16th replaces 15th.
+    # Today-only (2026-12-20): صباح الخير dated 15th is NOT listed on
+    # the 16th; الأهرام 16th is.
     posts = [
         _post(10, "2026-12-16T08:00:00+00:00",
               files=[_doc("مصر - صباح الخير ١٥ ديسمبر ٢٠٢٦.pdf")]),
@@ -1418,8 +1422,7 @@ def test_latest_edition_per_paper_keeps_own_date():
             key = (newspapers.normalize_arabic(e["name"]), e["country"], e["edition"])
             best.setdefault(key, e)
     by_name = {e["name"]: e["date"] for e in best.values()}
-    assert by_name["صباح الخير"] == "2026-12-15"
-    assert by_name["الأهرام"] == "2026-12-16"
+    assert by_name == {"الأهرام": "2026-12-16"}
 
 
 # ---------------------------------------------------------------------------
@@ -1445,13 +1448,13 @@ def _latest_per_paper(posts, today=DEC17, source=HUB):
     return list(best.values())
 
 
-def test_window_is_today_plus_yesterday_only_2026_12_17():
-    assert newspapers.FALLBACK_LOOKBACK_DAYS == 1
+def test_window_is_today_only_2026_12_20():
+    assert newspapers.FALLBACK_LOOKBACK_DAYS == 0
     posts = [
         # Today's Egypt batch (hub, ~11:30 Cairo).
         _post(254090, "2026-12-17T09:30:00+00:00",
               files=[_doc("مصر - الأهرام ١٧ ديسمبر ٢٠٢٦.pdf")]),
-        # Yesterday's issue, not yet replaced: stays, honestly dated.
+        # Yesterday's issue: NOT listed (today-only, 2026-12-20).
         _post(253988, "2026-12-16T09:30:00+00:00",
               files=[_doc("مصر - أخبار الرياضة ١٦ ديسمبر ٢٠٢٦.pdf")]),
         # Two days old (weekly صباح الخير Dec 15): drops off.
@@ -1462,8 +1465,7 @@ def test_window_is_today_plus_yesterday_only_2026_12_17():
               files=[_doc("اليمن - الثورة تعز ١٢ ديسمبر ٢٠٢٦.pdf")]),
     ]
     by_name = {e["name"]: e["date"] for e in _latest_per_paper(posts)}
-    assert by_name == {"الأهرام": "2026-12-17",
-                       "أخبار الرياضة": "2026-12-16"}
+    assert by_name == {"الأهرام": "2026-12-17"}
 
 
 def test_old_issue_reposted_today_is_never_relabelled_2026_12_17():
@@ -1613,7 +1615,7 @@ def test_fallback_today_issue_replaces_hub_yesterday_2026_12_18():
     # اللواء الإسلامي), fallback posts Dec 18 Egypt with الوفد
     # named "مصرى الوفد". Merged per-paper, today wins and no
     # duplicate/stale الوفد remains; اللواء الإسلامي (no Dec 18
-    # issue anywhere) stays honestly dated Dec 17.
+    # issue anywhere) is NOT listed (today-only, 2026-12-20).
     hub_posts = [
         _post(254093, "2026-12-17T09:30:00+00:00",
               files=[_doc("مصر - الوفد ١٧ ديسمبر ٢٠٢٦.pdf")]),
@@ -1638,5 +1640,35 @@ def test_fallback_today_issue_replaces_hub_yesterday_2026_12_18():
                 best.setdefault(key, e)
     by_name = {e["name"]: e["date"] for e in best.values()}
     assert by_name == {"الوفد": "2026-12-18",
-                       "الأهرام": "2026-12-18",
-                       "اللواء الإسلامي": "2026-12-17"}
+                       "الأهرام": "2026-12-18"}
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-20 owner decision: today-only, «غير متوفر اليوم» per country.
+# ---------------------------------------------------------------------------
+
+def test_unavailable_countries_listed_and_rendered_2026_12_20():
+    data = _gdata(TODAY, 1, 1)  # Egypt + Saudi only
+    codes = [c["code"] for c in data["unavailable_countries"]]
+    assert "EG" not in codes and "SA" not in codes
+    assert "YE" in codes and "LB" in codes
+    assert all(c["note"] == "غير متوفر اليوم"
+               for c in data["unavailable_countries"])
+    html = newspapers.render_other_section(data)
+    assert 'id="country-YE"' in html and "غير متوفر اليوم" in html
+    # Available sections still list their today papers.
+    assert 'id="country-EG"' in html
+
+
+def test_guard_mixed_old_file_today_only_cleanup_2026_12_20():
+    # Old file dated today but mostly yesterday's issues: removing
+    # them must not trip the steep-drop guard.
+    old_entries = [_gent(f"قديمة {i}", "EG", "egypt", date(2026, 11, 11),
+                         f"https://t.me/arabJournalism/{300 + i}")
+                   for i in range(40)]
+    old_entries += [_gent("الأهرام", "EG", "egypt", TODAY,
+                          "https://t.me/arabJournalism/400")]
+    old = newspapers.build_data(TODAY, old_entries, [])
+    new = _gdata(TODAY, 1, 0)
+    allowed, _reason = newspapers.guard_publish(new, old, backstop=False)
+    assert allowed is True
