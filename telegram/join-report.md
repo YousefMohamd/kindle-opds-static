@@ -1,22 +1,22 @@
 # Telegram group-join report (slow join, v0.4.6)
 
-Run at 2026-12-19T16:19:16.372604+00:00 — batch: up to 2 groups per run, every 12 h (~4 groups/day).
+Run at 2026-12-20T02:55:07.089760+00:00 — batch: up to 2 groups per run, every 12 h (~4 groups/day).
 
 Joined: 1 | already a member: 1 | failed: 0
 
 ## Newly joined
 
-- @pdf_novels — folder: added
+- @Sa7eralkutub — folder: added
 
 ## Already a member (no join sent)
 
-- @pdfkotab19 — folder: added
+- @read00 — folder: added
 
 ## Overall progress
 
-- joined: 60
-- already_member: 52
-- pending: 56
+- joined: 61
+- already_member: 53
+- pending: 54
 - failed: 4
 - flood_wait: 0
 - total groups: 172
