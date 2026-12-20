@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-20",
-  "generated_at": "2026-12-20T06:04:32.037935+00:00",
+  "generated_at": "2026-12-20T06:14:39.349331+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -853,11 +853,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "😄😁😄  صحف الكويت  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "😄😁😄  صحف البحرين  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -914,6 +909,11 @@
     },
     {
       "name": "😄😁😄  صحف يوم الاربعاء 16-12-26  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف الكويت  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
