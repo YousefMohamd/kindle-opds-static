@@ -5,9 +5,13 @@
 // - Minimum data: preferences are topics/authors/languages the user
 //   types or picks; no raw search text, no IP, no event tracking is
 //   wired here, and nothing is collected before consent.
-// - Phone numbers are stored ONLY as an HMAC hash (never raw, never in
-//   logs). Email is stored raw only under newsletter consent (needed
-//   to send); otherwise only its HMAC hash.
+// - No manual phone field on the website (owner decision
+//   2026-12-20): an unverified typed number is never accepted or
+//   stored here. Phone registration is bot-only (Telegram
+//   request_contact proves ownership; the bot stores only an HMAC
+//   hash on this same record, shown as has_phone_hash). Email is
+//   stored raw only under newsletter consent (needed to send);
+//   otherwise only its HMAC hash.
 // - Records live under a pseudonym: HMAC(server key,
 //   "rlibook-profile-v1:"+identity). Identity comes only from the
 //   session cookie; any user id in the body is ignored.
@@ -127,7 +131,8 @@ export async function onRequest(context){
       languages:cleanList(body.languages)};
   }else if(action==="contact"){
     const email=String(body.email||"").trim().toLowerCase();
-    const phone=String(body.phone||"").replace(/[^\d+]/g,"");
+    // body.phone is deliberately ignored: no unverified phone write
+    // path on the website (2026-12-20). Bot registration untouched.
     if(email){
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
         return json({ok:false,error:"invalid email"},400);
@@ -135,13 +140,7 @@ export async function onRequest(context){
       if(p.consent.newsletter&&p.consent.newsletter.granted)p.contact.email=email;
       else delete p.contact.email;
     }
-    if(phone){
-      if(!/^\+?\d{8,15}$/.test(phone))
-        return json({ok:false,error:"invalid phone"},400);
-      const e164=phone.startsWith("+")?phone:"+"+phone;
-      p.contact.phone_hash=await hmacHex(key,"rlibook-phone-v1:"+e164);
-    }
-    if(!email&&!phone)return json({ok:false,error:"nothing to save"},400);
+    if(!email)return json({ok:false,error:"nothing to save"},400);
   }else{
     return json({ok:false,error:"unknown action"},400);
   }
