@@ -64,26 +64,17 @@ Reading paths (in order, per source):
      ``unavailable_no_credentials`` and are skipped.
 
 Daily rotation: the generator OVERWRITES ``site/newspapers.json`` on
-every run. The window is TODAY + YESTERDAY only (owner design
-2026-12-17: look at the last messages of the previous day and today
-after midnight): each paper shows its latest verified issue inside
-that window with its own true date beside its name, and anything
-older drops off instead of lingering for a week (the 7-day window
-left Dec 12/14/15 papers on the Dec 17 page). Before today's batch
-for a country drops, yesterday's issue stays, honestly dated
-yesterday; the moment today's issue appears it replaces it. If NO
-day in the window has entries,
-the run writes NOTHING: the previous JSON and the two baked HTML
-pages are left untouched and the run exits 0 with a
-``NO ENTRIES — keeping previous files`` log line. A 0-entry file is
-NEVER committed over a good page — an empty page (2026-11-17: the
-generator overwrote the non-empty 11-15 page with a 3,139-byte empty
-one because no 11-17 papers had been posted yet) is strictly worse
-than showing the latest available day's papers. The same guard
-applies to the ``--write-empty`` fallback: it only writes the empty
-file when no previous file exists at all (first-run bootstrap) —
-otherwise the guard blocks it (no source read OK) and the previous
-files stay.
+every run. The window is TODAY ONLY (owner decision 2026-12-20,
+superseding the 2026-12-17 today+yesterday window): a paper is
+listed only when its verified issue date is today (Africa/Cairo);
+yesterday's issue is never shown and never relabelled. A country
+with no today-dated papers is listed under ``unavailable_countries``
+and rendered with the phrase «غير متوفر اليوم» instead of old
+issues. When sources read OK and today has no papers at all, the
+honest empty/unavailable page IS published (the previous day's
+papers must not linger); a failed read still publishes nothing.
+The ``--write-empty`` fallback only writes when no previous file
+exists at all (first-run bootstrap).
 
 Publish guard: before EVERY write (watch and backstop alike),
 :func:`guard_publish` decides whether the new data may overwrite the
@@ -186,14 +177,14 @@ from .scrape import Post
 
 CAIRO_TZ = ZoneInfo("Africa/Cairo") if ZoneInfo is not None else timezone(timedelta(hours=2))
 
-# Freshness window: today + yesterday (owner design 2026-12-17).
-# Latest verified issue per paper inside this window, each with its
-# own true date; older issues (weeklies, supplements, one-offs,
-# stale variants) drop off. A longer window (7 days, until
-# 2026-12-17) kept Dec 12/14/15 papers on the Dec 17 page all day.
-# If the channel is silent for both days the publish guard keeps
-# the previous files instead of writing an empty page.
-FALLBACK_LOOKBACK_DAYS = 1
+# Freshness window: TODAY ONLY (owner decision 2026-12-20). A paper
+# whose latest verified issue is not dated today (Africa/Cairo) is
+# not listed at all — its country shows «غير متوفر اليوم» instead.
+# Weeklies therefore appear only on their publication day.
+FALLBACK_LOOKBACK_DAYS = 0
+
+# Shown for a country/section with no today-dated papers.
+UNAVAILABLE_TODAY = "غير متوفر اليوم"
 
 # How many recent messages the API path reads per source. The hub
 # posts ~110 papers + headers a day, so 300 covers today + yesterday
@@ -1276,6 +1267,14 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
          "count": counts[code]}
         for code in sorted(counts, key=_country_rank)
     ]
+    unavailable = [
+        {"code": code, "name": COUNTRIES[code]["name"],
+         "flag": COUNTRIES[code]["flag"], "count": 0,
+         "note": UNAVAILABLE_TODAY}
+        for code in COUNTRY_ORDER + [c for c in COUNTRIES
+                                     if c not in COUNTRY_ORDER]
+        if counts.get(code, 0) == 0
+    ]
     dropped_out: list[dict] = []
     seen_dropped: set[tuple] = set()
     for d in dropped or []:
@@ -1292,6 +1291,7 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
         "egypt": egypt,
         "other": other,
         "countries": countries,
+        "unavailable_countries": unavailable,
         "empty": not egypt and not other,
         "unmatched": unmatched,
         "dropped": dropped_out,
@@ -1553,15 +1553,13 @@ def collect(today: date, *, use_api: bool = True, max_pages: int = 3, delay: flo
     present — otherwise they report ``unavailable_no_credentials``).
     Invite-link sources are API-only by construction.
 
-    The posts are fetched ONCE, then tried day by day, newest first:
-    ``today``, then ``today - 1 day`` (``lookback_days`` defaults to
-    1 — the owner window: previous day + today after midnight).
-    Latest verified issue per paper across that window wins; the
-    output's ``"date"`` is the newest entry date. With
-    ``lookback_days=0`` this is today-only. When NO
-    day in the window has entries, the empty-day dict for ``today`` is
-    returned — :func:`main` then keeps the previous files instead of
-    writing it, so an empty file never overwrites a good page.
+    The posts are fetched ONCE. ``lookback_days`` defaults to 0 —
+    the owner window since 2026-12-20 is TODAY ONLY: only issues
+    verified as dated ``today`` (Africa/Cairo) are listed, and a
+    country without one is reported unavailable today. When today
+    has no entries, the empty-day dict for ``today`` is returned and
+    the publish guard decides (sources read OK -> the honest
+    unavailable page replaces yesterday's papers).
     """
     earliest = today - timedelta(days=lookback_days)
     fetched: list[tuple[list[Post], dict]] = []
@@ -1616,15 +1614,10 @@ def collect(today: date, *, use_api: bool = True, max_pages: int = 3, delay: flo
     # Keep reports in SOURCES order.
     order = {s["key"]: i for i, s in enumerate(SOURCES)}
     reports.sort(key=lambda r: order.get(r["key"], 99))
-    # Latest VERIFIED edition per paper across the today+yesterday
-    # window (2026-12-16 owner fix, window narrowed 2026-12-17):
-    # papers drop at different hours per country, so a single
-    # winning day left Egypt showing 14/15 Dec while today's
-    # Egyptian papers were already in the channel. Each paper keeps
-    # its own verified date (explicit filename date, else message
-    # Cairo date); today's edition replaces yesterday's the moment
-    # it appears, a paper not yet out today stays labelled with
-    # yesterday's real date, and anything older drops off.
+    # Latest VERIFIED edition per paper, today only (owner decision
+    # 2026-12-20): each paper keeps its own verified date (explicit
+    # filename date, else message Cairo date); an issue not dated
+    # today is never listed and never relabelled.
     best: dict[tuple, dict] = {}
     dropped: list[dict] = []
     for back in range(lookback_days + 1):
@@ -1639,8 +1632,7 @@ def collect(today: date, *, use_api: bool = True, max_pages: int = 3, delay: flo
     if entries:
         for report in reports:
             report["entries"] = sum(1 for e in entries if e["source"] == report["key"])
-        newest = max(e["date"] for e in entries)
-        return build_data(date.fromisoformat(newest), entries, reports, dropped=dropped)
+        return build_data(today, entries, reports, dropped=dropped)
     for report in reports:
         report["entries"] = 0
     return build_data(today, [], reports, dropped=[])
@@ -1667,7 +1659,7 @@ def write_data(data: dict, out: Path) -> Path:
 
 
 def empty_data(today: date, detail: str = "") -> dict:
-    """An empty-day file: the page shows 'لا يوجد جرائد اليوم'."""
+    """An empty-day file: the page shows «غير متوفر اليوم»."""
     reports = [
         {"key": s["key"], "label": s["label"], "status": "skipped_empty_fallback",
          "posts_seen": 0, "entries": 0, "detail": detail or "generator fallback — no sources were read"}
@@ -1690,13 +1682,17 @@ def guard_publish(new_data: dict, old_data, *, backstop: bool, now=None) -> tupl
     G1 no previous file → allow (first run / bootstrap).
     G2 new day (``new.date != old.date``) with entries → allow (a new
        day legitimately starts small).
-    G3 new day, no papers → allow ONLY at backstop with every attempted
-       read successful (no ``"error"`` status) and at least one source
-       ``"ok"``; otherwise block ("new day, no papers yet").
-    G4 same day, no papers → always block (the read failed).
-    G5 same day, old total >= 10, new total < old total // 2 → block
-       ("steep drop"; exactly 50% passes).
-    G6 same day, old Egypt > 0, new Egypt == 0 → block ("Egypt lost").
+    G3 new day, no papers → allow when every attempted read succeeded
+       (no ``"error"`` status) and at least one source ``"ok"`` — the
+       honest «غير متوفر اليوم» page replaces yesterday's papers
+       (today-only owner decision 2026-12-20); otherwise block.
+    G4 same day, no papers → block when the old file already lists
+       today-dated papers (the read failed); allow when it lists only
+       older issues (they must come down) and reads succeeded.
+    G5 same day, old TODAY-dated total >= 10, new total < half → block
+       ("steep drop"; exactly 50% passes). Older entries in the old
+       file do not count — removing them is the point.
+    G6 same day, old today-dated Egypt > 0, new Egypt == 0 → block.
     G7 zero sources with status ``"ok"`` → always block (a failed read
        must never publish anything).
 
@@ -1715,7 +1711,15 @@ def guard_publish(new_data: dict, old_data, *, backstop: bool, now=None) -> tupl
     new_eg, new_other = _data_totals(new_data)
     new_total = new_eg + new_other
     new_date = new_data.get("date") if isinstance(new_data, dict) else None
-    old_eg, old_other = _data_totals(old_data)
+    # Old counts that matter are TODAY-dated entries only (the new
+    # date): yesterday's entries in a mixed/old file are being
+    # removed on purpose and must not trip the drop/Egypt guards.
+    _old_entries = [e for e in (old_data.get("egypt") or []) +
+                    (old_data.get("other") or []) if isinstance(e, dict)]
+    _old_today = [e for e in _old_entries if e.get("date") == new_date]
+    old_eg = sum(1 for e in _old_today if e.get("region") == "egypt"
+                 or e.get("country") == "EG")
+    old_other = len(_old_today) - old_eg
     old_total = old_eg + old_other
     old_date = old_data.get("date")
 
@@ -1724,13 +1728,17 @@ def guard_publish(new_data: dict, old_data, *, backstop: bool, now=None) -> tupl
         return False, "G7: no source read OK — keeping previous files"
     if new_total == 0:
         if new_date != old_date:
-            # G3: the only empty-day publisher is the backstop, and only
-            # when every read succeeded (an errored source means the day
-            # may not actually be empty).
-            if backstop and not any_error:
-                return True, "G3: new day, no papers, backstop with all sources OK — honest empty day"
-            return False, "G3: new day, no papers yet — keeping yesterday's page"
-        # G4: a same-day empty over a published page means the read failed.
+            # G3: today-only — when every read succeeded, publish the
+            # honest unavailable page instead of keeping yesterday's
+            # papers. An errored source means the day may not
+            # actually be empty, so that still blocks.
+            if not any_error:
+                return True, "G3: new day, no today papers, sources OK — غير متوفر اليوم"
+            return False, "G3: new day, no papers yet, a source errored — keeping previous files"
+        # G4: a same-day empty over today-dated papers means the read
+        # failed; over only-older entries it is the required cleanup.
+        if old_total == 0 and not any_error:
+            return True, "G4: old file lists only older issues — غير متوفر اليوم"
         return False, "G4: same-day empty over a published page — keeping previous files"
     if new_date != old_date:
         return True, "G2: new day with entries"
@@ -1816,6 +1824,14 @@ def watch_check(today: date, *, limit: int = 15, out=None):
             entries.extend(entries_from_posts(posts, today - timedelta(days=_back), source))
     if any_error:
         return "unknown", entries, reports
+    # Today-only: a published file from another day, or one still
+    # listing older-dated issues, is stale even with no new papers —
+    # force a full collect so yesterday's papers come down and the
+    # country shows «غير متوفر اليوم» instead.
+    if old is not None and (old.get("date") != today.isoformat() or any(
+            isinstance(e, dict) and e.get("date") != today.isoformat()
+            for e in (old.get("egypt") or []) + (old.get("other") or []))):
+        return "changed", entries, reports
     new_entries = [e for e in entries if e.get("url") not in old_urls]
     if new_entries:
         return "changed", new_entries, reports
@@ -1877,9 +1893,11 @@ def render_home_section(data: dict) -> str:
     parts: list[str] = []
     egypt = data.get("egypt") or []
     if data.get("empty"):
-        parts.append('<p class="note">لا يوجد جرائد اليوم</p>')
+        parts.append(f'<p class="note">🇪🇬 مصر — {UNAVAILABLE_TODAY}: '
+                     'لا توجد جرائد بتاريخ اليوم بعد.</p>')
     elif not egypt:
-        parts.append('<p class="note">لا توجد جرائد مصرية اليوم — جرائد من دول أخرى بالأسفل.</p>')
+        parts.append(f'<p class="note">🇪🇬 مصر — {UNAVAILABLE_TODAY} — '
+                     'جرائد من دول أخرى بالأسفل.</p>')
     else:
         parts.append("<h3>🇪🇬 مصر</h3>")
         morning, evening = _split_editions(egypt)
@@ -1912,8 +1930,24 @@ def render_other_section(data: dict) -> str:
     labelled "🌍 غير محدد" section, never mixed into مصر or any other
     country. No JavaScript."""
     all_entries = (data.get("egypt") or []) + (data.get("other") or [])
+    unavailable = data.get("unavailable_countries") or [
+        {"code": code, "name": COUNTRIES[code]["name"],
+         "flag": COUNTRIES[code]["flag"]}
+        for code in COUNTRY_ORDER
+        if code not in {e.get("country") for e in all_entries}
+    ]
     if not all_entries:
-        return '<p class="note">لا يوجد جرائد اليوم</p>'
+        parts = [f'<p class="note">{UNAVAILABLE_TODAY} — '
+                 'لا توجد جرائد بتاريخ اليوم بعد.</p>']
+        for c in unavailable:
+            parts.append(
+                '<h2 id="country-{code}">{flag} {name}</h2>'
+                '<p class="note">{note}</p>'.format(
+                    code=html.escape(c["code"], quote=True),
+                    flag=html.escape(c["flag"]),
+                    name=html.escape(c["name"]),
+                    note=UNAVAILABLE_TODAY))
+        return "\n".join(parts)
     countries = data.get("countries") or []
     parts: list[str] = []
     nav = " · ".join(
@@ -1943,6 +1977,14 @@ def render_other_section(data: dict) -> str:
         if evening:
             parts.append("<h3>🌙 المسائية</h3>")
             parts.append(_entries_ul(evening, lambda e: f'{e["country_name"]} — {e["date"]}'))
+    for c in unavailable:
+        parts.append(
+            '<h2 id="country-{code}">{flag} {name}</h2>'
+            '<p class="note">{note}</p>'.format(
+                code=html.escape(c["code"], quote=True),
+                flag=html.escape(c["flag"]),
+                name=html.escape(c["name"]),
+                note=UNAVAILABLE_TODAY))
     return "\n".join(parts)
 
 
@@ -2186,7 +2228,7 @@ def _main_inner(argv=None) -> int:
     n_eg = len(data["egypt"])
     n_other = len(data["other"])
     print(f"newspapers {data['date']}: {n_eg} Egyptian, {n_other} other"
-          + (" — EMPTY DAY (لا يوجد جرائد اليوم)" if data["empty"] else ""))
+          + (" — EMPTY DAY (غير متوفر اليوم)" if data["empty"] else ""))
     _print_source_reports(data)
     print(f"wrote {out}")
     return 0
