@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-20",
-  "generated_at": "2026-12-20T15:34:58.332682+00:00",
+  "generated_at": "2026-12-20T15:38:27.454323+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 78,
+      "entries": 63,
       "detail": ""
     },
     {
@@ -145,32 +145,6 @@
       "handle": "arabJournalism",
       "post_id": 254303,
       "source": "arabJournalism"
-    },
-    {
-      "name": "روز اليوسف",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254296",
-      "handle": "arabJournalism",
-      "post_id": 254296,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "صوت الأمة",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254215",
-      "handle": "arabJournalism",
-      "post_id": 254215,
-      "source": "arabJournalism"
     }
   ],
   "other": [
@@ -211,19 +185,6 @@
       "url": "https://t.me/arabJournalism/254283",
       "handle": "arabJournalism",
       "post_id": 254283,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "BAHRAIN Gulf Weekly",
-      "country": "BH",
-      "country_name": "البحرين",
-      "flag": "🇧🇭",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254140",
-      "handle": "arabJournalism",
-      "post_id": 254140,
       "source": "arabJournalism"
     },
     {
@@ -406,19 +367,6 @@
       "url": "https://t.me/arabJournalism/254289",
       "handle": "arabJournalism",
       "post_id": 254289,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "البيان الاقتصادي",
-      "country": "AE",
-      "country_name": "الإمارات",
-      "flag": "🇦🇪",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254156",
-      "handle": "arabJournalism",
-      "post_id": 254156,
       "source": "arabJournalism"
     },
     {
@@ -630,19 +578,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "الفجر",
-      "country": "AE",
-      "country_name": "الإمارات",
-      "flag": "🇦🇪",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254222",
-      "handle": "arabJournalism",
-      "post_id": 254222,
-      "source": "arabJournalism"
-    },
-    {
       "name": "القبس",
       "country": "KW",
       "country_name": "الكويت",
@@ -760,19 +695,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "الوطن",
-      "country": "AE",
-      "country_name": "الإمارات",
-      "flag": "🇦🇪",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254221",
-      "handle": "arabJournalism",
-      "post_id": 254221,
-      "source": "arabJournalism"
-    },
-    {
       "name": "اليوم",
       "country": "SA",
       "country_name": "السعودية",
@@ -864,19 +786,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "العرب",
-      "country": "GB",
-      "country_name": "لندن",
-      "flag": "🇬🇧",
-      "region": "london",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254182",
-      "handle": "arabJournalism",
-      "post_id": 254182,
-      "source": "arabJournalism"
-    },
-    {
       "name": "العربي الجديد",
       "country": "GB",
       "country_name": "لندن",
@@ -913,45 +822,6 @@
       "url": "https://t.me/arabJournalism/254240",
       "handle": "arabJournalism",
       "post_id": 254240,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "الأخبار",
-      "country": "LB",
-      "country_name": "لبنان",
-      "flag": "🇱🇧",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254233",
-      "handle": "arabJournalism",
-      "post_id": 254233,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "الأيام",
-      "country": "PS",
-      "country_name": "فلسطين",
-      "flag": "🇵🇸",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254229",
-      "handle": "arabJournalism",
-      "post_id": 254229,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "الجمهورية",
-      "country": "LB",
-      "country_name": "لبنان",
-      "flag": "🇱🇧",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254231",
-      "handle": "arabJournalism",
-      "post_id": 254231,
       "source": "arabJournalism"
     },
     {
@@ -1007,32 +877,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "القدس",
-      "country": "PS",
-      "country_name": "فلسطين",
-      "flag": "🇵🇸",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254228",
-      "handle": "arabJournalism",
-      "post_id": 254228,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "اللواء",
-      "country": "LB",
-      "country_name": "لبنان",
-      "flag": "🇱🇧",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254232",
-      "handle": "arabJournalism",
-      "post_id": 254232,
-      "source": "arabJournalism"
-    },
-    {
       "name": "النهار",
       "country": "LB",
       "country_name": "لبنان",
@@ -1044,45 +888,6 @@
       "handle": "Arabic_News_Papers",
       "post_id": 136646,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "النهار الدولية",
-      "country": "LB",
-      "country_name": "لبنان",
-      "flag": "🇱🇧",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254165",
-      "handle": "arabJournalism",
-      "post_id": 254165,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "النهار خاص",
-      "country": "LB",
-      "country_name": "لبنان",
-      "flag": "🇱🇧",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254166",
-      "handle": "arabJournalism",
-      "post_id": 254166,
-      "source": "arabJournalism"
-    },
-    {
-      "name": "عدن الغد",
-      "country": "YE",
-      "country_name": "اليمن",
-      "flag": "🇾🇪",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-19",
-      "url": "https://t.me/arabJournalism/254235",
-      "handle": "arabJournalism",
-      "post_id": 254235,
-      "source": "arabJournalism"
     },
     {
       "name": "عرب تايمز",
@@ -1103,7 +908,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 11
+      "count": 9
     },
     {
       "code": "SA",
@@ -1115,7 +920,7 @@
       "code": "AE",
       "name": "الإمارات",
       "flag": "🇦🇪",
-      "count": 8
+      "count": 5
     },
     {
       "code": "QA",
@@ -1133,7 +938,7 @@
       "code": "BH",
       "name": "البحرين",
       "flag": "🇧🇭",
-      "count": 7
+      "count": 6
     },
     {
       "code": "OM",
@@ -1145,13 +950,13 @@
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
-      "count": 5
+      "count": 4
     },
     {
       "code": "LB",
       "name": "لبنان",
       "flag": "🇱🇧",
-      "count": 6
+      "count": 1
     },
     {
       "code": "JO",
@@ -1160,22 +965,81 @@
       "count": 3
     },
     {
-      "code": "YE",
-      "name": "اليمن",
-      "flag": "🇾🇪",
-      "count": 1
-    },
-    {
       "code": "PS",
       "name": "فلسطين",
       "flag": "🇵🇸",
-      "count": 3
+      "count": 1
     },
     {
       "code": "US",
       "name": "أمريكا",
       "flag": "🇺🇸",
       "count": 1
+    }
+  ],
+  "unavailable_countries": [
+    {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "SY",
+      "name": "سوريا",
+      "flag": "🇸🇾",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "YE",
+      "name": "اليمن",
+      "flag": "🇾🇪",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "SD",
+      "name": "السودان",
+      "flag": "🇸🇩",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "LY",
+      "name": "ليبيا",
+      "flag": "🇱🇾",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "TN",
+      "name": "تونس",
+      "flag": "🇹🇳",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "DZ",
+      "name": "الجزائر",
+      "flag": "🇩🇿",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "MA",
+      "name": "المغرب",
+      "flag": "🇲🇦",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "MR",
+      "name": "موريتانيا",
+      "flag": "🇲🇷",
+      "count": 0,
+      "note": "غير متوفر اليوم"
     }
   ],
   "empty": false,
