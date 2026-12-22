@@ -92,6 +92,28 @@ BOOK_FIELDS = (
 )
 
 
+def opaque_source_id(source_id) -> str:
+    """Public, opaque source identifier (source-hiding, Yousef rule:
+    real channel/group handles are never published). The numeric id is
+    the indexer DB's stable sources.id; it reveals nothing about the
+    handle. The handle<->id mapping stays server-side only."""
+    return f"s{int(source_id)}" if source_id is not None else "s0"
+
+
+_MENTION_RE = re.compile(r"@[A-Za-z][A-Za-z0-9_]{3,31}\b")
+
+
+def strip_mentions(text: str) -> str:
+    """Remove @channelname tokens baked into titles/authors/filenames
+    by source channels (they reveal the source beside the book).
+    Display/public layer only — stored metadata is untouched."""
+    if not text or "@" not in text:
+        return text or ""
+    cleaned = _MENTION_RE.sub("", text)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" -–—|·•")
+    return cleaned or text
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -181,15 +203,18 @@ def _book_rows(store: Store, flags=None) -> tuple:
             filtered["hidden"] += 1
             continue
         rows.append({
-            "title": b["title"] or b["filename"],
-            "author": b["author"] or "",
-            "filename": b["filename"],
+            "title": strip_mentions(b["title"] or b["filename"]),
+            "author": strip_mentions(b["author"] or ""),
+            "filename": strip_mentions(b["filename"]),
             "ext": b["ext"] or "",
             "size": b["size_text"] or "",
-            "source": b["source_name"],
+            # Opaque public id only — never the real handle/name.
+            "source": opaque_source_id(b.get("source_id")),
             "sources": b["source_count"],
             "date": (b["date"] or "")[:10],
-            "handle": handle,
+            # Handle is NOT published anymore (source-hiding); the
+            # field stays empty for positional compatibility.
+            "handle": "",
             "post": post,
         })
     return rows, filtered
@@ -223,7 +248,8 @@ def build_index_json(store: Store, flags=None) -> dict:
     totals = store.counts()
     sources = [
         {
-            "name": s["name"],
+            "id": opaque_source_id(s.get("id")),
+            "label": f"مكتبة {s.get('id')}",
             "kind": s["kind"],
             "status": s["status"],
             "posts": s["post_count"] or 0,
@@ -268,7 +294,8 @@ def build_shards(store: Store, flags=None, shard_bytes: int = SHARD_BYTES) -> tu
     totals = store.counts()
     sources = [
         {
-            "name": s["name"],
+            "id": opaque_source_id(s.get("id")),
+            "label": f"مكتبة {s.get('id')}",
             "kind": s["kind"],
             "status": s["status"],
             "posts": s["post_count"] or 0,
