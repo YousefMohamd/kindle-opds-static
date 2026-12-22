@@ -2019,14 +2019,25 @@ async function applySmartSearch(db, words, found, limit, offset, source, format,
 // with no words/books has no file at all), any other failure
 // propagates so the caller can 500 honestly. Exported for tests.
 export async function staticFetchJson(url) {
-  const res = await fetch(url);
-  if (res.status === 404) {
-    const err = new Error(`static index file not found: ${url}`);
-    err.status = 404;
-    throw err;
+  // Retry transient failures (5xx / network) twice with backoff: during
+  // a Pages redeploy propagation window an asset can briefly 500
+  // (2026-12-20 manifest). 404 is semantic (missing shard = empty)
+  // and is never retried.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(url);
+      if (res.status === 404) {
+        const err = new Error(`static index file not found: ${url}`);
+        err.status = 404;
+        throw err;
+      }
+      if (!res.ok) throw new Error(`static index fetch failed: ${res.status} ${url}`);
+      return await res.json();
+    } catch (e) {
+      if ((e && e.status === 404) || attempt >= 2) throw e;
+      await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+    }
   }
-  if (!res.ok) throw new Error(`static index fetch failed: ${res.status} ${url}`);
-  return res.json();
 }
 
 export async function onRequest(context) {
