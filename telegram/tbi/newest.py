@@ -131,10 +131,10 @@ def load_all_books(shard_dir: str | os.PathLike) -> list[dict]:
                 {
                     "title": title,
                     "author": (row[1] or "").strip(),
-                    "source": row[5] or "",
+                    "source": "",  # source-hiding: never publish
                     "format": (row[3] or "").upper(),
                     "date": (row[7] or "")[:10],
-                    "url": row_url(row),
+                    "url": "",  # source-hiding: no t.me link published
                 }
             )
     return books
@@ -176,10 +176,10 @@ def load_live_books(path: str | os.PathLike) -> list[dict]:
             {
                 "title": title,
                 "author": (b.get("author") or "").strip(),
-                "source": (b.get("source") or "").strip(),
+                "source": "",
                 "format": (b.get("format") or "").strip().upper(),
                 "date": date,
-                "url": (b.get("url") or "").strip(),
+                "url": "",
             }
         )
     # Newest first by post date (the DO list already is, but sort
