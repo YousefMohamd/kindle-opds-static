@@ -215,7 +215,7 @@ function toRow(record) {
     url: driveId
       ? `https://drive.google.com/file/d/${driveId}/view`
       : (handle && post ? `https://t.me/${handle}/${post}` : ""),
-    source: record[F_SOURCE] || "",
+    source: "", // source-hiding: opaque id stays internal, never returned
     kind,
     library_title: driveId ? (record[F_SOURCE] || "") : "",
   };
