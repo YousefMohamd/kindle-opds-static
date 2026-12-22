@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-22",
-  "generated_at": "2026-12-22T06:55:22.019740+00:00",
+  "generated_at": "2026-12-22T07:04:44.619475+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 56,
+      "entries": 64,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 3,
+      "entries": 2,
       "detail": ""
     },
     {
@@ -759,6 +759,32 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الدستور",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254479",
+      "handle": "arabJournalism",
+      "post_id": 254479,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الدستور",
+      "country": "JO",
+      "country_name": "الأردن",
+      "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254473",
+      "handle": "arabJournalism",
+      "post_id": 254473,
+      "source": "arabJournalism"
+    },
+    {
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
@@ -766,10 +792,62 @@
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-22",
-      "url": "https://t.me/Arabic_News_Papers/136792",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136792,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254472",
+      "handle": "arabJournalism",
+      "post_id": 254472,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الزمان",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254482",
+      "handle": "arabJournalism",
+      "post_id": 254482,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الصباح",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254480",
+      "handle": "arabJournalism",
+      "post_id": 254480,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الصباح الرياضي",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254481",
+      "handle": "arabJournalism",
+      "post_id": 254481,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الغد",
+      "country": "JO",
+      "country_name": "الأردن",
+      "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254474",
+      "handle": "arabJournalism",
+      "post_id": 254474,
+      "source": "arabJournalism"
     },
     {
       "name": "النهار",
@@ -783,6 +861,19 @@
       "handle": "Arabic_News_Papers",
       "post_id": 136795,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الوطن",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254483",
+      "handle": "arabJournalism",
+      "post_id": 254483,
+      "source": "arabJournalism"
     },
     {
       "name": "عرب تايمز",
@@ -851,7 +942,13 @@
       "code": "JO",
       "name": "الأردن",
       "flag": "🇯🇴",
-      "count": 1
+      "count": 3
+    },
+    {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
+      "count": 5
     },
     {
       "code": "US",
@@ -865,13 +962,6 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "IQ",
-      "name": "العراق",
-      "flag": "🇮🇶",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -942,11 +1032,6 @@
   "empty": false,
   "unmatched": [],
   "dropped": [
-    {
-      "name": "19 Dec 2026",
-      "reason": "bare_date",
-      "source": "arabJournalism"
-    },
     {
       "name": "🇬🇧",
       "reason": "flag_or_emoji_only",
@@ -1028,16 +1113,6 @@
       "source": "arabJournalism"
     },
     {
-      "name": "https://share.google/lx3K4Byugm7npWKvM",
-      "reason": "url",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف السعودية  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
       "name": "😄😁😄  صحف الامارات  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -1114,6 +1189,11 @@
     },
     {
       "name": "😄😁😄  صحف الاثنين 21-12-26  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف السعودية  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
