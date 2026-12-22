@@ -423,9 +423,10 @@ getJson("index.json", "index.json not found").then(function (data) {
     o.value = formats[j]; o.textContent = formats[j]; fmtEl.appendChild(o);
   }
   var t = data.totals || {};
-  statsEl.textContent = "الفهرس: " + (t.books || 0) + " كتاب مميز، " +
-    (t.files || 0) + " ملف، " + (t.posts || 0) + " بوست، من " +
-    (t.sources || 0) + " مصدر. آخر تحديث: " + (data.generated_at || data.generated || "؟");
+  var fmtN = function (n) { return Number(n || 0).toLocaleString("en-US"); };
+  statsEl.textContent = "الفهرس: " + fmtN(t.books) + " كتاب فريد بعد إزالة التكرار، " +
+    fmtN(t.files) + " ملف، " + fmtN(t.posts) + " بوست، من " +
+    fmtN(t.sources) + " مصدر. آخر تحديث: " + String(data.generated_at || data.generated || "؟").slice(0, 10);
   if (SRC) {
     // One-library view: name it, and give the next steps (all libraries,
     // clear the filter) — never a dead end. No link to the channel
