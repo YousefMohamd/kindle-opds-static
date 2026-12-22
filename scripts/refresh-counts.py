@@ -65,9 +65,9 @@ def build_new_text(text, sources, books, files, generated):
     # (2) Telegram card fallback: <p id="tgcount">…</p> (may wrap lines).
     def _tgcount(_m):
         return (
-            f'<p id="tgcount">{sources} مكتبة — {books:,} كتاب مميز، '
+            f'<p id="tgcount">{sources} مكتبة — {books:,} كتاب فريد بعد إزالة التكرار، '
             f"{files:,} ملف — من قنوات\n"
-            "  وجروبات تيليجرام العامة.</p>"
+            f"  وجروبات تيليجرام العامة. آخر تحديث للفهرس: {str(generated)[:10]}.</p>"
         )
 
     new, n = re.subn(
@@ -95,6 +95,15 @@ def build_new_text(text, sources, books, files, generated):
     )
     if n == 1:
         text, changed = new, changed + ["maintainer-comment"]
+    # (4) Headline count in the features card (same totals.books).
+    new, n = re.subn(
+        r'(<span id="headline-count">)[\d,]+(</span>)',
+        lambda m: m.group(1) + f"{books:,}" + m.group(2),
+        text,
+        count=1,
+    )
+    if n == 1:
+        text, changed = new, changed + ["headline-count"]
     return text, changed
 
 
@@ -124,7 +133,7 @@ def main():
 
     text = args.index.read_text(encoding="utf-8")
     new_text, changed = build_new_text(text, sources, books, files, generated)
-    missing = {"search-intro", "tgcount", "maintainer-comment"} - set(changed)
+    missing = {"search-intro", "tgcount", "maintainer-comment", "headline-count"} - set(changed)
     if missing:
         print(
             f"index.html shape changed — could not find: {', '.join(sorted(missing))}",
