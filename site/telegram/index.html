@@ -148,6 +148,18 @@ var notfoundEl = document.getElementById("notfound");
 var listEl = document.getElementById("results");
 var statsEl = document.getElementById("stats");
 
+// Source-hiding: strip @channelname tokens baked into titles/authors.
+function stripMentions(s) {
+  return String(s == null ? "" : s).replace(/@[A-Za-z][A-Za-z0-9_]{3,31}\b/g, "")
+    .replace(/\s{2,}/g, " ").replace(/^[\s\-–—|·•]+|[\s\-–—|·•]+$/g, "");
+}
+function srcLabel() {
+  var srcs = (MANIFEST && MANIFEST.sources) || [];
+  for (var i = 0; i < srcs.length; i++) {
+    if (srcs[i].id === SRC) return srcs[i].label || "مكتبة";
+  }
+  return "مكتبة";
+}
 function esc(s) {
   return String(s == null ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -340,7 +352,7 @@ function renderList() {
     if (hits.length >= 100) break;
   }
   countEl.textContent = (q || fmt || SRC)
-    ? (SRC ? "كتب مكتبة " + SRC + ": " : "النتائج: ") + hits.length + (hits.length >= 100 ? " (أول 100 كتاب فقط — ضيّق البحث)" : "")
+    ? (SRC ? "كتب " + srcLabel() + ": " : "النتائج: ") + hits.length + (hits.length >= 100 ? " (أول 100 كتاب فقط — ضيّق البحث)" : "")
     : "اكتب كلمة للبحث، أو اختر صيغة للتصفح.";
   // "Not in the index yet": the book may live in a channel whose deep
   // history is still being backfilled, or in a channel nobody added.
@@ -358,7 +370,7 @@ function renderList() {
         "ولو ما لقاهوش بيحط القناة في أول طابور الفهرسة.";
     } else {
       // A library with no indexed books yet (0 files in the manifest).
-      notfoundEl.innerHTML = "مكتبة «" + esc(SRC) + "» لسه ما فيها كتب " +
+      notfoundEl.innerHTML = "«" + esc(srcLabel()) + "» لسه ما فيها كتب " +
         "مفهرسة. ممكن تطلب فهرستها بأولوية من بوت تيليجرام: " +
         "<a href=\"https://t.me/RliBook_bot\">@RliBook_bot</a>.";
     }
@@ -374,16 +386,15 @@ function renderList() {
       var b = g2.formats[k];
       // Drive books have no t.me post: the chip opens the book page
       // (/book), where the book is sent by email or read online.
-      var chipHref = IS_DRIVE
-        ? "/book?q=" + encodeURIComponent(g2.title) + fpQ
-        : tgLink(b);
+      // Source-hiding: chips open the book page, never a t.me post.
+      var chipHref = "/book?q=" + encodeURIComponent(stripMentions(g2.title)) + fpQ;
       chips += "<a class=\"chip\" href=\"" + esc(chipHref) + "\">" +
         esc(b.ext.toUpperCase()) +
         (b.size ? " <span class=\"sz\">" + esc(b.size) + "</span>" : "") +
         "</a>";
     }
-    html += "<li><div class=\"title\">" + esc(g2.title) + "</div>" +
-      (g2.author ? "<div class=\"meta\">" + esc(g2.author) + "</div>" : "") +
+    html += "<li><div class=\"title\">" + esc(stripMentions(g2.title)) + "</div>" +
+      (g2.author ? "<div class=\"meta\">" + esc(stripMentions(g2.author)) + "</div>" : "") +
       "<div class=\"chips\">" + chips + "</div></li>";
   }
   listEl.innerHTML = html;
@@ -442,7 +453,7 @@ getJson("index.json", "index.json not found").then(function (data) {
         + "<a href=\"libraries.html" + fpFirst + "\">كل المكتبات</a> • "
         + "<a href=\"/telegram/\">إلغاء التصفية</a>";
     } else {
-      srcEl.innerHTML = "مكتبة <b>" + esc(SRC) + "</b> — الكتب من هذه المكتبة وحدها. " +
+      srcEl.innerHTML = "<b>" + esc(srcLabel()) + "</b> — الكتب من هذه المكتبة وحدها. " +
         "<a href=\"libraries.html" + fpFirst + "\">كل مكتبات تلجرام</a> • " +
         "<a href=\"/telegram/\">إلغاء التصفية</a>";
     }
