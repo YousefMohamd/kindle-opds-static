@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-22",
-  "generated_at": "2026-12-22T07:16:23.083537+00:00",
+  "generated_at": "2026-12-22T07:24:23.363423+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 64,
+      "entries": 70,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 8,
+      "entries": 2,
       "detail": ""
     },
     {
@@ -30,30 +30,30 @@
   ],
   "egypt": [
     {
-      "name": "الاهرام",
+      "name": "الأهرام",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-22",
-      "url": "https://t.me/Arabic_News_Papers/136853",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136853,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254488",
+      "handle": "arabJournalism",
+      "post_id": 254488,
+      "source": "arabJournalism"
     },
     {
-      "name": "الجمهوريه",
+      "name": "الجمهورية",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-22",
-      "url": "https://t.me/Arabic_News_Papers/136858",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136858,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254485",
+      "handle": "arabJournalism",
+      "post_id": 254485,
+      "source": "arabJournalism"
     },
     {
       "name": "الشروق",
@@ -63,10 +63,10 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-22",
-      "url": "https://t.me/Arabic_News_Papers/136854",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136854,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254486",
+      "handle": "arabJournalism",
+      "post_id": 254486,
+      "source": "arabJournalism"
     },
     {
       "name": "المساء",
@@ -76,23 +76,23 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-22",
-      "url": "https://t.me/Arabic_News_Papers/136855",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136855,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254487",
+      "handle": "arabJournalism",
+      "post_id": 254487,
+      "source": "arabJournalism"
     },
     {
-      "name": "المصرى اليوم",
+      "name": "المصري اليوم",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-22",
-      "url": "https://t.me/Arabic_News_Papers/136857",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136857,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254490",
+      "handle": "arabJournalism",
+      "post_id": 254490,
+      "source": "arabJournalism"
     },
     {
       "name": "الوفد",
@@ -102,10 +102,10 @@
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-22",
-      "url": "https://t.me/Arabic_News_Papers/136856",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136856,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254489",
+      "handle": "arabJournalism",
+      "post_id": 254489,
+      "source": "arabJournalism"
     }
   ],
   "other": [
@@ -1111,11 +1111,6 @@
   "unmatched": [],
   "dropped": [
     {
-      "name": "🇸🇦",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "🇴🇲",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -1167,6 +1162,11 @@
     },
     {
       "name": "🇬🇧",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇸🇦",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
