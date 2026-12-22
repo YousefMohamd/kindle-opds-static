@@ -195,6 +195,7 @@ export function buildStats(manifest, newest, newspapers, opdsCounts, d1Count, se
   return {
     ok: true,
     generated_at: now,
+    manifest_generated_at: (manifest && manifest.generated_at) || null,
     books: {
       telegram: telegramBooks,
       opds: opdsComplete ? opdsTotal : null,
@@ -284,76 +285,6 @@ export function buildStats(manifest, newest, newspapers, opdsCounts, d1Count, se
       };
     })(),
   };
-}
-
-// D1 count cache — the SAME key /api/tg-search uses (see
-// functions/api/tg-search.js: `tg-search:coverage`, 1 h TTL).
-// The D1 indexed count changes once a day (the daily import), not
-// per request, so it is cached in KV (the RLIBOOK_KV binding) instead
-// of running a live query on every stats request. The live refresh
-// used to be SELECT COUNT(*) FROM books — a full-table scan of
-// ~422k rows, with NO guard or daily cap here (unlike tg-search's
-// 4/day counter), so every cold stats rebuild burned another
-// 422,821 rows. D1 READ-BUDGET FIX (2026-11-26, wave 4 workstream
-// 7): the refresh is SELECT MAX(id) FROM books (the PK b-tree tip,
-// ~1 row) — same estimator as tg-search.js d1Coverage (sequential
-// ids, gap <0.01%). With a 1 h TTL the estimate is refreshed at most
-// 24 times/day and is at most 1 h stale — fine for a "how complete
-// is D1" indicator. On a cache miss, a KV error, or a malformed
-// cached value, the code falls back to the live MAX(id) (and
-// best-effort repopulates the cache), so a missing or broken cache
-// can never break the stats response.
-const COVERAGE_CACHE_KEY = "tg-search:coverage";
-const COVERAGE_CACHE_TTL_SECONDS = 3600; // 1 h
-
-// Read the cached D1 count (an integer), or null. Never throws.
-// Same validation as tg-search.js coverageCacheGet.
-async function coverageCacheGet(env) {
-  const kv = env && env.RLIBOOK_KV;
-  if (!kv || typeof kv.get !== "function") return null;
-  try {
-    const raw = await kv.get(COVERAGE_CACHE_KEY);
-    if (!raw) return null;
-    const v = JSON.parse(raw);
-    if (!v || typeof v.indexed !== "number" || !Number.isFinite(v.indexed) || v.indexed < 0) return null;
-    return Math.floor(v.indexed);
-  } catch (e) {
-    return null;
-  }
-}
-
-// Store the D1 count (best-effort: a KV failure never fails the
-// request). Same expirationTtl pattern as tg-search.js coverageCachePut.
-async function coverageCachePut(env, indexed) {
-  const kv = env && env.RLIBOOK_KV;
-  if (!kv || typeof kv.put !== "function") return;
-  try {
-    await kv.put(COVERAGE_CACHE_KEY, JSON.stringify({ indexed, at: Date.now() }), { expirationTtl: COVERAGE_CACHE_TTL_SECONDS });
-  } catch (e) {
-    // Best-effort only.
-  }
-}
-
-// D1 book count, read-through: KV cache first, live MAX(id) on a
-// miss/error, best-effort repopulate. Never throws: on any failure
-// returns null and the caller reports books_d1.count null with the
-// manifest count standing. Returns null when D1 is not bound.
-async function d1CountCached(db, env) {
-  if (!db) return null;
-  const cached = await coverageCacheGet(env);
-  if (cached !== null) return cached;
-  try {
-    const row = await db.prepare("SELECT MAX(id) AS n FROM books").first();
-    if (row && typeof row.n === "number") {
-      const n = row.n;
-      await coverageCachePut(env, n);
-      return n;
-    }
-    return null;
-  } catch (e) {
-    console.warn("[stats] D1 count failed:", e && e.message);
-    return null;
-  }
 }
 
 // Search-cache counters (v4.8.86, D1 root-fix step 1): today's
