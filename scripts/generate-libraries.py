@@ -70,14 +70,16 @@ BRAND = """  :root { color-scheme: light; }
 
 
 def entry(s):
-    name = s["name"]
+    # Source-hiding: generic label + opaque id only, never the handle.
+    name = s.get("label") or "مكتبة"
+    sid = s.get("id") or ""
     files = s.get("files", 0)
     posts = s.get("posts", 0)
     count = f"{files:,} كتاب" if files else "لا كتب مفهرسة بعد"
     return (
         f'  <li><div class="name">{html.escape(name)}</div>\n'
         f'    <div class="meta">{count} • {posts:,} منشور</div>\n'
-        f'    <div class="links"><a href="/telegram/?source={html.escape(name, quote=True)}">'
+        f'    <div class="links"><a href="/telegram/?source={html.escape(sid, quote=True)}">'
         f"كتب المكتبة ←</a></div></li>\n"
     )
 
@@ -349,11 +351,11 @@ def main():
             drive_libs, drive_counts = fetched
     channels = sorted(
         (s for s in sources if s.get("kind") == "channel"),
-        key=lambda s: s["name"].lower(),
+        key=lambda s: -(s.get("files") or 0),
     )
     groups = sorted(
         (s for s in sources if s.get("kind") == "group"),
-        key=lambda s: s["name"].lower(),
+        key=lambda s: -(s.get("files") or 0),
     )
     generated = data.get("generated_at", "")[:10]
     books = totals.get("books", 0)
@@ -376,7 +378,7 @@ def main():
 <body>
 <h1>مكتبات تلجرام</h1>
 <p class="sub">Telegram Libraries — كل قنوات وجروبات تيليجرام المفهرسة في RliBook:
-{len(sources)} مكتبة، {books:,} كتاب مميز، {files:,} ملف.</p>
+{totals.get('sources', len(sources))} مكتبة، {books:,} كتاب فريد بعد إزالة التكرار، {files:,} ملف. آخر تحديث للفهرس: {generated}.</p>
 <p><a class="btn" href="/telegram/">ابحث في كل المكتبات ←</a></p>
 <p class="note">اضغط «كتب المكتبة» لتصفّح كتب تلك المكتبة وحدها في فهرس
 RliBook. الكتب كلها روابط إلى منشورات تيليجرام — لا ملفات كتب مستضافة
