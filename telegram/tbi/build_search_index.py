@@ -68,7 +68,7 @@ from typing import Optional
 
 from . import __version__
 from .books import normalize_arabic
-from .export_static import _flag_key, _post_handle_post, load_flags_file
+from .export_static import _flag_key, _post_handle_post, load_flags_file, opaque_source_id, strip_mentions
 from .store import Store
 
 # One pointer per (letter, row): row < 1_000_000 always (largest
@@ -241,13 +241,13 @@ def _book_rows(store: Store, flags=None) -> tuple:
             filtered["hidden"] += 1
             continue
         rows.append({
-            "title": b["title"] or b["filename"],
-            "author": b["author"] or "",
-            "filename": b["filename"],
+            "title": strip_mentions(b["title"] or b["filename"]),
+            "author": strip_mentions(b["author"] or ""),
+            "filename": strip_mentions(b["filename"]),
             "ext": b["ext"] or "",
             "size": b["size_text"] or "",
-            "source": b["source_name"],
-            "handle": handle,
+            "source": opaque_source_id(b.get("source_id")),
+            "handle": "",
             "post": post,
             "date": (b["date"] or "")[:10],
             "drive_file_id": (
