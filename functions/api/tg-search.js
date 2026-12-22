@@ -420,8 +420,26 @@ const AUTHOR_PLACEHOLDERS = new Set([
 /** Author safe to DISPLAY, or null: placeholder / denylisted
  *  (incl. ال-variants) / junk-phrase authors are dropped; a real
  *  name passes through unchanged. Exported for tests. */
-export function cleanDisplayAuthor(author) {
-  const a = author && String(author).trim() ? String(author).trim() : "";
+/** Remove @channelname tokens baked into titles/authors by source
+ *  channels (they reveal the source beside the book). Display layer
+ *  only — stored metadata untouched. Exported for tests. */
+export function stripMentions(text) {
+  const t = text == null ? "" : String(text);
+  if (!t.includes("@")) return t;
+  const cleaned = t.replace(/@[A-Za-z][A-Za-z0-9_]{3,31}\b/g, "")
+    .replace(/\s{2,}/g, " ").replace(/^[\s\-–—|·•]+|[\s\-–—|·•]+$/g, "");
+  return cleaned || t;
+}
+
+export function cleanDisplayAuthor(author, title) {
+  const a = author && String(author).trim() ? stripMentions(String(author).trim()) : "";
+  // Title-fragment author (single word that is part of the title,
+  // e.g. author "إلى" / "كيف"): hide at display, mirror of the bot's
+  // cleanAuthor. Multi-word names are never dropped by this rule.
+  if (a && title && !/\s/.test(a)) {
+    const words = normalizeQuery(stripMentions(title)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (words.includes(normalizeQuery(a))) return null;
+  }
   if (!a) return null;
   const norm = normalizeQuery(a).replace(/[^\p{L}\p{N} ]+/gu, "").replace(/\s+/g, " ").trim();
   if (AUTHOR_PLACEHOLDERS.has(norm)) return null;
@@ -1498,11 +1516,11 @@ export async function d1SearchLadder(db, words, limit, offset, source, format, v
 // user-reported, ► = system/moderation flag). The result carries it
 // so the website + bot can render the two badges differently.
 function toResult(row, flagged, includeUrl, fp = "", reported = false) {
-  const author = cleanDisplayAuthor(row.author);
+  const author = cleanDisplayAuthor(row.author, row.title);
   const ext = (row.ext || "").trim().toUpperCase();
   const links = gatedLinks(row, !!flagged, fp);
   const out = {
-    title: row.title,
+    title: stripMentions(row.title),
     author,
     // Source-hiding (2026-11-21; flag policy 2026-12-01): the
     // channel/group handle is NEVER displayed text — source is
