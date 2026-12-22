@@ -37,8 +37,8 @@
 <div class="card" id="books-card" hidden>
   <h2>الكتب</h2>
   <table class="rl-stats">
-    <tr><td>إجمالي الكتب (كل المكتبات)</td><td class="rl-num" id="books-total">—</td></tr>
-    <tr><td>كتب تيليجرام (الفهرس)</td><td class="rl-num" id="books-tg">—</td></tr>
+    <tr><td>تيليجرام + مكتبات OPDS الخمس</td><td class="rl-num" id="books-total">—</td></tr>
+    <tr><td>كتب فهرس تيليجرام الفريدة بعد إزالة التكرار (الرقم العام)</td><td class="rl-num" id="books-tg">—</td></tr>
     <tr><td>كتب مكتبات OPDS الخمس</td><td class="rl-num" id="books-opds">—</td></tr>
     <tr><td>ملفات كتب (تيليجرام)</td><td class="rl-num" id="files-tg">—</td></tr>
     <tr><td>منشورات مفحوصة (تيليجرام)</td><td class="rl-num" id="posts-tg">—</td></tr>
@@ -154,7 +154,7 @@ if (typeof fetch === "undefined") {
     setText("books-opds", fmt(d.books.opds));
     setText("files-tg", fmt(d.files.telegram));
     setText("posts-tg", fmt(d.posts.telegram));
-    setText("books-source", "المصدر: " + d.books.source);
+    setText("books-source", "المصدر: فهرس تيليجرام المنشور، آخر تحديث: " + String(d.manifest_generated_at || "").slice(0, 10) + ". الرقم العام واحد في كل الصفحات ويتحدث تلقائيًا مع الفهرسة.");
     show("books-card");
     // Libraries
     var rows = "";
