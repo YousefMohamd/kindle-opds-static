@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-22",
-  "generated_at": "2026-12-22T06:31:18.602440+00:00",
+  "generated_at": "2026-12-22T06:38:44.629736+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 25,
+      "entries": 32,
       "detail": ""
     },
     {
@@ -54,6 +54,32 @@
       "url": "https://t.me/arabJournalism/254429",
       "handle": "arabJournalism",
       "post_id": 254429,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "Qatar GT",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254438",
+      "handle": "arabJournalism",
+      "post_id": 254438,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "Qatar Tribune",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254437",
+      "handle": "arabJournalism",
+      "post_id": 254437,
       "source": "arabJournalism"
     },
     {
@@ -135,6 +161,19 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الراية",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254441",
+      "handle": "arabJournalism",
+      "post_id": 254441,
+      "source": "arabJournalism"
+    },
+    {
       "name": "الرحلة",
       "country": "SA",
       "country_name": "السعودية",
@@ -213,6 +252,45 @@
       "source": "arabJournalism"
     },
     {
+      "name": "الشرق",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254440",
+      "handle": "arabJournalism",
+      "post_id": 254440,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الشرق سيارات",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254442",
+      "handle": "arabJournalism",
+      "post_id": 254442,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "العرب",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254443",
+      "handle": "arabJournalism",
+      "post_id": 254443,
+      "source": "arabJournalism"
+    },
+    {
       "name": "القبس",
       "country": "KW",
       "country_name": "الكويت",
@@ -276,6 +354,19 @@
       "handle": "Arabic_News_Papers",
       "post_id": 136797,
       "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "الوطن",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-22",
+      "url": "https://t.me/arabJournalism/254439",
+      "handle": "arabJournalism",
+      "post_id": 254439,
+      "source": "arabJournalism"
     },
     {
       "name": "الوطن",
@@ -497,7 +588,7 @@
       "code": "QA",
       "name": "قطر",
       "flag": "🇶🇦",
-      "count": 1
+      "count": 8
     },
     {
       "code": "KW",
@@ -633,11 +724,6 @@
   "unmatched": [],
   "dropped": [
     {
-      "name": "🇧🇭",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
       "name": "🇦🇪",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -688,6 +774,11 @@
       "source": "arabJournalism"
     },
     {
+      "name": "🇧🇭",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
       "name": "🇾🇪",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
@@ -716,36 +807,6 @@
       "name": "22 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
-    },
-    {
-      "name": "😄😁😄  صحف مصر  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "https://t.me/joinchat/VGPv_tnlgUJlNjdl",
-      "reason": "url",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف الخميس 17-12-26  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف الكويت  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف لندن  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "😄😁😄  صحف قطر  😁😁😁",
-      "reason": "header",
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
@@ -778,12 +839,27 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "😄😁😄  صحف مصر  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف العراق  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "https://t.me/joinchat/VGPv_tnlgUJlNjdl",
+      "reason": "url",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف الجمعه 18-12-26  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف الكويت  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
@@ -798,6 +874,11 @@
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
+      "name": "😄😁😄  صحف لندن  😁😁😁",
+      "reason": "header",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
       "name": "😄😁😄  صحف الاحد 20-12-26  😁😁😁",
       "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
@@ -805,6 +886,11 @@
     {
       "name": "https://www.gdnonline.com/ePaperInteractive",
       "reason": "url",
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
+    },
+    {
+      "name": "😄😁😄  صحف قطر  😁😁😁",
+      "reason": "header",
       "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
