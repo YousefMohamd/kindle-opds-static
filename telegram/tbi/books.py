@@ -58,6 +58,9 @@ NEW_FORMATS = BOOK_EXTS - OLD_BOOK_EXTS
 _FMT_BRACKET = r"azw3|azw|cbz|cbr|chm|djvu|djv|docx|doc|kepub|epub|fb2|kfx|lit|lrf|mobi|odt|pdf|pdb|prc|rtf|txt"
 _FMT_TRAIL = r"azw3|azw|cbz|cbr|chm|djvu|djv|docx|kepub|epub|fb2|kfx|lrf|mobi|odt|pdf|pdb|prc|rtf|txt"
 _NOISE_RES = [
+    # @channelname tokens baked into filenames by source channels —
+    # they reveal the source beside the book (source-hiding).
+    re.compile(r"@[A-Za-z][A-Za-z0-9_]{3,31}\b"),
     re.compile(r"\[(?:" + _FMT_BRACKET + r"|kindle|book|ebook)\]", re.IGNORECASE),
     re.compile(r"\((?:" + _FMT_BRACKET + r"|kindle|ebook)\)", re.IGNORECASE),
     re.compile(r"\b(?:" + _FMT_TRAIL + r")\b\s*$", re.IGNORECASE),
