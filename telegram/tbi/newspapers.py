@@ -1760,6 +1760,25 @@ def _load_published(out: Path):
     return data if isinstance(data, dict) else None
 
 
+
+def _same_ignoring_volatile(new_data: dict, old_data) -> bool:
+    """True when new data equals published data except volatile fields
+    (generated_at timestamp, per-source posts_seen counter). Such a
+    no-op must not rewrite files: every rewrite is a commit and a full
+    Pages redeploy, and each redeploy opens a propagation window where
+    an unrelated asset can transiently 500 (2026-12-20 manifest)."""
+    if not isinstance(old_data, dict):
+        return False
+    def strip(d):
+        out = {k: v for k, v in d.items() if k != "generated_at"}
+        srcs = out.get("sources")
+        if isinstance(srcs, list):
+            out["sources"] = [
+                {k: v for k, v in s.items() if k != "posts_seen"}
+                if isinstance(s, dict) else s for s in srcs]
+        return out
+    return strip(new_data) == strip(old_data)
+
 async def _watch_api_all(today: date, sources: list[dict], limit: int = 15):
     """API pass for the watch: ONE Telethon client, hub + fallback,
     ``limit`` recent messages each, disconnect immediately. Returns
@@ -2220,6 +2239,10 @@ def _main_inner(argv=None) -> int:
     if data["date"] != today.isoformat() and not data["empty"]:
         print(f"newspapers: no papers for {today.isoformat()} — fell back to "
               f"{data['date']} (latest day with entries)")
+    if _same_ignoring_volatile(data, old):
+        print("newspapers: no content change (volatile fields only) — "
+              "keeping previous files, no commit")
+        return 0
     write_data(data, out)
     if not args.no_pages:
         written = write_pages(data, pages_root)
