@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-24",
-  "generated_at": "2026-12-23T22:14:31.407142+00:00",
+  "generated_at": "2026-12-23T22:24:17.386260+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 0,
+      "entries": 2,
       "detail": ""
     },
     {
@@ -91,6 +91,26 @@
       "date": "2026-12-24"
     },
     {
+      "id": "c5cfcb3d1c91c91a",
+      "name": "الحياة الجديدة",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "caadbffe061ccc1d",
+      "name": "الصباح الثقافي",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
       "id": "c94bc14ebf588e4e",
       "name": "النهار",
       "country": "LB",
@@ -122,6 +142,18 @@
       "code": "LB",
       "name": "لبنان",
       "flag": "🇱🇧",
+      "count": 1
+    },
+    {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
+      "count": 1
+    },
+    {
+      "code": "PS",
+      "name": "فلسطين",
+      "flag": "🇵🇸",
       "count": 1
     },
     {
@@ -189,13 +221,6 @@
       "note": "غير متوفر اليوم"
     },
     {
-      "code": "IQ",
-      "name": "العراق",
-      "flag": "🇮🇶",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
       "code": "SY",
       "name": "سوريا",
       "flag": "🇸🇾",
@@ -245,13 +270,6 @@
       "note": "غير متوفر اليوم"
     },
     {
-      "code": "PS",
-      "name": "فلسطين",
-      "flag": "🇵🇸",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
       "code": "MR",
       "name": "موريتانيا",
       "flag": "🇲🇷",
@@ -262,10 +280,6 @@
   "empty": false,
   "unmatched": [],
   "dropped": [
-    {
-      "name": "🇧🇭",
-      "reason": "flag_or_emoji_only"
-    },
     {
       "name": "🇦🇪",
       "reason": "flag_or_emoji_only"
@@ -312,6 +326,10 @@
     },
     {
       "name": "🇰🇼",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇧🇭",
       "reason": "flag_or_emoji_only"
     },
     {
