@@ -72,3 +72,27 @@ def test_load_catalog_rejects_unknown_record_length(tmp_path):
     ])])
     with pytest.raises(ValueError, match="unknown shard record length"):
         load_catalog(site)
+
+
+def test_load_catalog_opaque_source_hiding_format(tmp_path):
+    # Dec 22 source-hiding: manifest sources have opaque id + label
+    # (no "name"), shard [5] is "s31", [8] is "", [9] is the post id.
+    # The loader must not KeyError (that froze D1 from 2026-12-22)
+    # and must not invent https://t.me/s31/<post>.
+    site = tmp_path / "site-telegram"
+    site.mkdir()
+    manifest = {
+        "sources": [{"id": "s31", "label": "مكتبة 31", "kind": "group"}],
+        "shards": [{"file": "index-0.json", "sources": ["s31"]}],
+    }
+    (site / "index.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (site / "index-0.json").write_text(json.dumps({"books": [
+        ["Title C", "", "Title C.pdf", "pdf", "3.0 MB",
+         "s31", 1, "2026-12-22", "", "777"],
+    ]}), encoding="utf-8")
+    _, books = load_catalog(site)
+    assert len(books) == 1
+    assert books[0]["source"] == "s31"
+    assert books[0]["kind"] == "group"
+    assert books[0]["url"] == ""
+    assert books[0]["post_id"] == "777"
