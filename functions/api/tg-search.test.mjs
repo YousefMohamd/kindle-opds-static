@@ -458,28 +458,30 @@ const D1 = mockD1(db);
   const MAX_ID = db.prepare("SELECT MAX(id) AS n FROM books").get().n;
   const { body } = await call({ TG_D1: D1 }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
   check("9a search reply carries coverage", !!body.coverage, JSON.stringify(body.coverage));
-  check("9b coverage.indexed is the D1 MAX(id) estimate",
-    body.coverage && body.coverage.indexed === MAX_ID,
-    `indexed=${body.coverage && body.coverage.indexed} maxId=${MAX_ID} rows=${TOTAL_ROWS}`);
-  check("9c coverage.target is the D1 final-import target (422,821)",
-    body.coverage && body.coverage.target === 422821,
+  check("9b coverage publishes NO indexed/target numbers (MAX(id) never public, 2026-12-23)",
+    body.coverage && !("indexed" in body.coverage) && !("target" in body.coverage),
+    JSON.stringify(body.coverage));
+  check("9c coverage is definition-labelled and points at the one public count",
+    body.coverage && typeof body.coverage.definition === "string"
+    && body.coverage.definition.includes("/api/stats")
+    && body.coverage.counts === "/api/stats",
     JSON.stringify(body.coverage));
   check("9d coverage.partial is indexed < target (false here: sparse fixture ids push MAX(id) past target)",
     body.coverage && body.coverage.partial === (MAX_ID < 422821), JSON.stringify(body.coverage));
-  check("9e coverage never claims the manifest total as the D1 total",
-    body.coverage && body.coverage.indexed !== 326149
-    && body.coverage.target !== 326149, JSON.stringify(body.coverage));
+  check("9e coverage carries no book count at all (manifest total lives at /api/stats)",
+    body.coverage && !Object.values(body.coverage).some((v) => typeof v === "number"),
+    JSON.stringify(body.coverage));
   const { body: bodyEmpty } = await call({ TG_D1: D1 }, "/api/tg-search?q=");
   check("9f empty-q reply carries coverage too",
-    bodyEmpty.coverage && bodyEmpty.coverage.indexed === MAX_ID
+    bodyEmpty.coverage && !("indexed" in bodyEmpty.coverage)
     && bodyEmpty.coverage.partial === (MAX_ID < 422821), JSON.stringify(bodyEmpty.coverage));
   const { body: bodyNo } = await call({ TG_D1: D1 }, "/api/tg-search?q=" + encodeURIComponent("zzzqqqxxyy"));
   check("9g no-match reply carries coverage too",
-    bodyNo.coverage && bodyNo.coverage.indexed === MAX_ID
+    bodyNo.coverage && !("indexed" in bodyNo.coverage)
     && bodyNo.coverage.partial === (MAX_ID < 422821), JSON.stringify(bodyNo.coverage));
   const { body: bodyBrowse } = await call({ TG_D1: D1 }, "/api/tg-search?source=kotobkhana&limit=5");
   check("9h source-browse reply carries coverage too",
-    bodyBrowse.coverage && bodyBrowse.coverage.indexed === MAX_ID,
+    bodyBrowse.coverage && bodyBrowse.coverage.partial === (MAX_ID < 422821),
     JSON.stringify(bodyBrowse.coverage));
   const noD1 = await call({}, "/api/tg-search?q=test");
   check("9i 503 (no D1) carries no coverage field",
@@ -498,8 +500,8 @@ const D1 = mockD1(db);
   const counted = countingD1(db);
   const kvHit = mockKVStore({ "tg-search:coverage": JSON.stringify({ indexed: 123456, at: Date.now() }) });
   const { body: bodyHit } = await call({ TG_D1: counted.db, RLIBOOK_KV: kvHit }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
-  check("10a cache hit uses the cached indexed value",
-    bodyHit.coverage && bodyHit.coverage.indexed === 123456,
+  check("10a cache hit uses the cached estimate (123456 < floor -> partial, no number published)",
+    bodyHit.coverage && bodyHit.coverage.partial === true && !("indexed" in bodyHit.coverage),
     JSON.stringify(bodyHit.coverage));
   check("10b cache hit runs ZERO coverage refreshes",
     counted.coverageRefreshQueries === 0,
@@ -507,8 +509,8 @@ const D1 = mockD1(db);
   check("10c cache hit still returns search results",
     bodyHit.total >= 1 && (bodyHit.results || []).length >= 1, `total=${bodyHit.total}`);
   check("10d cache-hit coverage shape is unchanged",
-    bodyHit.coverage && Object.keys(bodyHit.coverage).sort().join(",") === "indexed,partial,target"
-    && bodyHit.coverage.target === 422821 && bodyHit.coverage.partial === true,
+    bodyHit.coverage && Object.keys(bodyHit.coverage).sort().join(",") === "counts,definition,partial"
+    && bodyHit.coverage.partial === true,
     JSON.stringify(bodyHit.coverage));
 
   // 10e: cache miss — the live MAX(id) runs exactly once and the
@@ -516,8 +518,8 @@ const D1 = mockD1(db);
   const counted2 = countingD1(db);
   const kvMiss = mockKVStore();
   const { body: bodyMiss } = await call({ TG_D1: counted2.db, RLIBOOK_KV: kvMiss }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
-  check("10e cache miss falls back to the live MAX(id)",
-    bodyMiss.coverage && bodyMiss.coverage.indexed === MAX_ID,
+  check("10e cache miss falls back to the live MAX(id) estimate (partial only)",
+    bodyMiss.coverage && bodyMiss.coverage.partial === (MAX_ID < 422821) && !("indexed" in bodyMiss.coverage),
     JSON.stringify(bodyMiss.coverage));
   check("10f cache miss runs the coverage MAX(id) exactly once",
     counted2.coverageRefreshQueries === 1,
@@ -535,12 +537,12 @@ const D1 = mockD1(db);
   const kvBad = mockKVStore({ "tg-search:coverage": "not-json{{" });
   const { body: bodyBad } = await call({ TG_D1: counted3.db, RLIBOOK_KV: kvBad }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
   check("10i malformed cache falls back to the live MAX(id)",
-    bodyBad.coverage && bodyBad.coverage.indexed === MAX_ID
+    bodyBad.coverage && bodyBad.coverage.partial === (MAX_ID < 422821) && !("indexed" in bodyBad.coverage)
     && counted3.coverageRefreshQueries === 1, JSON.stringify(bodyBad.coverage));
   const kvBad2 = mockKVStore({ "tg-search:coverage": JSON.stringify({ indexed: "abc" }) });
   const { body: bodyBad2 } = await call({ TG_D1: D1, RLIBOOK_KV: kvBad2 }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
   check("10j non-numeric cached indexed falls back to the live MAX(id)",
-    bodyBad2.coverage && bodyBad2.coverage.indexed === MAX_ID,
+    bodyBad2.coverage && bodyBad2.coverage.partial === (MAX_ID < 422821) && !("indexed" in bodyBad2.coverage),
     JSON.stringify(bodyBad2.coverage));
 
   // 10k: KV failure NEVER triggers a live refresh any more
@@ -566,8 +568,8 @@ const D1 = mockD1(db);
   // the /book partial note self-removes from the cached value too.
   const kvDone = mockKVStore({ "tg-search:coverage": JSON.stringify({ indexed: 422821, at: Date.now() }) });
   const { body: bodyDone } = await call({ TG_D1: D1, RLIBOOK_KV: kvDone }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
-  check("10l cached indexed == target -> partial false",
-    bodyDone.coverage && bodyDone.coverage.indexed === 422821 && bodyDone.coverage.partial === false,
+  check("10l cached estimate == completed-import floor -> partial false",
+    bodyDone.coverage && bodyDone.coverage.partial === false && !("indexed" in bodyDone.coverage),
     JSON.stringify(bodyDone.coverage));
 }
 
@@ -767,8 +769,8 @@ ZEBRA.forEach((f, j) => {
   const { body: other } = await call({ TG_D1: D1 }, "/api/tg-search?h=otherchan&p=777");
   check("15f lookup of the no-size book has no size/pages keys",
     other.book && !("size" in other.book) && !("pages" in other.book), JSON.stringify(other.book));
-  check("15g lookup coverage is the MAX(id) estimate (Zebra fixtures push it past the row count)",
-    body.coverage && body.coverage.indexed === db.prepare("SELECT MAX(id) AS n FROM books").get().n, JSON.stringify(body.coverage));
+  check("15g lookup coverage publishes partial only, no MAX(id) number",
+    body.coverage && typeof body.coverage.partial === "boolean" && !("indexed" in body.coverage), JSON.stringify(body.coverage));
   const bad11 = await call({ TG_D1: D1 }, "/api/tg-search?h=testchannel&p=12345678901");
   check("15h 11-digit post id -> 400", bad11.status === 400, `status=${bad11.status}`);
 }
@@ -870,7 +872,7 @@ ZEBRA.forEach((f, j) => {
   const kv3 = mockKVStore({ [counterKey]: "3" });
   const { body: body3 } = await call({ TG_D1: counted3.db, RLIBOOK_KV: kv3 }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
   check("18d counter at 3 -> live MAX(id) runs once",
-    body3.coverage && body3.coverage.indexed === db.prepare("SELECT MAX(id) AS n FROM books").get().n && counted3.coverageRefreshQueries === 1,
+    body3.coverage && typeof body3.coverage.partial === "boolean" && counted3.coverageRefreshQueries === 1,
     JSON.stringify(body3.coverage));
   const counterWrite = kv3.writes.find((w) => w.key === counterKey);
   check("18e counter at 3 -> counter incremented to 4",
@@ -884,7 +886,7 @@ ZEBRA.forEach((f, j) => {
   const kv0 = mockKVStore();
   const { body: body0 } = await call({ TG_D1: counted0.db, RLIBOOK_KV: kv0 }, "/api/tg-search?q=" + encodeURIComponent("Everyone in This Bank Is a Thief"));
   check("18g no counter key -> live MAX(id) runs once",
-    body0.coverage && body0.coverage.indexed === db.prepare("SELECT MAX(id) AS n FROM books").get().n && counted0.coverageRefreshQueries === 1,
+    body0.coverage && typeof body0.coverage.partial === "boolean" && counted0.coverageRefreshQueries === 1,
     JSON.stringify(body0.coverage));
   const counterWrite0 = kv0.writes.find((w) => w.key === counterKey);
   check("18h no counter key -> counter written as 1",
