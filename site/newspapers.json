@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-23",
-  "generated_at": "2026-12-23T06:45:41.232073+00:00",
+  "generated_at": "2026-12-23T08:34:41.622329+00:00",
   "sources": [
     {
       "key": "arabJournalism",
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 2,
+      "entries": 4,
       "detail": ""
     },
     {
@@ -41,6 +41,19 @@
       "handle": "arabJournalism",
       "post_id": 254566,
       "source": "arabJournalism"
+    },
+    {
+      "name": "الاهرام",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/Arabic_News_Papers/136930",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136930,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "الأهرام المسائي",
@@ -119,6 +132,19 @@
       "handle": "arabJournalism",
       "post_id": 254564,
       "source": "arabJournalism"
+    },
+    {
+      "name": "مانشيتات الصحف",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/Arabic_News_Papers/136928",
+      "handle": "Arabic_News_Papers",
+      "post_id": 136928,
+      "source": "joinchat/VGPv_tnlgUJlNjdl"
     },
     {
       "name": "مجلة إسكندرية ديسمبر",
@@ -908,7 +934,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 8
+      "count": 10
     },
     {
       "code": "SA",
