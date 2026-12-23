@@ -31,7 +31,7 @@ function check(name, cond, extra = "") {
 const KEY = "test-signing-key-32-bytes-long!!";
 const PROXY = "https://proxy.test";
 const BOT = "123456:fake-test-bot-token";
-const BOOK = "EPUB-BYTES-0123456789";
+const BOOK = "PK\u0003\u0004EPUB-BYTES-0123456789PK\u0005\u0006" + "\u0000".repeat(18);
 
 function makeKv(initial = {}) {
   const map = new Map(Object.entries(initial));
