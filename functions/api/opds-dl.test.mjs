@@ -87,16 +87,15 @@ function makeKv(hidden = {}) {
 }
 
 // --- fake proxy fetch -------------------------------------------------
-function makeProxyFetch({ status = 200, body = "fake-epub-bytes" } = {}) {
+const EPUB_BODY = "PK\u0003\u0004fake-epub-bytesPK\u0005\u0006" + "\u0000".repeat(18);
+function makeProxyFetch({ status = 200, body = EPUB_BODY } = {}) {
   const calls = [];
   const fn = async (u) => {
     calls.push(String(u));
-    return {
-      ok: status >= 200 && status < 300,
+    return new Response(body, {
       status,
-      headers: { get: (n) => (n.toLowerCase() === "content-length" ? String(body.length) : null) },
-      body,
-    };
+      headers: { "content-length": String(new TextEncoder().encode(body).length) },
+    });
   };
   fn.calls = calls;
   return fn;
@@ -163,7 +162,7 @@ console.log("2. Happy path:");
   globalThis.fetch = proxy;
   try {
     const r = await call(env(), `/api/opds-dl?id=1042&f=epub&t=${encodeURIComponent(tok)}`);
-    check("2a 200 + proxy bytes", r.status === 200 && r.body === "fake-epub-bytes", "status=" + r.status);
+    check("2a 200 + proxy bytes", r.status === 200 && r.body === EPUB_BODY, "status=" + r.status);
     check("2b content-type is the book MIME",
       r.headers.get("content-type") === "application/epub+zip", r.headers.get("content-type"));
     check("2c attachment filename is the §26 name",
@@ -283,8 +282,8 @@ console.log("6. Config + proxy failures:");
 console.log("7. Compression ?dpi= (Item 1):");
 {
   const enc = new TextEncoder();
-  const ORIG_PDF = "%PDF-ORIGINAL-BYTES-0123456789";
-  const SMALL_PDF = "%PDF-SMALL";
+  const ORIG_PDF = "%PDF-ORIGINAL-BYTES-0123456789\n%%EOF";
+  const SMALL_PDF = "%PDF-SMALL\n%%EOF";
   const HTML = "<html>proxy error</html>";
   const CONV_URL = "https://converter.test";
   const convEnv = (over = {}) => env({
@@ -400,12 +399,13 @@ console.log("7. Compression ?dpi= (Item 1):");
   }
   // 7e. MOBI + dpi=150 -> original bytes (not compressible).
   {
-    const fetchImpl = makeDualFetch();
+    const MOBI_BODY = "\u0000".repeat(60) + "BOOKMOBI" + "0123456789";
+    const fetchImpl = makeDualFetch({ proxyBody: MOBI_BODY });
     const tok = await makeOpdsDlToken(KEY, 1043, "mobi", 600);
     const r = await callWith(convEnv(),
       `/api/opds-dl?id=1043&f=mobi&t=${encodeURIComponent(tok)}&dpi=150`, fetchImpl);
     check("7e MOBI + dpi=150 -> 200 original bytes, no converter call",
-      r.status === 200 && r.body === ORIG_PDF && fetchImpl.calls.conv === 0,
+      r.status === 200 && r.body === MOBI_BODY && fetchImpl.calls.conv === 0,
       `status=${r.status} body=${r.body} conv=${fetchImpl.calls.conv}`);
   }
   // 7f. Invalid dpi -> treated as absent (original bytes).
@@ -433,20 +433,21 @@ console.log("7. Compression ?dpi= (Item 1):");
       r.status === 200 && r.body === ORIG_PDF && fetchImpl.calls.conv === 0,
       `status=${r.status} conv=${fetchImpl.calls.conv}`);
   }
-  // 7i. Bad magic bytes -> original bytes, converter never called.
+  // 7i. Bad magic bytes -> honest 502, converter never called
+  // (2026-12-23 audit: never serve the corrupt bytes).
   {
     const fetchImpl = makeDualFetch({ proxyBody: HTML });
     const r = await callWith(convEnv({ TG_D1: makeDb(PDF_ROWS) }), await pdfTok("72"), fetchImpl);
-    check("7i bad magic (HTML) -> 200 original bytes, no converter call",
-      r.status === 200 && r.body === HTML && fetchImpl.calls.conv === 0,
+    check("7i bad magic (HTML) -> 502 honest refusal, no converter call",
+      r.status === 502 && r.body !== HTML && fetchImpl.calls.conv === 0,
       `status=${r.status} body=${r.body} conv=${fetchImpl.calls.conv}`);
   }
   // 7j. EPUB row compresses too (not just PDF) — the proxy bytes
-  // must carry EPUB (PK) magic, or the magic check serves the
-  // original (that is the point of 7i).
+  // must carry EPUB (PK) magic, or the magic check refuses
+  // honestly (that is the point of 7i).
   {
-    const EPUB_ORIG = "PK\u0003\u0004EPUB-ORIGINAL-BYTES";
-    const EPUB_SMALL = "PK\u0003\u0004SMALL";
+    const EPUB_ORIG = "PK\u0003\u0004EPUB-ORIGINAL-BYTESPK\u0005\u0006" + "\u0000".repeat(18);
+    const EPUB_SMALL = "PK\u0003\u0004SMALLPK\u0005\u0006" + "\u0000".repeat(18);
     const fetchImpl = makeDualFetch({ proxyBody: EPUB_ORIG, convBody: EPUB_SMALL });
     const r = await callWith(convEnv(), await epubTok("150"), fetchImpl);
     check("7j EPUB + dpi=150 -> 200 compressed bytes",
