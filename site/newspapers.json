@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-24",
-  "generated_at": "2026-12-23T22:04:32.784444+00:00",
+  "generated_at": "2026-12-23T22:14:31.407142+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 0,
+      "entries": 8,
       "detail": ""
     },
     {
@@ -29,8 +29,108 @@
     }
   ],
   "egypt": [],
-  "other": [],
-  "countries": [],
+  "other": [
+    {
+      "id": "b5d922f2e2ae8ca0",
+      "name": "الجريدة",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "3c7e3c6208660d0c",
+      "name": "السياسة",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "8ce5b8db3c8b0d4b",
+      "name": "الشاهد",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "2c4e133eb8dc23c2",
+      "name": "القبس",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "eda6da3923b242f4",
+      "name": "الوسط",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "b3f6649e5419f0e6",
+      "name": "كويت تايمز",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "c94bc14ebf588e4e",
+      "name": "النهار",
+      "country": "LB",
+      "country_name": "لبنان",
+      "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "c69cda09849ccf50",
+      "name": "عرب تايمز",
+      "country": "US",
+      "country_name": "أمريكا",
+      "flag": "🇺🇸",
+      "region": "other",
+      "edition": "morning",
+      "date": "2026-12-24"
+    }
+  ],
+  "countries": [
+    {
+      "code": "KW",
+      "name": "الكويت",
+      "flag": "🇰🇼",
+      "count": 6
+    },
+    {
+      "code": "LB",
+      "name": "لبنان",
+      "flag": "🇱🇧",
+      "count": 1
+    },
+    {
+      "code": "US",
+      "name": "أمريكا",
+      "flag": "🇺🇸",
+      "count": 1
+    }
+  ],
   "unavailable_countries": [
     {
       "code": "EG",
@@ -61,13 +161,6 @@
       "note": "غير متوفر اليوم"
     },
     {
-      "code": "KW",
-      "name": "الكويت",
-      "flag": "🇰🇼",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
       "code": "BH",
       "name": "البحرين",
       "flag": "🇧🇭",
@@ -85,13 +178,6 @@
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "LB",
-      "name": "لبنان",
-      "flag": "🇱🇧",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -171,16 +257,142 @@
       "flag": "🇲🇷",
       "count": 0,
       "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "US",
-      "name": "أمريكا",
-      "flag": "🇺🇸",
-      "count": 0,
-      "note": "غير متوفر اليوم"
     }
   ],
-  "empty": true,
+  "empty": false,
   "unmatched": [],
-  "dropped": []
+  "dropped": [
+    {
+      "name": "🇧🇭",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇦🇪",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇪🇬",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇯🇴",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇮🇶",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇵🇸",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇾🇪",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "21 Dec 2026",
+      "reason": "bare_date"
+    },
+    {
+      "name": "🇬🇧",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇸🇦",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇴🇲",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇶🇦",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇰🇼",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "22 Dec 2026",
+      "reason": "bare_date"
+    },
+    {
+      "name": "23 Dec 2026",
+      "reason": "bare_date"
+    },
+    {
+      "name": "😄😁😄  صحف لندن  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "",
+      "reason": "url"
+    },
+    {
+      "name": "😄😁😄  صحف الاحد 20-12-26  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الكويت  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف مصر  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف البحرين  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "",
+      "reason": "url"
+    },
+    {
+      "name": "😄😁😄  صحف السعوديه  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف قطر  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الاردن  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الامارات  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الاثنين 21-12-26  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف السعودية  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف العراق  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الثلاثاء 22-12-26  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الأربعاء 23-12-26  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الخميس 24-12-26  😁😁😁",
+      "reason": "header"
+    }
+  ]
 }
