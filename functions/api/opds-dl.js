@@ -103,6 +103,7 @@ import {
   converterConfigured,
   magicBytesOk,
   parseDpiParam,
+  peekValidatedStream,
 } from "./send-to-kindle.js";
 
 /** ASCII filename for Content-Disposition (§26, 2026-12-06) —
@@ -254,6 +255,22 @@ export async function onRequest(context) {
   // them (200 or 206) — no buffering.
   const wantCompress = wantCompressEarly && res.status === 200;
   if (!wantCompress) {
+    // Content gate (2026-12-23 audit): a full-body (200) answer
+    // is peek-validated before streaming — an HTML error page
+    // from the upstream is an honest 502, never a corrupt book
+    // file. A 206 Range answer starting mid-file cannot be
+    // head-validated and streams as-is (the client holds the
+    // head from its first request).
+    if (res.status === 200) {
+      const peeked = await peekValidatedStream(
+        res, fmt, res.headers && res.headers.get ? res.headers.get("content-type") : null);
+      if (!peeked.ok) {
+        await releaseSlot();
+        return text(502, "المصدر لم يعطنا ملف كتاب صالحاً — جرّب لاحقاً أو اختر نسخة أخرى.");
+      }
+      if (peeked.length !== null) outHeaders["content-length"] = String(peeked.length);
+      return new Response(withSlot(peeked.body), { status: 200, headers: outHeaders });
+    }
     return new Response(withSlot(res.body), { status: res.status, headers: outHeaders });
   }
   // Compression asked: the original must be buffered to compress
@@ -261,7 +278,14 @@ export async function onRequest(context) {
   // original stream untouched (no buffer, no failed attempt).
   const declared = Number(len);
   if (Number.isFinite(declared) && declared > COMPRESS_MAX_INPUT_BYTES) {
-    return new Response(withSlot(res.body), { status: 200, headers: outHeaders });
+    const peeked = await peekValidatedStream(
+      res, fmt, res.headers && res.headers.get ? res.headers.get("content-type") : null);
+    if (!peeked.ok) {
+      await releaseSlot();
+      return text(502, "المصدر لم يعطنا ملف كتاب صالحاً — جرّب لاحقاً أو اختر نسخة أخرى.");
+    }
+    if (peeked.length !== null) outHeaders["content-length"] = String(peeked.length);
+    return new Response(withSlot(peeked.body), { status: 200, headers: outHeaders });
   }
   let bytes;
   try {
@@ -279,8 +303,14 @@ export async function onRequest(context) {
     outHeaders["content-length"] = String(bytes.length);
     return new Response(bytes, { status: 200, headers: outHeaders });
   };
-  if (bytes.length === 0 || bytes.length > COMPRESS_MAX_INPUT_BYTES) return serveOriginal();
-  if (!magicBytesOk(bytes, fmt)) return serveOriginal();
+  // Bad magic is NOT a compression-side problem: the upstream
+  // gave us a web page, not the book — honest 502, never the
+  // corrupt bytes (2026-12-23 audit).
+  if (!magicBytesOk(bytes, fmt)) {
+    await releaseSlot();
+    return text(502, "المصدر لم يعطنا ملف كتاب صالحاً — جرّب لاحقاً أو اختر نسخة أخرى.");
+  }
+  if (bytes.length > COMPRESS_MAX_INPUT_BYTES) return serveOriginal();
   const compressed = await compressBookBytes(env, bytes, mimeForPrivateFormat(fmt), dpiChoice);
   if (!compressed) return serveOriginal();
   const savedPct = bytes.length
