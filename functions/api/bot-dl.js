@@ -10,7 +10,7 @@
 // WHY: the download proxy is a free host on a manual renewal
 // cycle; when it dies, every browser/KOReader download died with
 // it behind an opaque browser error. The bot already caches
-// Telegram file_ids in KV (`tgfile2:<handle>:<post>:<fmt>`, same
+// Telegram file_ids in KV (`tgfile3:<handle>:<post>:<fmt>`, same
 // RLIBOOK_KV), and the Bot API can download files up to 20 MB —
 // so for cached books <= 20 MiB this route streams straight from
 // api.telegram.org, no proxy involved. Anything else (no cache,
@@ -33,7 +33,7 @@
 //   TELEGRAM_BOT_TOKEN (optional — without it only the proxy
 //   path runs), PROXY_BASE_URL (optional when the Bot API path
 //   can serve; minting refuses only when neither path exists).
-// KV: RLIBOOK_KV (tgfile2 cache + hidden re-check).
+// KV: RLIBOOK_KV (tgfile3 cache + hidden re-check).
 // D1: TG_D1 (optional — title/author for the filename only).
 
 import {
@@ -43,6 +43,7 @@ import {
 } from "./dl-token.js";
 import { mimeForPrivateFormat } from "./private-books.js";
 import { downloadsKilled } from "./download-guard.js";
+import { peekValidatedStream } from "./send-to-kindle.js";
 
 /** Bot API getFile download ceiling: 20 MB. Files over this can
  *  only come through the proxy (MTProto). */
@@ -119,7 +120,12 @@ async function fetchViaBotApi(env, handle, postId, fmt, range) {
   if (!botToken || !kv || typeof kv.get !== "function") return null;
   let fileId;
   try {
-    fileId = await kv.get(`tgfile2:${handle}:${postId}:${fmt}`);
+    // tgfile3 = content-validated cache (2026-12-23 audit);
+    // tgfile2 legacy entries were cached before validation
+    // existed and are only served behind the callers'
+    // peek-validation of the streamed bytes.
+    fileId = await kv.get(`tgfile3:${handle}:${postId}:${fmt}`);
+    if (!fileId) fileId = await kv.get(`tgfile2:${handle}:${postId}:${fmt}`);
   } catch {
     return null;
   }
@@ -282,8 +288,25 @@ export async function onRequest(context) {
   }
   const { title, author } = await bookTitleAuthor(env, book.handle, book.postId);
   const filename = bookFilename(title, book.postId, book.fmt, author);
+  const headers = bookStreamHeaders(book.fmt, filename, upstream.res, upstream.via);
+  // Content gate (2026-12-23 audit): full-body answers are
+  // peek-validated — an HTML error page upstream (or a poisoned
+  // pre-validation cache entry) is an honest 502, never a
+  // corrupt book file. Mid-file Range answers cannot be
+  // head-validated and stream as-is.
+  if (upstream.res.status === 200) {
+    const peeked = await peekValidatedStream(
+      upstream.res, book.fmt,
+      upstream.res.headers && upstream.res.headers.get
+        ? upstream.res.headers.get("content-type") : null);
+    if (!peeked.ok) {
+      return text(502, "المصدر لم يعطنا ملف كتاب صالحاً — جرّب لاحقاً أو اختر نسخة أخرى.");
+    }
+    if (peeked.length !== null) headers["content-length"] = String(peeked.length);
+    return new Response(peeked.body, { status: 200, headers });
+  }
   return new Response(upstream.res.body, {
     status: upstream.res.status,
-    headers: bookStreamHeaders(book.fmt, filename, upstream.res, upstream.via),
+    headers,
   });
 }
