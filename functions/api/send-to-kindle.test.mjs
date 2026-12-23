@@ -111,8 +111,8 @@ function makeKv(initial = {}) {
   };
 }
 
-const FAKE_EPUB = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]); // PK..
-const FAKE_PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 1, 2, 3, 4]); // %PDF
+const FAKE_EPUB = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4, 0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); // PK.. + zip end
+const FAKE_PDF = new TextEncoder().encode("%PDF-1.7\nfake\n%%EOF");
 const FAKE_HTML = new TextEncoder().encode("<html>Drive warning</html>");
 
 function bookResponse(bytes, contentType = "application/epub+zip", contentLength = null) {
@@ -1371,7 +1371,8 @@ const CONVERTER_URL = "https://converter.test";
 const CONVERTER_SECRET = "test_converter_secret";
 const BIG_PDF = new Uint8Array(2 * 1024 * 1024); // 2 MB, over threshold
 BIG_PDF.set([0x25, 0x50, 0x44, 0x46]); // %PDF magic
-const COMPRESSED = new Uint8Array([0x25, 0x50, 0x44, 0x46, 9, 9, 9]); // stub "compressed" bytes
+BIG_PDF.set(new TextEncoder().encode("%%EOF"), BIG_PDF.length - 5);
+const COMPRESSED = new TextEncoder().encode("%PDF-1.7\ncompressed\n%%EOF");
 
 // Wrap a base fetch: requests to the converter get the stub response,
 // everything else goes to the real (mock) fetch.
