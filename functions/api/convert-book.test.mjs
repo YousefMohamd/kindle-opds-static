@@ -69,7 +69,7 @@ function makeKv(initial = {}) {
   };
 }
 
-const FAKE_PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 1, 2, 3, 4]); // %PDF
+const FAKE_PDF = new TextEncoder().encode("%PDF-1.7\nbook\n%%EOF");
 const FAKE_HTML = new TextEncoder().encode("<html>proxy error</html>");
 const PROXY_BASE = "https://proxy.example";
 const FP = "test-fingerprint-abcdef";
