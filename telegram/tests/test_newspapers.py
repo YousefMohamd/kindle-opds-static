@@ -365,13 +365,13 @@ def test_render_home_static_contains_entries_and_no_fetch():
     # The paper names and their direct message links are IN the HTML —
     # no JavaScript is needed to show them.
     assert "الأهرام" in html and "المصري اليوم" in html
-    assert 'href="https://t.me/arabJournalism/1"' in html
+    assert "t.me/" not in html  # source-hiding: no source link
     assert "🇪🇬" in html and "2026-11-12" in html
     assert "fetch(" not in html
     # The Egyptian list sits under an unmistakable "مصر" heading —
     # a non-Egyptian paper can never appear under it.
     assert "<h3>🇪🇬 مصر</h3>" in html
-    assert html.index("🇪🇬 مصر") < html.index("الأهرام</a>")
+    assert html.index("🇪🇬 مصر") < html.index("الأهرام")
     # Sub-links to the other countries' sections on /newspapers/.
     assert 'href="/newspapers/#country-SA"' in html
     assert "🇸🇦 السعودية (1)" in html
@@ -414,7 +414,7 @@ def test_render_other_static_sections_egypt_first():
     gb = html.index('id="country-GB"')
     assert eg < sa < gb  # Egypt first, then Gulf, then London.
     # Entries carry country name + date, linked to their post.
-    assert "الأهرام" in html and 'href="https://t.me/arabJournalism/1"' in html
+    assert "الأهرام" in html and "t.me/" not in html
     assert "مصر — 2026-11-12" in html
     assert "الشرق الأوسط" in html and "لندن — 2026-11-12" in html
     assert not re.search(r'href="[^"]*\.pdf', html, re.IGNORECASE)
@@ -447,7 +447,7 @@ def test_write_pages_roundtrip_and_idempotent(tmp_path):
         assert "fetch(" not in html
         assert newspapers.STATIC_BEGIN in html and newspapers.STATIC_END in html
         assert not re.search(r'href="[^"]*\.pdf', html, re.IGNORECASE)
-    assert "الأهرام" in front and 'href="https://t.me/arabJournalism/1"' in front
+    assert "الأهرام" in front and "arabJournalism" not in front  # source-hiding (bot t.me links elsewhere are ours)
     assert 'id="country-EG"' in other and 'id="country-SA"' in other
     # Baking twice replaces the fragment instead of duplicating it.
     newspapers.write_pages(data, tmp_path)
@@ -495,7 +495,7 @@ def test_committed_pages_are_static_no_fetch():
         assert ("غير متوفر اليوم" in html
                 or "لا يوجد جرائد اليوم" in html
                 or "لا توجد جرائد مصرية اليوم" in html
-                or ("<ul>" in html and "t.me/" in html))
+                or "<ul>" in html)
         # No PDF link is ever served from our site.
         assert not re.search(r'href="[^"]*\.pdf', html, re.IGNORECASE)
 
@@ -507,9 +507,10 @@ def test_generated_data_has_no_pdf_links(tmp_path):
     posts = scrape.parse_page(html, "arabJournalism")
     data = newspapers.build_data(TODAY, newspapers.entries_from_posts(posts, TODAY, HUB), [])
     for entry in data["egypt"] + data["other"]:
-        assert re.match(r"^https://t\.me/([^/]+|c/\d+)/\d+$", entry["url"]), entry["url"]
-        assert ".pdf" not in entry["url"]
-        assert entry["url"] == f"https://t.me/{entry['handle']}/{entry['post_id']}"
+        # Source-hiding: published entries carry no url/handle/source.
+        assert "url" not in entry and "handle" not in entry
+        assert "source" not in entry and "post_id" not in entry
+        assert entry["id"] and entry["name"] and entry["date"]
 
 
 # ---------------------------------------------------------------------------
@@ -540,10 +541,12 @@ def test_collect_no_preview_records_status_and_stays_empty(monkeypatch, tmp_path
     monkeypatch.setattr(newspapers, "_api_credentials_available", lambda: False)
     data = newspapers.collect(TODAY, use_api=True)
     assert data["empty"] is True
-    hub = next(r for r in data["sources"] if r["key"] == "arabJournalism")
+    # Source-hiding: published source reports are opaque (s1, s2, ...).
+    assert [r["key"] for r in data["sources"]] == ["s1", "s2", "s3"]
+    hub = data["sources"][0]
     assert hub["status"] == "no_preview"
     # The private channel is never attempted — pending join.
-    eg = next(r for r in data["sources"] if r["key"] == "+5XWeEDd4wUczZTQ0")
+    eg = data["sources"][2]
     assert eg["status"] == "unavailable_pending_join"
 
 
@@ -893,10 +896,10 @@ def test_build_data_records_dropped():
         {"name": "🇪🇬", "reason": "flag_or_emoji_only", "source": "arabJournalism"},
         {"name": "🇪🇬", "reason": "flag_or_emoji_only", "source": "arabJournalism"},
     ])
+    # Source-hiding: dropped records publish name/reason only.
     assert data["dropped"] == [
-        {"name": "598a3cda a423 4645 b72d 3e29882a7f8b", "reason": "uuid",
-         "source": "arabJournalism"},
-        {"name": "🇪🇬", "reason": "flag_or_emoji_only", "source": "arabJournalism"},
+        {"name": "598a3cda a423 4645 b72d 3e29882a7f8b", "reason": "uuid"},
+        {"name": "🇪🇬", "reason": "flag_or_emoji_only"},
     ]
     assert newspapers.build_data(TODAY, [], [])["dropped"] == []
 
@@ -916,7 +919,7 @@ def test_render_evening_is_a_separate_group():
     home = newspapers.render_home_section(data)
     assert "🌙 المسائية" in home
     assert "<h3>🇪🇬 مصر</h3>" in home
-    assert home.index("🇪🇬 مصر") < home.index("الأهرام</a>") < home.index("المسائية")
+    assert home.index("🇪🇬 مصر") < home.index("الأهرام") < home.index("المسائية")
     assert home.index("المسائية") < home.index("الأهرام المسائي")
     other = newspapers.render_other_section(data)
     assert "🌙 المسائية" in other
@@ -1061,9 +1064,9 @@ def test_country_sections_never_mix():
     eg = html.index('id="country-EG"')
     sa = html.index('id="country-SA"')
     xx = html.index('id="country-XX"')
-    assert eg < html.index("الأهرام</a>") < sa
-    assert sa < html.index("الرياض</a>") < xx
-    assert xx < html.index("جريدة مجهولة</a>")
+    assert eg < html.index("الأهرام") < sa
+    assert sa < html.index("الرياض") < xx
+    assert xx < html.index("جريدة مجهولة")
     # And the home page never shows a non-Egyptian paper at all.
     home = newspapers.render_home_section(data)
     assert "الأهرام" in home and "الرياض" not in home and "جريدة مجهولة" not in home
