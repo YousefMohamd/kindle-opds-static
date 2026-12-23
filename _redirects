@@ -9,6 +9,12 @@
 # /hindawi/, /doab/, /index.xml) are untouched by this rule.
 # If the rewrite ever stops working, the section is still directly
 # reachable at /site/telegram/.
+# Source-hiding (owner rule 2026-12-22): the indexer run report names
+# every source handle and must never be served publicly. The export
+# no longer copies it into site/telegram/; these guards keep the old
+# URLs closed even if a stale copy reappears in the tree.
+/telegram/index-report.md  /  302
+/site/telegram/index-report.md  /  302
 /telegram/*  /site/telegram/:splat  200
 # Newspapers (link-out only): /newspapers/ is the "other papers" page;
 # the data file is /site/newspapers.json (fetched by both pages).
