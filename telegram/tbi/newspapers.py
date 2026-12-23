@@ -157,6 +157,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import html
 import json
 import os
@@ -1221,6 +1222,61 @@ def entry_for_date(post: Post, raw_name: str, today: date, source: dict,
     }
 
 
+def _opaque_entry_id(entry: dict) -> str:
+    """Stable opaque id for a published entry (source-hiding).
+
+    Derived from the internal direct-message URL, which is itself
+    never published; the hash lets the watch diff published vs fresh
+    entries without the public file carrying the source handle, the
+    post id, or an invite link."""
+    url = entry.get("url") or ""
+    if url:
+        return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
+    seed = "|".join(str(entry.get(k) or "") for k in ("name", "country", "date", "edition"))
+    return hashlib.sha256(seed.encode("utf-8")).hexdigest()[:16]
+
+
+def _published_entry(entry: dict) -> dict:
+    """The public shape of one entry: paper name/country/date only.
+
+    Source-hiding (owner rule 2026-12-22, unified to newspapers
+    2026-12-23): no url, handle, post_id, or source key ever reaches
+    newspapers.json or the rendered pages. Internal entries keep
+    those fields for collection/dedupe; only this stripped copy is
+    published."""
+    return {
+        "id": _opaque_entry_id(entry),
+        "name": entry["name"],
+        "country": entry["country"],
+        "country_name": entry["country_name"],
+        "flag": entry["flag"],
+        "region": entry["region"],
+        "edition": entry.get("edition", "morning"),
+        "date": entry["date"],
+    }
+
+
+def _published_sources(source_reports: list[dict]) -> list[dict]:
+    """Public source reports: opaque key/label, status and counts.
+
+    The internal key is the channel handle (or an invite link) and
+    the label is the source's name — neither is published. Detail
+    text is dropped too: exception strings can embed the handle."""
+    out = []
+    for i, r in enumerate(source_reports or [], start=1):
+        if not isinstance(r, dict):
+            continue
+        out.append({
+            "key": f"s{i}",
+            "label": f"مصدر {i}",
+            "status": r.get("status") or "",
+            "posts_seen": r.get("posts_seen") or 0,
+            "entries": r.get("entries") or 0,
+            "detail": "",
+        })
+    return out
+
+
 def build_data(today: date, entries: list[dict], source_reports: list[dict], generated_at=None, dropped: list[dict] | None = None) -> dict:
     """Assemble the output file: Egypt first, others grouped by region.
 
@@ -1248,7 +1304,7 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
         seen.add(key)
         if entry["country"] == "XX" and entry["name"] not in unmatched:
             unmatched.append(entry["name"])
-        (egypt if entry["region"] == "egypt" else other).append(entry)
+        (egypt if entry["region"] == "egypt" else other).append(_published_entry(entry))
     egypt.sort(key=lambda e: normalize_arabic(e["name"]))
     other.sort(key=lambda e: (REGION_ORDER.index(e["region"]), normalize_arabic(e["name"])))
 
@@ -1282,12 +1338,12 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
         if dkey in seen_dropped:
             continue
         seen_dropped.add(dkey)
-        dropped_out.append(d)
+        dropped_out.append({"name": d.get("name"), "reason": d.get("reason")})
     return {
         "version": 2,
         "date": today.isoformat(),
         "generated_at": (generated_at or datetime.now(timezone.utc)).isoformat(),
-        "sources": source_reports,
+        "sources": _published_sources(source_reports),
         "egypt": egypt,
         "other": other,
         "countries": countries,
@@ -1813,7 +1869,8 @@ def watch_check(today: date, *, limit: int = 15, out=None):
     API-only (the hub's ``t.me/s/`` preview serves no posts). Opens one
     Telethon client, reads the hub + the fallback invite channel
     (``limit`` recent messages each), extracts today's entries, and
-    diffs them by direct message URL (``entry["url"]``) against the
+    diffs them by opaque entry id (hash of the internal URL, never
+    published) against the
     published file at ``out`` (default: the repo-root
     ``site/newspapers.json``). Returns ``(state, new_entries,
     reports)`` with state ``"changed"`` (>= 1 new URL), ``"unchanged"``
@@ -1825,11 +1882,13 @@ def watch_check(today: date, *, limit: int = 15, out=None):
     repo_root = Path(__file__).resolve().parent.parent.parent
     out = Path(out) if out else repo_root / "site" / "newspapers.json"
     old = _load_published(out)
-    old_urls: set[str] = set()
+    old_ids: set[str] = set()
     if old is not None:
         for entry in (old.get("egypt") or []) + (old.get("other") or []):
-            if isinstance(entry, dict) and entry.get("url"):
-                old_urls.add(entry["url"])
+            if isinstance(entry, dict):
+                # Published entries carry an opaque id; a pre-hiding
+                # file still carries url — hash it the same way.
+                old_ids.add(entry.get("id") or _opaque_entry_id(entry))
     results = asyncio.run(_watch_api_all(today, WATCH_SOURCES, limit=limit))
     reports: list[dict] = []
     entries: list[dict] = []
@@ -1851,7 +1910,7 @@ def watch_check(today: date, *, limit: int = 15, out=None):
             isinstance(e, dict) and e.get("date") != today.isoformat()
             for e in (old.get("egypt") or []) + (old.get("other") or []))):
         return "changed", entries, reports
-    new_entries = [e for e in entries if e.get("url") not in old_urls]
+    new_entries = [e for e in entries if _opaque_entry_id(e) not in old_ids]
     if new_entries:
         return "changed", new_entries, reports
     return "unchanged", [], reports
@@ -1863,7 +1922,8 @@ def watch_check(today: date, *, limit: int = 15, out=None):
 # The two pages carry NEWSPAPERS-STATIC-BEGIN / -END markers; only the
 # fragment between them is replaced, so the rest of each page (head,
 # styles, other cards, footer) is never touched. The fragment is plain
-# HTML: paper name + country flag + date + the direct message link.
+# HTML: paper name + country flag + date, plain text (source-hiding:
+# no source channel link is rendered).
 # Design preserved from the old fetch-based pages: Egypt first / in
 # front, per-country anchored sections on /newspapers/, sub-link nav
 # with counts, the 'لا يوجد جرائد اليوم' notice for empty days, and
@@ -1876,12 +1936,15 @@ STATIC_END = "<!-- NEWSPAPERS-STATIC-END -->"
 
 
 def _entry_li(entry: dict, detail: str) -> str:
-    """One paper as a static list item: flag + name linked to its post."""
+    """One paper as a static list item: flag + name + date, plain text.
+
+    Source-hiding (owner rule, unified 2026-12-23): the paper name
+    and date stay, the source channel link does not — no t.me href
+    is rendered on the homepage or the newspapers page."""
     return (
-        '<li><a href="{url}" target="_blank" rel="noopener">{flag} {name}</a>'
+        '<li>{flag} {name}'
         ' <span class="note"> — {detail}</span></li>'
     ).format(
-        url=html.escape(entry["url"], quote=True),
         flag=html.escape(entry["flag"]),
         name=html.escape(entry["name"]),
         detail=html.escape(detail),
