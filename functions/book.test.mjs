@@ -268,14 +268,14 @@ globalThis.fetch = async (u) => {
     if (tgMode === "503") return jsonRes({ ok: false, error: "search unavailable (TG_D1 not bound)" }, 503);
     if (tgMode === "500") return jsonRes({ ok: false, error: "search failed: boom" }, 500);
     if (tgMode === "malformed") return new Response("{not json", { headers: { "content-type": "application/json" } });
-    if (tgMode === "empty") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 0, limit: 10, offset: 0, coverage: { indexed: 149996, target: 323325, partial: true }, results: [] });
-    if (tgMode === "emptyFull") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 0, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: [] });
-    if (tgMode === "okFull") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 42, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_OK_RESULTS });
-    if (tgMode === "okPdf") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 1, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_PDF_RESULTS });
-    if (tgMode === "okMobi") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 2, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_MOBI_RESULTS });
-    if (tgMode === "okReported") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 1, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_REPORTED_RESULTS });
-    if (tgMode === "okDrive") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 3, limit: 10, offset: 0, coverage: { indexed: 422821, target: 422821, partial: false }, results: TG_DRIVE_RESULTS });
-    if (tgMode === "okMeta") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 5, limit: 10, offset: 0, coverage: { indexed: 323325, target: 323325, partial: false }, results: TG_META_RESULTS });
+    if (tgMode === "empty") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 0, limit: 10, offset: 0, coverage: { partial: true, definition: "partial = D1 incomplete; counts at /api/stats", counts: "/api/stats" }, results: [] });
+    if (tgMode === "emptyFull") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 0, limit: 10, offset: 0, coverage: { partial: false, definition: "partial = D1 incomplete; counts at /api/stats", counts: "/api/stats" }, results: [] });
+    if (tgMode === "okFull") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 42, limit: 10, offset: 0, coverage: { partial: false, definition: "partial = D1 incomplete; counts at /api/stats", counts: "/api/stats" }, results: TG_OK_RESULTS });
+    if (tgMode === "okPdf") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 1, limit: 10, offset: 0, coverage: { partial: false, definition: "partial = D1 incomplete; counts at /api/stats", counts: "/api/stats" }, results: TG_PDF_RESULTS });
+    if (tgMode === "okMobi") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 2, limit: 10, offset: 0, coverage: { partial: false, definition: "partial = D1 incomplete; counts at /api/stats", counts: "/api/stats" }, results: TG_MOBI_RESULTS });
+    if (tgMode === "okReported") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 1, limit: 10, offset: 0, coverage: { partial: false, definition: "partial = D1 incomplete; counts at /api/stats", counts: "/api/stats" }, results: TG_REPORTED_RESULTS });
+    if (tgMode === "okDrive") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 3, limit: 10, offset: 0, coverage: { partial: false, definition: "partial = D1 incomplete; counts at /api/stats", counts: "/api/stats" }, results: TG_DRIVE_RESULTS });
+    if (tgMode === "okMeta") return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 5, limit: 10, offset: 0, coverage: { partial: false, definition: "partial = D1 incomplete; counts at /api/stats", counts: "/api/stats" }, results: TG_META_RESULTS });
     if (tgMode === "xss") {
       return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 1, limit: 10, offset: 0, results: [
         { title: "<script>alert(1)</script>", author: "a", source: "s", kind: "channel",
@@ -298,7 +298,7 @@ globalThis.fetch = async (u) => {
           formats: ["EPUB"], flagged: true, get: null, send: null, read: null },
       ] });
     }
-    return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 42, limit: 10, offset: 0, coverage: { indexed: 149996, target: 323325, partial: true }, results: TG_OK_RESULTS });
+    return jsonRes({ ok: true, q: url.searchParams.get("q"), total: 42, limit: 10, offset: 0, coverage: { partial: true, definition: "partial = D1 incomplete; counts at /api/stats", counts: "/api/stats" }, results: TG_OK_RESULTS });
   }
   if (idx[url.pathname]) {
     return new Response(idx[url.pathname], { headers: { "content-type": "application/json" } });
@@ -617,9 +617,9 @@ console.log("D. fetchTelegramResults unit:");
   check("D2 ok -> available, total 42, 2 valid results (2 dropped)",
     t.available === true && t.total === 42 && t.results.length === 2,
     JSON.stringify({ available: t.available, total: t.total, n: t.results.length }));
-  check("D2 coverage passed through (indexed/target/partial)",
-    t.coverage && t.coverage.indexed === 149996
-    && t.coverage.target === 323325 && t.coverage.partial === true,
+  check("D2 coverage passed through (partial + definition, no counts)",
+    t.coverage && !("indexed" in t.coverage) && !("target" in t.coverage)
+    && t.coverage.partial === true,
     JSON.stringify(t.coverage));
   check("D2 flagged flag survives", t.results[1] && t.results[1].flagged === true);
   check("D2 flagged record carries bot: null (no deep link any more)",
