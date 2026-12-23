@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-24",
-  "generated_at": "2026-12-23T22:24:17.386260+00:00",
+  "generated_at": "2026-12-23T23:14:17.400053+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 8,
+      "entries": 10,
       "detail": ""
     },
     {
@@ -30,6 +30,16 @@
   ],
   "egypt": [],
   "other": [
+    {
+      "id": "d2067bf9550910d4",
+      "name": "الأنباء",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
     {
       "id": "b5d922f2e2ae8ca0",
       "name": "الجريدة",
@@ -101,6 +111,16 @@
       "date": "2026-12-24"
     },
     {
+      "id": "32101dc897f2559b",
+      "name": "الرأي",
+      "country": "JO",
+      "country_name": "الأردن",
+      "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
       "id": "caadbffe061ccc1d",
       "name": "الصباح الثقافي",
       "country": "IQ",
@@ -136,12 +156,18 @@
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
-      "count": 6
+      "count": 7
     },
     {
       "code": "LB",
       "name": "لبنان",
       "flag": "🇱🇧",
+      "count": 1
+    },
+    {
+      "code": "JO",
+      "name": "الأردن",
+      "flag": "🇯🇴",
       "count": 1
     },
     {
@@ -210,13 +236,6 @@
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "JO",
-      "name": "الأردن",
-      "flag": "🇯🇴",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
