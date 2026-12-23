@@ -247,6 +247,14 @@ export async function compressBookBytes(env, bytes, mime, dpi, fetchImpl = fetch
     if (res.headers && res.headers.get && res.headers.get("X-Compress-Error")) return null;
     const out = new Uint8Array(await res.arrayBuffer());
     if (out.length === 0) return null;
+    // Content gate (2026-12-23 audit): a converter error page
+    // must never replace the book — invalid output falls back
+    // to the original bytes like any other compress failure
+    // (the bot's compressBookBytes already did this; the site
+    // copy did not).
+    const fmt = String(mime || "").includes("pdf") ? "pdf"
+      : String(mime || "").includes("epub") ? "epub" : "";
+    if (fmt && !magicBytesOk(out, fmt)) return null;
     return out;
   } catch {
     return null;
@@ -279,21 +287,163 @@ export function resolveAcquisitionUrl(lib, id) {
   return id;
 }
 
-/** Magic bytes must match the claimed format — a Drive warning page or
- *  a landing page is HTML, not a book, and must never be emailed. */
-export function magicBytesOk(bytes, fmt) {
+/** True when the bytes start like an HTML document (bot-check /
+ *  login / Drive warning page). Mirrors the bot's looksLikeHtml. */
+export function looksLikeHtmlHead(bytes) {
+  if (!bytes || bytes.length === 0) return false;
+  let i = 0;
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) i = 3;
+  while (i < bytes.length && (bytes[i] === 0x20 || bytes[i] === 0x09 || bytes[i] === 0x0a || bytes[i] === 0x0d)) i++;
+  const head = new TextDecoder("utf-8")
+    .decode(bytes.subarray(i, Math.min(bytes.length, i + 512))).toLowerCase();
+  return head.startsWith("<!doctype html") || head.startsWith("<html")
+    || head.startsWith("<head") || head.includes("<!doctype html")
+    || /<html[\s>]/.test(head);
+}
+
+function hasZipEnd(bytes) {
+  const from = Math.max(0, bytes.length - (65536 + 22));
+  for (let i = bytes.length - 4; i >= from; i--) {
+    if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) return true;
+  }
+  return false;
+}
+
+function hasPdfEnd(bytes) {
+  const from = Math.max(0, bytes.length - 8192);
+  for (let i = bytes.length - 5; i >= from; i--) {
+    if (bytes[i] === 0x25 && bytes[i + 1] === 0x25 && bytes[i + 2] === 0x45
+      && bytes[i + 3] === 0x4f && bytes[i + 4] === 0x46) return true;
+  }
+  return false;
+}
+
+/** Content must match the claimed format — a Drive warning page or
+ *  a landing page is HTML, not a book, and must never be emailed.
+ *  Full-bytes check (2026-12-23 audit): HTML always rejects;
+ *  EPUB/DOCX need PK head AND zip end (truncation); PDF needs
+ *  %PDF (first 1 KiB) AND %%EOF (last 8 KiB); DOC needs OLE;
+ *  TXT rejects HTML/XML-error heads and JSON/XML/HTML
+ *  content-types. Mirrors the bot's validateBookBytes. */
+export function magicBytesOk(bytes, fmt, contentType) {
   if (!bytes || bytes.length < 4) return false;
-  if (fmt === "pdf") {
-    return bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; // %PDF
+  if (looksLikeHtmlHead(bytes)) return false;
+  const f = String(fmt || "").toLowerCase();
+  if (f === "pdf") {
+    let head = false;
+    const limit = Math.min(bytes.length - 4, 1024);
+    for (let j = 0; j <= limit; j++) {
+      if (bytes[j] === 0x25 && bytes[j + 1] === 0x50 && bytes[j + 2] === 0x44 && bytes[j + 3] === 0x46) { head = true; break; }
+    }
+    return head && hasPdfEnd(bytes);
   }
-  if (fmt === "epub" || fmt === "docx") {
-    return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04; // PK..
+  if (f === "epub" || f === "docx" || f === "cbz" || f === "zip" || f === "odt") {
+    return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04
+      && hasZipEnd(bytes);
   }
-  if (fmt === "doc") {
+  if (f === "doc") {
     return bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0; // OLE
   }
-  if (fmt === "txt") return true; // any bytes are plausible text
-  return false;
+  if (f === "mobi" || f === "azw" || f === "azw3" || f === "prc") {
+    if (bytes.length < 68) return false;
+    const tag = "BOOKMOBI";
+    for (let j = 0; j < tag.length; j++) if (bytes[60 + j] !== tag.charCodeAt(j)) return false;
+    return true;
+  }
+  if (f === "txt") {
+    if (/text\/html|application\/xhtml\+xml|application\/json|application\/xml|text\/xml/i.test(contentType || "")) return false;
+    const head = new TextDecoder("utf-8").decode(bytes.subarray(0, Math.min(bytes.length, 256))).toLowerCase();
+    if (head.includes("<error>") || head.includes("<error ")) return false;
+    return true;
+  }
+  // kfx / unknown binary container: HTML already rejected
+  // above; a JSON/XML error answer still rejects.
+  if (/text\/html|application\/xhtml\+xml|application\/json|application\/xml|text\/xml/i.test(contentType || "")) return false;
+  const head = new TextDecoder("utf-8").decode(bytes.subarray(0, Math.min(bytes.length, 64))).trimStart().toLowerCase();
+  if (head.startsWith("{") || head.startsWith("<?xml") || head.startsWith("<error")) return false;
+  return true;
+}
+
+/** Head-only variant for streaming paths (peek, then stream):
+ *  same rules minus the tail checks a stream cannot know yet.
+ *  A truncated tail can still slip a stream — the head gate
+ *  stops the HTML/error-page class, which is the bug class. */
+export function bookHeadOk(bytes, fmt, contentType) {
+  if (!bytes || bytes.length === 0) return false;
+  if (looksLikeHtmlHead(bytes)) return false;
+  const f = String(fmt || "").toLowerCase();
+  if (f === "epub" || f === "docx" || f === "cbz" || f === "zip" || f === "odt") {
+    return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+  }
+  if (f === "pdf") {
+    const limit = Math.min(bytes.length - 4, 1024);
+    for (let j = 0; j <= limit; j++) {
+      if (bytes[j] === 0x25 && bytes[j + 1] === 0x50 && bytes[j + 2] === 0x44 && bytes[j + 3] === 0x46) return true;
+    }
+    return false;
+  }
+  if (f === "mobi" || f === "azw" || f === "azw3" || f === "prc") {
+    if (bytes.length < 68) return false;
+    const tag = "BOOKMOBI";
+    for (let j = 0; j < tag.length; j++) if (bytes[60 + j] !== tag.charCodeAt(j)) return false;
+    return true;
+  }
+  if (f === "doc") {
+    return bytes.length >= 4 && bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
+  }
+  if (/text\/html|application\/xhtml\+xml|application\/json|application\/xml|text\/xml/i.test(contentType || "")) return false;
+  if (f !== "txt") {
+    const head = new TextDecoder("utf-8").decode(bytes.subarray(0, Math.min(bytes.length, 64))).trimStart().toLowerCase();
+    if (head.startsWith("{") || head.startsWith("<?xml") || head.startsWith("<error")) return false;
+  }
+  return true;
+}
+
+/** Peek-validate a streaming upstream response: read until the
+ *  magic can be judged (1 KiB), validate the head, then return
+ *  a stream of peeked + rest. { ok:false } = proven invalid
+ *  (caller answers honestly, never streams the bad bytes). */
+export async function peekValidatedStream(res, fmt, contentType) {
+  const reader = res.body && res.body.getReader ? res.body.getReader() : null;
+  if (!reader) {
+    let bytes;
+    try {
+      bytes = new Uint8Array(await res.arrayBuffer());
+    } catch {
+      return { ok: false };
+    }
+    if (!magicBytesOk(bytes, fmt, contentType)) return { ok: false };
+    return { ok: true, body: bytes, length: bytes.length };
+  }
+  const peeked = [];
+  let peekedLen = 0;
+  let done = false;
+  while (peekedLen < 1024 && !done) {
+    const r = await reader.read();
+    if (r.done) { done = true; break; }
+    if (r.value && r.value.length) { peeked.push(r.value); peekedLen += r.value.length; }
+  }
+  const head = new Uint8Array(peekedLen);
+  { let at = 0; for (const c of peeked) { head.set(c, at); at += c.length; } }
+  // A short complete body gets the full check (tail included).
+  const valid = done ? magicBytesOk(head, fmt, contentType) : bookHeadOk(head, fmt, contentType);
+  if (!valid) {
+    try { await reader.cancel(); } catch { /* ignore */ }
+    return { ok: false };
+  }
+  if (done) return { ok: true, body: head, length: head.length };
+  const stream = new ReadableStream({
+    start(controller) {
+      for (const c of peeked) controller.enqueue(c);
+    },
+    async pull(controller) {
+      const r = await reader.read();
+      if (r.done) { controller.close(); return; }
+      if (r.value) controller.enqueue(r.value);
+    },
+    cancel() { return reader.cancel(); },
+  });
+  return { ok: true, body: stream, length: null };
 }
 
 /** Safe attachment filename. The book's title IS the filename — kept
@@ -818,7 +968,7 @@ export async function onRequest(context) {
     return await failPage("الكتاب كبير جداً",
       "<p>حجم هذا الكتاب أكبر من حد الإرسال بالبريد (25 MB) — نزّله من المتصفح العادي عبر USB.</p>", 413);
   }
-  if (!magicBytesOk(bytes, fmt)) {
+  if (!magicBytesOk(bytes, fmt, ctype)) {
     return await failPage("تعذّر تنزيل الكتاب",
       "<p>الملف الذي وصل ليس كتاب " + esc(fmt.toUpperCase()) + " صالحاً — "
       + "حاول مجدداً لاحقاً.</p>", 502);
