@@ -4,7 +4,7 @@
 //   GET /api/tg-search?q=فن%20التواصل
 //     -> 200 { ok: true, q: "فن التواصل", total: 42, limit: 10,
 //              offset: 0,
-//              coverage: { indexed: 149996, target: 323325, partial: true },
+//              coverage: { partial: false, definition: "...", counts: "/api/stats" },
 //              results: [
 //                { title, author, source, kind, formats, flagged,
 //                  size, get, send, read, bot }, ... ] }
@@ -259,32 +259,26 @@
 // are ever returned or stored, and the raw t.me post URL is returned
 // only to an authenticated bot caller (see above).
 //
-// Totals are D1 counts: while the D1 import is still running (it
-// finishes 2026-11-19) `total` is LOWER than the D1 final-import
-// target (323,325 books) — the endpoint searches only what D1 holds
-// so far, and says nothing more. The catalog manifest total is a
-// DIFFERENT number (326,149 books on 2026-11-14, and growing) —
-// /api/stats reports both numbers side by side; this endpoint never
-// inflates its total to the manifest, and never claims a book is
-// absent from the catalog when it may only be absent from D1 yet.
-// Every ok:true reply therefore also carries `coverage`:
-// { indexed, target, partial } — the D1 indexed count right now, the
-// D1 final-import target (323,325), and whether D1 is still a partial
-// snapshot (indexed < target). `indexed` comes from a KV cache
-// (key `tg-search:coverage`, 6 h TTL; refreshed by a live MAX(id)
-// on a cache miss — see d1Coverage), so the refresh runs at most
-// 4 times/day instead of on every search. MAX(id) is an ESTIMATE of
-// the row count, not an exact count: `books.id` is assigned
-// sequentially by the importer, so the estimate overshoots by the
-// id gaps only (live: 422,821 books at MAX(id) 422,850 — 29 rows,
-// 0.007%). The live refresh is additionally barred by the `d1:guard`
-// KV flag (set by the watchdog when D1 errors) and by a
-// 4-refreshes/day KV counter — on guard the endpoint returns the
-// last cached coverage or omits the field, and a KV failure never
-// triggers a live refresh (that compound failure killed search on
-// 2026-11-19). Callers (e.g. /book)
-// show the partial note only while partial is true, so it disappears
-// on its own when the import finishes.
+// Totals are D1 counts of matching books. The catalog book count is
+// a DIFFERENT number and is published in exactly one place:
+// /api/stats, from the Telegram index manifest totals.books, with
+// its definition and generation date. This endpoint never publishes
+// a catalog count.
+// Every ok:true reply also carries `coverage`:
+// { partial, definition, counts } — whether the D1 search index is
+// still a partial snapshot, what that means, and where the one
+// public count lives. No indexed/target numbers are published:
+// `indexed` was the D1 MAX(id) estimate (never a public count —
+// retired from /api/stats 2026-12-15, count unification) and
+// `target` was the frozen 2026-11-23 final-import total, so once
+// D1 kept growing past it the pair read as a contradiction
+// (2026-12-23: indexed 445,716 > target 422,821). Internally the
+// MAX(id) estimate (KV cache `tg-search:coverage`, 6 h TTL,
+// refreshed at most 4 times/day, barred under `d1:guard`; a KV
+// failure never triggers a live refresh) is still compared with
+// the completed-import floor to compute `partial` — a D1 truncated
+// below that floor would flip it back to true. Callers (e.g. /book)
+// show the partial note only while partial is true.
 //
 // Free-tier friendly (D1 read-budget fix, 2026-11-26): one ranked
 // FTS query per ladder tier (ORDER BY bm25 must rank the tier's
@@ -1191,11 +1185,24 @@ async function visibleResults(env, rows, includeUrl, limit, fp = "") {
   return { results, hiddenCount, flagStatus: state.status };
 }
 
-// D1 final-import target (distinct books). The delta import finished
-// 2026-11-22 at 422,424 books, plus 397 Drive books imported 2026-11-23
-// → 422,821 total; `partial` is false once D1 holds that many.
-// This is NOT the catalog manifest total — never conflate the two.
-const D1_FINAL_TARGET = 422821;
+// Completed-import floor (distinct books, INTERNAL ONLY — never
+// published): the delta import finished 2026-11-22 at 422,424
+// books, plus 397 Drive books imported 2026-11-23 → 422,821.
+// `partial` is false once the internal MAX(id) estimate reaches
+// this floor; D1 has grown past it since, which is exactly why
+// the old published indexed/target pair contradicted itself.
+const D1_IMPORT_COMPLETE_FLOOR = 422821;
+const COVERAGE_DEFINITION =
+  "partial = the D1 search index holds less than the completed " +
+  "2026-11-23 import; the one public book count is the Telegram " +
+  "index manifest total at /api/stats (definition + date there).";
+function coverageReply(estimate) {
+  return {
+    partial: estimate < D1_IMPORT_COMPLETE_FLOOR,
+    definition: COVERAGE_DEFINITION,
+    counts: "/api/stats",
+  };
+}
 
 // Coverage cache: the D1 indexed count changes once a day (the daily
 // import), not per request — so it is cached in KV (same RLIBOOK_KV
@@ -1308,17 +1315,17 @@ async function coverageCachePut(env, indexed) {
   }
 }
 
-// Coverage of the D1 snapshot: how many books D1 holds right now vs
-// the final-import target. Served from the KV cache when present
-// (see above); otherwise a direct MAX(id) — the same estimate
-// /api/stats uses for books_d1.count — but ONLY when the guard
+// Coverage of the D1 snapshot: partial or complete (no numbers
+// leave this function). Served from the KV cache when present
+// (see above); otherwise a direct MAX(id) — the internal estimate
+// internally (never published) — but ONLY when the guard
 // allows it (see coverageRefreshBarred). On guard, returns null and
 // the caller omits the field, so a failed or barred count can never
 // break a search. Never throws.
 async function d1Coverage(db, env) {
   const cached = await coverageCacheGet(env);
   if (cached !== null) {
-    return { indexed: cached, target: D1_FINAL_TARGET, partial: cached < D1_FINAL_TARGET };
+    return coverageReply(cached);
   }
   if (await coverageRefreshBarred(env)) {
     return null;
@@ -1328,7 +1335,7 @@ async function d1Coverage(db, env) {
     const indexed = row ? Number(row.n) || 0 : 0;
     await coverageCachePut(env, indexed);
     await coverageRefreshCount(env);
-    return { indexed, target: D1_FINAL_TARGET, partial: indexed < D1_FINAL_TARGET };
+    return coverageReply(indexed);
   } catch (e) {
     console.warn("[tg-search] coverage count failed:", e && e.message);
     return null;
