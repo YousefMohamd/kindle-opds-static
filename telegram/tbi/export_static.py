@@ -26,8 +26,14 @@ rejects any file over 25 MiB, so the deployment failed with
 stale data. Sharding keeps every deployed file small; the total data
 is unchanged and the search covers every book.
 
-* ``index-report.md`` — a copy of the latest run report, when one
-  exists next to the DB (or at ``--report``).
+The run report (``index-report.md``) is NEVER copied into the output
+directory (source-hiding, owner rule 2026-12-22): it names every
+source handle, and everything in ``out_dir`` is published on the
+public site. The report stays next to the DB (internal/repo use
+only); a stale copy left in ``out_dir`` by an older export is
+deleted. ``--report`` is still accepted (and must exist when given
+explicitly) so existing workflow invocations keep working — it is
+validated, never published.
 
 Flag filtering (v4.8.65; flag policy 2026-12-01): with
 ``--flags-json`` pointing at a ``flags:all`` blob (``{"flagged":
@@ -59,7 +65,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -410,8 +415,10 @@ def export_static(
 ) -> dict:
     """Generate the static site data into ``out_dir``.
 
-    Writes ``index.json`` (manifest) plus ``index-<n>.json`` shards,
-    and copies the report when present. ``flags_path`` (a
+    Writes ``index.json`` (manifest) plus ``index-<n>.json`` shards.
+    The run report is never copied here (it names source handles;
+    see the module docstring) — ``report_copied`` is always False,
+    kept so the stats shape does not change. ``flags_path`` (a
     ``flags:all`` JSON blob, see load_flags_file) excludes
     flagged/hidden books from the manifest and shards. Returns
     stats: ``{"books": N, "files": N, "posts": N, "sources": N,
@@ -457,10 +464,13 @@ def export_static(
         shard_files.append(filename)
         max_shard_bytes = max(max_shard_bytes, size)
 
+    # Source-hiding: never publish the run report (it names every
+    # source handle). Remove a stale copy an older export left in
+    # out_dir so the next publish deletes it from the site tree.
+    stale_report = out_dir / "index-report.md"
+    if stale_report.is_file():
+        stale_report.unlink()
     report_copied = False
-    if report_path is not None:
-        shutil.copyfile(report_path, out_dir / "index-report.md")
-        report_copied = True
 
     return {
         "books": manifest["totals"]["books"],
