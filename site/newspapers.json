@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-23",
-  "generated_at": "2026-12-23T06:14:45.720880+00:00",
+  "generated_at": "2026-12-23T06:24:22.995892+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 1,
+      "entries": 44,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 23,
+      "entries": 3,
       "detail": ""
     },
     {
@@ -31,6 +31,71 @@
   "egypt": [],
   "other": [
     {
+      "name": "Arab News",
+      "country": "SA",
+      "country_name": "السعودية",
+      "flag": "🇸🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254502",
+      "handle": "arabJournalism",
+      "post_id": 254502,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "Arab Times",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254531",
+      "handle": "arabJournalism",
+      "post_id": 254531,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "Kuwait Times",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254530",
+      "handle": "arabJournalism",
+      "post_id": 254530,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "OMAN Oman Daily Observer",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254517",
+      "handle": "arabJournalism",
+      "post_id": 254517,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "Qatar GT",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254524",
+      "handle": "arabJournalism",
+      "post_id": 254524,
+      "source": "arabJournalism"
+    },
+    {
       "name": "Saudi Gazette",
       "country": "SA",
       "country_name": "السعودية",
@@ -38,10 +103,23 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136873",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136873,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254503",
+      "handle": "arabJournalism",
+      "post_id": 254503,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "أخبار الخليج",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254541",
+      "handle": "arabJournalism",
+      "post_id": 254541,
+      "source": "arabJournalism"
     },
     {
       "name": "الأنباء",
@@ -51,10 +129,36 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136865",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136865,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254534",
+      "handle": "arabJournalism",
+      "post_id": 254534,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الأيام",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254543",
+      "handle": "arabJournalism",
+      "post_id": 254543,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "البلاد",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254544",
+      "handle": "arabJournalism",
+      "post_id": 254544,
+      "source": "arabJournalism"
     },
     {
       "name": "البلاد",
@@ -64,10 +168,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136874",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136874,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254504",
+      "handle": "arabJournalism",
+      "post_id": 254504,
+      "source": "arabJournalism"
     },
     {
       "name": "الجريدة",
@@ -77,10 +181,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136868",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136868,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254539",
+      "handle": "arabJournalism",
+      "post_id": 254539,
+      "source": "arabJournalism"
     },
     {
       "name": "الجزيرة",
@@ -90,10 +194,49 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136875",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136875,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254505",
+      "handle": "arabJournalism",
+      "post_id": 254505,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الرؤية",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254518",
+      "handle": "arabJournalism",
+      "post_id": 254518,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الراي",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254536",
+      "handle": "arabJournalism",
+      "post_id": 254536,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الراية",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254525",
+      "handle": "arabJournalism",
+      "post_id": 254525,
+      "source": "arabJournalism"
     },
     {
       "name": "الرحلة",
@@ -103,10 +246,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136876",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136876,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254506",
+      "handle": "arabJournalism",
+      "post_id": 254506,
+      "source": "arabJournalism"
     },
     {
       "name": "الرياض",
@@ -116,10 +259,23 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136877",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136877,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254507",
+      "handle": "arabJournalism",
+      "post_id": 254507,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الرياضية",
+      "country": "SA",
+      "country_name": "السعودية",
+      "flag": "🇸🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254508",
+      "handle": "arabJournalism",
+      "post_id": 254508,
+      "source": "arabJournalism"
     },
     {
       "name": "السياسة",
@@ -129,10 +285,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136866",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136866,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254537",
+      "handle": "arabJournalism",
+      "post_id": 254537,
+      "source": "arabJournalism"
     },
     {
       "name": "الشاهد",
@@ -142,10 +298,49 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136863",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136863,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254532",
+      "handle": "arabJournalism",
+      "post_id": 254532,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الشبيبة",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254520",
+      "handle": "arabJournalism",
+      "post_id": 254520,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الشرق",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254527",
+      "handle": "arabJournalism",
+      "post_id": 254527,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "العرب",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254526",
+      "handle": "arabJournalism",
+      "post_id": 254526,
+      "source": "arabJournalism"
     },
     {
       "name": "القبس",
@@ -155,10 +350,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136862",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136862,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254535",
+      "handle": "arabJournalism",
+      "post_id": 254535,
+      "source": "arabJournalism"
     },
     {
       "name": "الكأس",
@@ -168,10 +363,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136879",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136879,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254509",
+      "handle": "arabJournalism",
+      "post_id": 254509,
+      "source": "arabJournalism"
     },
     {
       "name": "المدينة",
@@ -181,10 +376,36 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136880",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136880,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254510",
+      "handle": "arabJournalism",
+      "post_id": 254510,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "المسار",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254519",
+      "handle": "arabJournalism",
+      "post_id": 254519,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "النهار",
+      "country": "KW",
+      "country_name": "الكويت",
+      "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254538",
+      "handle": "arabJournalism",
+      "post_id": 254538,
+      "source": "arabJournalism"
     },
     {
       "name": "الوسط",
@@ -194,10 +415,49 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136869",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136869,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254533",
+      "handle": "arabJournalism",
+      "post_id": 254533,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الوطن",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254542",
+      "handle": "arabJournalism",
+      "post_id": 254542,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الوطن",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254528",
+      "handle": "arabJournalism",
+      "post_id": 254528,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "الوطن",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254521",
+      "handle": "arabJournalism",
+      "post_id": 254521,
+      "source": "arabJournalism"
     },
     {
       "name": "الوطن",
@@ -207,10 +467,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136881",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136881,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254511",
+      "handle": "arabJournalism",
+      "post_id": 254511,
+      "source": "arabJournalism"
     },
     {
       "name": "اليوم",
@@ -220,10 +480,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136882",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136882,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254512",
+      "handle": "arabJournalism",
+      "post_id": 254512,
+      "source": "arabJournalism"
     },
     {
       "name": "عكاظ",
@@ -233,10 +493,23 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136883",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136883,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254513",
+      "handle": "arabJournalism",
+      "post_id": 254513,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "عُمان",
+      "country": "OM",
+      "country_name": "عُمان",
+      "flag": "🇴🇲",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254522",
+      "handle": "arabJournalism",
+      "post_id": 254522,
+      "source": "arabJournalism"
     },
     {
       "name": "كبسولة",
@@ -246,23 +519,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136884",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136884,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
-    },
-    {
-      "name": "كويت تايمز",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136870",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136870,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254514",
+      "handle": "arabJournalism",
+      "post_id": 254514,
+      "source": "arabJournalism"
     },
     {
       "name": "مكة",
@@ -272,10 +532,10 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136885",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136885,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254515",
+      "handle": "arabJournalism",
+      "post_id": 254515,
+      "source": "arabJournalism"
     },
     {
       "name": "الشرق الأوسط",
@@ -285,10 +545,49 @@
       "region": "london",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136878",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136878,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254500",
+      "handle": "arabJournalism",
+      "post_id": 254500,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "العرب",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254498",
+      "handle": "arabJournalism",
+      "post_id": 254498,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "العربي الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254499",
+      "handle": "arabJournalism",
+      "post_id": 254499,
+      "source": "arabJournalism"
+    },
+    {
+      "name": "القدس العربي",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-23",
+      "url": "https://t.me/arabJournalism/254497",
+      "handle": "arabJournalism",
+      "post_id": 254497,
+      "source": "arabJournalism"
     },
     {
       "name": "الحياة الجديدة",
@@ -348,25 +647,37 @@
       "code": "SA",
       "name": "السعودية",
       "flag": "🇸🇦",
-      "count": 11
+      "count": 13
     },
     {
       "code": "QA",
       "name": "قطر",
       "flag": "🇶🇦",
-      "count": 1
+      "count": 6
     },
     {
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
-      "count": 7
+      "count": 10
+    },
+    {
+      "code": "BH",
+      "name": "البحرين",
+      "flag": "🇧🇭",
+      "count": 4
+    },
+    {
+      "code": "OM",
+      "name": "عُمان",
+      "flag": "🇴🇲",
+      "count": 6
     },
     {
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
-      "count": 1
+      "count": 4
     },
     {
       "code": "LB",
@@ -405,20 +716,6 @@
       "code": "AE",
       "name": "الإمارات",
       "flag": "🇦🇪",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "BH",
-      "name": "البحرين",
-      "flag": "🇧🇭",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "OM",
-      "name": "عُمان",
-      "flag": "🇴🇲",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -500,17 +797,12 @@
       "source": "arabJournalism"
     },
     {
+      "name": "🇰🇼",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
       "name": "🇧🇭",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇯🇴",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇪🇬",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
@@ -520,12 +812,22 @@
       "source": "arabJournalism"
     },
     {
-      "name": "🇵🇸",
+      "name": "🇪🇬",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
     {
-      "name": "🇱🇧",
+      "name": "🇯🇴",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇮🇶",
+      "reason": "flag_or_emoji_only",
+      "source": "arabJournalism"
+    },
+    {
+      "name": "🇵🇸",
       "reason": "flag_or_emoji_only",
       "source": "arabJournalism"
     },
@@ -535,7 +837,7 @@
       "source": "arabJournalism"
     },
     {
-      "name": "20 Dec 2026",
+      "name": "21 Dec 2026",
       "reason": "bare_date",
       "source": "arabJournalism"
     },
@@ -547,21 +849,6 @@
     {
       "name": "🇸🇦",
       "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇰🇼",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "🇮🇶",
-      "reason": "flag_or_emoji_only",
-      "source": "arabJournalism"
-    },
-    {
-      "name": "21 Dec 2026",
-      "reason": "bare_date",
       "source": "arabJournalism"
     },
     {
