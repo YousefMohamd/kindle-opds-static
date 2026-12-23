@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-23T02:04:57.979301+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 18s
+**Date:** 2026-12-23T04:11:17.459959+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 2s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 54 of 54 walkable** — **1226222 posts, 654914 book files** (444488 distinct books)
+- **Channels with data: 54 of 54 walkable** — **1229423 posts, 656609 book files** (445797 distinct books)
 - **Channels with 0 book files: 7** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,7 +17,7 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | api-backfill |
+| Drnonaphrmacy (group) | 0 | 0 | export |
 
 ## Indexed channels (54)
 
@@ -73,7 +73,7 @@
 | [Sumarians](https://t.me/Sumarians) | 52 | 0 | — |
 | [thedevilshours](https://t.me/thedevilshours) | 2098 | 169 | — |
 | [TheEbookStop](https://t.me/TheEbookStop) | 4812 | 1568 | — |
-| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | api-backfill |
+| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | — |
 | [twinkling4](https://t.me/twinkling4) | 993 | 307 | — |
 | [your_books](https://t.me/your_books) | 126 | 0 | — |
 | [zamerican0english](https://t.me/zamerican0english) | 1039 | 344 | — |
@@ -155,7 +155,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - asseralkotob — 1190 posts, 789 book files (ok)
 - audiobooks_kid — 126 posts, 0 book files (ok)
 - BabyEnglishBooks — 3438 posts, 3116 book files (ok)
-- baz_book — 9065 posts, 4961 book files (ok)
+- baz_book — 12366 posts, 6656 book files (ok)
 - book100100 — 17 posts, 8 book files (ok)
 - book350 — 4409 posts, 2374 book files (ok)
 - book4kid — 801 posts, 528 book files (ok)
