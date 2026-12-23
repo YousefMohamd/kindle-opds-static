@@ -1338,7 +1338,12 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
         if dkey in seen_dropped:
             continue
         seen_dropped.add(dkey)
-        dropped_out.append({"name": d.get("name"), "reason": d.get("reason")})
+        # A dropped "name" can itself be a source link (a post whose
+        # text was the invite URL) — never publish it.
+        _dname = d.get("name") or ""
+        if re.search(r"t\.me/|https?://|@[A-Za-z0-9_]{4,}", _dname):
+            _dname = ""
+        dropped_out.append({"name": _dname, "reason": d.get("reason")})
     return {
         "version": 2,
         "date": today.isoformat(),
