@@ -92,11 +92,15 @@ Usage (from the repo root; this file lands at ``telegram/tbi/``):
 from __future__ import annotations
 
 import argparse
+import gzip
 import http.client
 import json
 import os
+import re
+import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -469,6 +473,102 @@ def watermark_sql(summary: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+# --- opaque shard source resolution (source-hiding, 2026-12-22) ------------
+#
+# Public shards carry only the opaque source id ("s31") and post id;
+# the handle is never published. D1 rows still need the real
+# https://t.me/<handle>/<post> URL (the bot's download deep link is
+# built from it), so the importer resolves id -> handle server-side
+# from the committed indexer DB seed (telegram/index.db.gz.part-*,
+# sources.id -> sources.name) in the same checkout. The map never
+# leaves the workflow run.
+
+_OPAQUE_SOURCE_RE = re.compile(r"^s(\d+)$")
+
+
+def load_source_map(site_telegram: Path) -> dict[int, str]:
+    """{sources.id: handle} from the committed index.db seed parts.
+
+    Looks beside the repo layout: ``<repo>/telegram/index.db.gz.part-*``
+    where ``<repo>`` is two levels above ``site_telegram``
+    (``site/telegram``). Returns {} when no seed is present (tests /
+    partial checkout) — callers then hold those books back instead
+    of inventing a URL."""
+    repo_root = Path(site_telegram).resolve().parent.parent
+    parts = sorted((repo_root / "telegram").glob("index.db.gz.part-*"))
+    if not parts:
+        return {}
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=True) as tmp:
+        with gzip.GzipFile(fileobj=_ConcatReader(parts)) as gz:
+            while True:
+                chunk = gz.read(1024 * 1024)
+                if not chunk:
+                    break
+                tmp.write(chunk)
+        tmp.flush()
+        con = sqlite3.connect(f"file:{tmp.name}?mode=ro", uri=True)
+        try:
+            rows = con.execute("SELECT id, name FROM sources").fetchall()
+        finally:
+            con.close()
+    return {int(i): str(n) for i, n in rows if n}
+
+
+class _ConcatReader:
+    """Minimal file-like concatenating the split gzip parts in order."""
+
+    def __init__(self, parts):
+        self._parts = list(parts)
+        self._fh = None
+
+    def read(self, size=-1):
+        if size is None or size < 0:
+            chunks = []
+            while True:
+                chunk = self.read(1024 * 1024)
+                if not chunk:
+                    return b"".join(chunks)
+                chunks.append(chunk)
+        while True:
+            if self._fh is None:
+                if not self._parts:
+                    return b""
+                self._fh = open(self._parts.pop(0), "rb")
+            data = self._fh.read(size)
+            if data:
+                return data
+            self._fh.close()
+            self._fh = None
+
+    def readable(self):
+        return True
+
+
+def resolve_opaque_shard_books(books: list[dict], source_map: dict[int, str]):
+    """Fill source/url on opaque shard books in place.
+
+    Returns (resolved, unresolved): books whose opaque id resolved
+    to a handle (url rebuilt), and books still without a URL (no
+    map entry — held back by the caller, never emitted with a fake
+    t.me/sNN URL). Books that already carry a URL pass through as
+    resolved."""
+    resolved, unresolved = [], []
+    for b in books:
+        if b.get("url"):
+            resolved.append(b)
+            continue
+        m = _OPAQUE_SOURCE_RE.match(str(b.get("source") or ""))
+        handle = source_map.get(int(m.group(1))) if m else None
+        post_id = str(b.get("post_id") or "")
+        if handle and post_id.isdigit():
+            b["source"] = handle
+            b["url"] = f"https://t.me/{handle}/{post_id}"
+            resolved.append(b)
+        else:
+            unresolved.append(b)
+    return resolved, unresolved
+
+
 # --- run -------------------------------------------------------------------
 
 
@@ -479,6 +579,7 @@ def run(
     d1: Any,  # D1Client, or a test double with its methods
     live_since_books: Optional[tuple[str, list[dict]]] = None,
     live_url: str = LIVE_STATE_URL,
+    source_map: Optional[dict[int, str]] = None,
     dry_run: bool = False,
     max_books: int = DEFAULT_MAX_BOOKS,
     batch_size: int = 2000,
@@ -507,6 +608,27 @@ def run(
 
     _, shard_books = d1_sync.load_catalog(site_telegram)
     fresh_shards, newest_shard_date = shard_candidates(shard_books, shard_watermark)
+    # Source-hiding: fresh shard books carry an opaque source id and
+    # no URL. Resolve id -> handle from the committed index.db seed
+    # (server-side only). Unresolved books are held back AND keep
+    # the shard watermark from advancing over their dates (below),
+    # so a later run with the seed present imports them — nothing
+    # is emitted with a fake t.me/sNN URL.
+    if any(not b.get("url") for b in fresh_shards):
+        if source_map is None:
+            source_map = load_source_map(site_telegram)
+        fresh_shards, unresolved_shards = resolve_opaque_shard_books(
+            fresh_shards, source_map or {})
+        if unresolved_shards:
+            print(
+                f"warning: {len(unresolved_shards)} fresh shard book(s) "
+                "held back — opaque source id unresolved "
+                f"(source map entries: {len(source_map or {})}); "
+                "shard watermark will not advance over them",
+                file=sys.stderr,
+            )
+    else:
+        unresolved_shards = []
 
     candidates = merge_candidates(live_books, fresh_shards)
     print(
@@ -530,7 +652,8 @@ def run(
     # A shard date advances only when EVERY fresh shard book of
     # that date was emitted.
     emitted_keys = {d1_sync.state_key(x) for x in emit_new + emit_changed}
-    fresh_by_date = Counter(b.get("date") or "" for b in fresh_shards)
+    fresh_by_date = Counter(
+        b.get("date") or "" for b in fresh_shards + unresolved_shards)
     emitted_by_date = Counter(
         b.get("date") or ""
         for b in fresh_shards
@@ -567,6 +690,7 @@ def run(
         "live_since": live_since,
         "live_books": len(live_books),
         "shard_fresh": len(fresh_shards),
+        "shard_unresolved": len(unresolved_shards),
         "candidates": len(candidates),
         "new": len(emit_new),
         "changed": len(emit_changed),
