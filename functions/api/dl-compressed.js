@@ -82,6 +82,23 @@ function notFoundPage() {
   });
 }
 
+function invalidBookPage() {
+  const body = "<!DOCTYPE html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n"
+    + "<meta charset=\"utf-8\">\n"
+    + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+    + "<title>ملف غير صالح — RliBook</title>\n"
+    + "<style>body{font-family:system-ui,Tahoma,sans-serif;max-width:760px;"
+    + "margin:0 auto;padding:1rem;line-height:1.7;color:#1c1c1c;background:#fdfdf8}"
+    + "a{color:#0b5cad}</style>\n</head>\n<body>\n"
+    + "<h1>RliBook</h1>\n<p>المصدر لم يعطنا ملف كتاب صالحاً (ردّ بصفحة ويب بدلاً من الملف)، "
+    + "فلم نرسل لك ملفاً تالفاً. جرّب لاحقاً أو اختر نسخة أخرى من الكتاب.</p>\n"
+    + "<p><a href=\"/\">← الرئيسية</a></p>\n</body></html>";
+  return new Response(body, {
+    status: 502,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
 function redirect(url) {
   return new Response(null, {
     status: 302,
@@ -112,7 +129,11 @@ export async function fetchCompressed(env, originUrl, fmt, dpi, fetchImpl = fetc
     return null;
   }
   if (bytes.length === 0 || bytes.length > COMPRESS_MAX_INPUT_BYTES) return null;
-  if (!magicBytesOk(bytes, fmt)) return null;
+  // Proven-invalid original (HTML/error page, truncated):
+  // distinguished from compression-side failures so the caller
+  // answers honestly instead of redirecting to the corrupt
+  // file (2026-12-23 audit).
+  if (!magicBytesOk(bytes, fmt)) return { invalid: true };
   const compressed = await compressBookBytes(
     env, bytes, mimeForPrivateFormat(fmt), dpi, fetchImpl);
   if (!compressed) return null;
@@ -147,6 +168,7 @@ export async function onRequest(context) {
     if (!isCompressible) return redirect(entry.url);
     const filename = entry.fn || ("book." + fmt);
     const out = await fetchCompressed(env, entry.url, fmt, dpi);
+    if (out && out.invalid) return invalidBookPage();
     if (!out) return redirect(entry.url);
     const savedPct = out.originalBytes
       ? ((100 * (out.originalBytes - out.bytes.length)) / out.originalBytes).toFixed(1)
@@ -183,6 +205,7 @@ export async function onRequest(context) {
     if (dpiChoice === "orig") return redirect(proxyUrl);
     if (id.fmt !== "pdf" && id.fmt !== "epub") return redirect(proxyUrl);
     const out = await fetchCompressed(env, proxyUrl, id.fmt, dpiChoice);
+    if (out && out.invalid) return invalidBookPage();
     if (!out) return redirect(proxyUrl);
     const savedPct = out.originalBytes
       ? ((100 * (out.originalBytes - out.bytes.length)) / out.originalBytes).toFixed(1)
