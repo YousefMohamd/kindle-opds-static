@@ -541,11 +541,9 @@ export async function fetchTelegramResults(origin, q, limit = TG_LIMIT, fp = "")
       total: Number.isFinite(data.total) ? data.total : results.length,
       coverage: data.coverage && typeof data.coverage === "object"
         ? {
-            indexed: Number.isFinite(data.coverage.indexed)
-              ? data.coverage.indexed : null,
-            target: Number.isFinite(data.coverage.target)
-              ? data.coverage.target : null,
             partial: data.coverage.partial === true,
+            definition: typeof data.coverage.definition === "string"
+              ? data.coverage.definition : null,
           }
         : null,
       results,
