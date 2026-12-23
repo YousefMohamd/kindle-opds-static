@@ -361,3 +361,19 @@ def test_watermark_sql_shape():
     assert sql.rstrip().endswith("COMMIT;")
     assert "incr_shard_date" in sql and "2026-11-21" in sql
     assert "incr_next_free_id" in sql and "422854" in sql
+
+
+def test_resolve_opaque_shard_books():
+    books = [
+        {"source": "s31", "post_id": "777", "url": "", "filename": "a.pdf"},
+        {"source": "s99", "post_id": "1", "url": "", "filename": "b.pdf"},
+        {"source": "chan", "post_id": "2", "url": "https://t.me/chan/2",
+         "filename": "c.pdf"},
+    ]
+    resolved, unresolved = di.resolve_opaque_shard_books(books, {31: "realchan"})
+    assert [b["filename"] for b in resolved] == ["a.pdf", "c.pdf"]
+    assert resolved[0]["source"] == "realchan"
+    assert resolved[0]["url"] == "https://t.me/realchan/777"
+    # Unresolved: held back, never a fake t.me/s99 URL.
+    assert [b["filename"] for b in unresolved] == ["b.pdf"]
+    assert unresolved[0]["url"] == ""
