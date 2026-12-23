@@ -39,6 +39,7 @@ import {
   converterConfigured,
   magicBytesOk,
   parseDpiParam,
+  peekValidatedStream,
 } from "./send-to-kindle.js";
 
 export const COMPRESS_MAX_INPUT_BYTES = 10 * 1024 * 1024;
@@ -170,14 +171,23 @@ export async function onRequest(context) {
   const len = res.headers && res.headers.get ? res.headers.get("content-length") : null;
   const wantCompress = typeof dpiChoice === "number"
     && (fmt === "pdf" || fmt === "epub") && converterConfigured(env);
-  if (!wantCompress) {
-    if (len) headers["content-length"] = len;
-    return new Response(res.body, { status: 200, headers });
-  }
+  // Content gate (2026-12-23 audit): peek-validate before
+  // streaming — an HTML warning/error page (Drive/proxy) is an
+  // honest 502, never a corrupt book file.
+  const streamValidated = async () => {
+    const peeked = await peekValidatedStream(
+      res, fmt, res.headers && res.headers.get ? res.headers.get("content-type") : null);
+    if (!peeked.ok) {
+      return text(502, "المصدر لم يعطنا ملف كتاب صالحاً — جرّب لاحقاً أو اختر نسخة أخرى.");
+    }
+    if (peeked.length !== null) headers["content-length"] = String(peeked.length);
+    else if (len) headers["content-length"] = len;
+    return new Response(peeked.body, { status: 200, headers });
+  };
+  if (!wantCompress) return streamValidated();
   const declared = Number(len);
   if (Number.isFinite(declared) && declared > COMPRESS_MAX_INPUT_BYTES) {
-    if (len) headers["content-length"] = len;
-    return new Response(res.body, { status: 200, headers });
+    return streamValidated();
   }
   let bytes;
   try {
@@ -189,8 +199,10 @@ export async function onRequest(context) {
     headers["content-length"] = String(bytes.length);
     return new Response(bytes, { status: 200, headers });
   };
-  if (bytes.length === 0 || bytes.length > COMPRESS_MAX_INPUT_BYTES) return serveOriginal();
-  if (!magicBytesOk(bytes, fmt)) return serveOriginal();
+  if (!magicBytesOk(bytes, fmt)) {
+    return text(502, "المصدر لم يعطنا ملف كتاب صالحاً — جرّب لاحقاً أو اختر نسخة أخرى.");
+  }
+  if (bytes.length > COMPRESS_MAX_INPUT_BYTES) return serveOriginal();
   const compressed = await compressBookBytes(env, bytes, mimeForPrivateFormat(fmt), dpiChoice);
   if (!compressed) return serveOriginal();
   headers["content-length"] = String(compressed.length);
