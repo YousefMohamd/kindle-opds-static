@@ -33,8 +33,11 @@ const realFetch = globalThis.fetch;
 let fetched = [];
 globalThis.fetch = async (u) => {
   fetched.push(String(u));
-  return new Response(new Uint8Array([0x50, 0x4b, 3, 4, 1, 2]), {
-    status: 200, headers: { "content-length": "6" },
+  const bytes = String(u).includes("drive.google.com")
+    ? new TextEncoder().encode("%PDF-1.7\nbook\n%%EOF")
+    : new Uint8Array([0x50, 0x4b, 3, 4, 1, 2, 0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  return new Response(bytes, {
+    status: 200, headers: { "content-length": String(bytes.length) },
   });
 };
 
@@ -50,7 +53,7 @@ async function call(env, token, qs = "") {
   fetched = [];
   const ok = await call(envWith([book]), tok);
   check("owner token + book in priv -> 200 streamed bytes",
-    ok.status === 200 && (await ok.arrayBuffer()).byteLength === 6);
+    ok.status === 200 && (await ok.arrayBuffer()).byteLength === 28);
   check("upstream is the signed proxy URL (handle only server-side)",
     fetched.length === 1 && fetched[0].startsWith("https://proxy.example.test/dl?h=kindlebooks&p=12345"));
 
