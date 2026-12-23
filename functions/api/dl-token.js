@@ -824,7 +824,11 @@ export async function mintTokenForBook(env, book, opts = {}) {
     if (botToken && env.RLIBOOK_KV) {
       try {
         cached = await env.RLIBOOK_KV.get(
-          `tgfile2:${book.handle}:${book.postId}:${book.fmt}`);
+          `tgfile3:${book.handle}:${book.postId}:${book.fmt}`);
+        if (!cached) {
+          cached = await env.RLIBOOK_KV.get(
+            `tgfile2:${book.handle}:${book.postId}:${book.fmt}`);
+        }
       } catch { cached = null; }
     }
     if (!cached) {
