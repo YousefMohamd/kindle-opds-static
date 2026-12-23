@@ -64,10 +64,8 @@ const NOW = Math.floor(Date.now() / 1000);
 const CODE = "Ab3dEf9hJk2mNn4p";
 const TARGET = PROXY + "/dl?h=kotobkhana&p=7559&f=pdf&t=v1.abc.def";
 
-const FAKE_PDF = new Uint8Array([
-  0x25, 0x50, 0x44, 0x46, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
-]); // %PDF + 16 filler bytes
-const FAKE_SMALL_PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 1, 2, 3, 4]); // %PDF, shorter
+const FAKE_PDF = new TextEncoder().encode("%PDF-1.7\n0123456789abcdef\n%%EOF");
+const FAKE_SMALL_PDF = new TextEncoder().encode("%PDF-1.7\n%%EOF");
 const FAKE_HTML = new TextEncoder().encode("<html>proxy error</html>");
 
 function bufOf(bytes) {
@@ -239,8 +237,8 @@ console.log("2. ?c= soft-fail:");
   const kv = makeKv({ ["k:" + CODE]: codeEntry() });
   const { fetchImpl, calls } = makeFetch({ proxyBytes: FAKE_HTML });
   const r = await callEndpoint(env({ RLIBOOK_KV: kv }), "/api/dl-compressed?c=" + CODE, fetchImpl);
-  check("2e bad magic (HTML, not PDF) -> 302, converter never called",
-    r.status === 302 && r.location === TARGET && calls.conv === 0, `status=${r.status} conv=${calls.conv}`);
+  check("2e bad magic (HTML, not PDF) -> honest 502, converter never called",
+    r.status === 502 && r.location === null && calls.conv === 0, `status=${r.status} conv=${calls.conv}`);
 }
 {
   // Oversized: declared content-length over the 10 MB converter max.
