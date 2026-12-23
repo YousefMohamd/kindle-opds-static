@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-23",
-  "generated_at": "2026-12-23T08:34:41.622329+00:00",
+  "generated_at": "2026-12-23T09:44:35.629775+00:00",
   "sources": [
     {
       "key": "arabJournalism",
       "label": "الصحافة العربية",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 65,
+      "entries": 66,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "الصحف اليومية - م.محمد",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 4,
+      "entries": 3,
       "detail": ""
     },
     {
@@ -43,17 +43,17 @@
       "source": "arabJournalism"
     },
     {
-      "name": "الاهرام",
+      "name": "الأهرام",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
       "region": "egypt",
       "edition": "morning",
       "date": "2026-12-23",
-      "url": "https://t.me/Arabic_News_Papers/136930",
-      "handle": "Arabic_News_Papers",
-      "post_id": 136930,
-      "source": "joinchat/VGPv_tnlgUJlNjdl"
+      "url": "https://t.me/arabJournalism/254569",
+      "handle": "arabJournalism",
+      "post_id": 254569,
+      "source": "arabJournalism"
     },
     {
       "name": "الأهرام المسائي",
