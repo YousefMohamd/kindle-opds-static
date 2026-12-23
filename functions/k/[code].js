@@ -70,6 +70,7 @@
 
 import { resolveAndConsumeShortLink, resolveShortLink } from "../api/dl-token.js";
 import { onRequest as opdsOnRequest } from "../opds/[[fp]].js";
+import { bookHeadOk } from "../api/send-to-kindle.js";
 
 function notFoundPage() {
   const body = "<!DOCTYPE html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n"
@@ -265,6 +266,54 @@ export async function onRequest(context) {
   const entry = await resolveAndConsumeShortLink(env, code);
   if (!entry) {
     return notFoundPage();
+  }
+  // Content gate (2026-12-23 audit): peek the target's head
+  // before redirecting — a proven HTML/error page gets an
+  // honest Arabic refusal instead of a corrupt download.
+  // Fail-open on any peek problem (network, no format, Range
+  // refused): the redirect then behaves exactly as before.
+  // Our own /api/bot-dl target is already peek-validated there.
+  const fmt = String(entry.fmt || "").toLowerCase();
+  let targetPath = "";
+  try { targetPath = new URL(entry.url).pathname; } catch { targetPath = ""; }
+  if (fmt && targetPath !== "/api/bot-dl") {
+    try {
+      const peek = await fetch(entry.url, {
+        headers: { Range: "bytes=0-1023", "User-Agent": "RliBook/1.0 (+https://rlibook.tech)" },
+        redirect: "follow",
+      });
+      if (peek.ok && peek.body) {
+        const reader = peek.body.getReader();
+        const chunks = [];
+        let len = 0;
+        while (len < 1024) {
+          const r = await reader.read();
+          if (r.done) break;
+          if (r.value && r.value.length) { chunks.push(r.value); len += r.value.length; }
+        }
+        try { await reader.cancel(); } catch { /* ignore */ }
+        const head = new Uint8Array(len);
+        { let at = 0; for (const c of chunks) { head.set(c, at); at += c.length; } }
+        const ctype = peek.headers && peek.headers.get
+          ? peek.headers.get("content-type") : null;
+        if (len > 0 && !bookHeadOk(head, fmt, ctype)) {
+          return new Response(
+            "<!DOCTYPE html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n"
+            + "<meta charset=\"utf-8\">\n<title>ملف غير صالح — RliBook</title>\n"
+            + "<style>body{font-family:system-ui,Tahoma,sans-serif;max-width:760px;"
+            + "margin:0 auto;padding:1rem;line-height:1.7;color:#1c1c1c;background:#fdfdf8}"
+            + "a{color:#0b5cad}</style>\n</head>\n<body>\n<h1>RliBook</h1>\n"
+            + "<p>المصدر لم يعطنا ملف كتاب صالحاً (ردّ بصفحة ويب بدلاً من الملف)، "
+            + "فلم نرسل لك ملفاً تالفاً. جرّب لاحقاً أو اختر نسخة أخرى من الكتاب.</p>\n"
+            + "<p><a href=\"/\">← الرئيسية</a></p>\n</body></html>",
+            {
+              status: 502,
+              headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+            },
+          );
+        }
+      }
+    } catch { /* fail open to the redirect below */ }
   }
   return new Response(null, {
     status: 302,
