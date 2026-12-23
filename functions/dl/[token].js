@@ -138,13 +138,25 @@ export function bookHeadOk(bytes, format, contentType) {
     }
     return false;
   }
-  if (fmt === "mobi" || fmt === "azw" || fmt === "azw3") {
+  if (fmt === "mobi" || fmt === "azw" || fmt === "azw3" || fmt === "prc") {
     if (bytes.length < 68) return false;
     const tag = "BOOKMOBI";
     for (let j = 0; j < tag.length; j++) if (bytes[60 + j] !== tag.charCodeAt(j)) return false;
     return true;
   }
-  if (fmt === "txt" && /text\/html|application\/xhtml\+xml/i.test(contentType || "")) return false;
+  if (fmt === "doc") {
+    return bytes.length >= 4 && bytes[0] === 0xd0 && bytes[1] === 0xcf
+      && bytes[2] === 0x11 && bytes[3] === 0xe0;
+  }
+  // txt / kfx / unknown (2026-12-23 audit parity with the bot):
+  // a JSON/XML/HTML content-type is an error answer, not a book;
+  // a binary container never starts with a JSON/XML head.
+  if (/text\/html|application\/xhtml\+xml|application\/json|application\/xml|text\/xml/i.test(contentType || "")) return false;
+  if (fmt !== "txt") {
+    const head2 = new TextDecoder("utf-8")
+      .decode(bytes.subarray(0, Math.min(bytes.length, 64))).trimStart().toLowerCase();
+    if (head2.startsWith("{") || head2.startsWith("<?xml") || head2.startsWith("<error")) return false;
+  }
   return true;
 }
 
