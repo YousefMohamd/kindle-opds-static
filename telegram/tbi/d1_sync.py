@@ -207,8 +207,15 @@ def load_catalog(site_telegram: Path) -> tuple[dict, list[dict]]:
     fields: title, author, filename, ext, size, source, sources, date,
     url. `kind` is resolved from the manifest sources list."""
     manifest = json.loads((site_telegram / "index.json").read_text(encoding="utf-8"))
+    # Source-hiding (2026-12-22): manifest sources carry an opaque
+    # id ("s31") + generic label, no "name" handle. Key by id when
+    # present, else by the legacy name. (Keying by s["name"] alone
+    # crashed the D1 incremental importer from 2026-12-22 18:31 UTC:
+    # KeyError on every run, emit step failed, D1 froze.)
     kind_by_source = {
-        s["name"]: s.get("kind", "channel") for s in manifest.get("sources", [])
+        (s.get("id") or s.get("name")): s.get("kind", "channel")
+        for s in manifest.get("sources", [])
+        if isinstance(s, dict) and (s.get("id") or s.get("name"))
     }
     books: list[dict] = []
     for shard in manifest.get("shards", []):
@@ -230,9 +237,23 @@ def load_catalog(site_telegram: Path) -> tuple[dict, list[dict]]:
             #     https://t.me/{source}/{post_id}. Reading b[8] as
             #     the URL on a 10-field record produces garbage
             #     (url='noorlibrarykids'), so the length decides.
+            #   Dec 22 shards (source-hiding): still 10 fields, but
+            #     [5] is the OPAQUE source id ("s31"), [8] is "" (the
+            #     handle is never published) and [9] is the post id.
+            #     No real URL can be rebuilt from the public shard —
+            #     url stays "" and post_id is carried so a server-side
+            #     caller with the id->handle map (d1_incremental, from
+            #     the committed index.db) can resolve it. Inventing
+            #     https://t.me/s31/<post> would poison D1 with a fake
+            #     handle and break every download deep link.
             #   Any other length is a corrupt record: fail loudly.
+            post_id = ""
             if len(b) == 10:
-                url = f"https://t.me/{b[5]}/{b[9]}"
+                post_id = str(b[9] or "")
+                if b[8]:
+                    url = f"https://t.me/{b[5]}/{b[9]}"
+                else:
+                    url = ""
             elif len(b) == 9:
                 url = b[8] or ""
             else:
@@ -248,6 +269,7 @@ def load_catalog(site_telegram: Path) -> tuple[dict, list[dict]]:
                     "sources": b[6] or 1,
                     "date": b[7] or "",
                     "url": url,
+                    "post_id": post_id,
                 }
             )
     for b in books:
