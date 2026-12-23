@@ -92,7 +92,7 @@ def test_build_index_json_dedupes_books(tmp_path):
     assert one["sources"] == 2  # shared in chanA and chanB
     # Workstream H: no raw post URL in the row — handle + post id
     # only. Book One's row is the newest file (chanB/50, 12:00).
-    assert one["handle"] == "chanB"
+    assert one["handle"] == ""  # source-hiding: handle never published
     assert one["post"] == "50"
     assert by_title["Book Two"]["ext"] == "pdf"
     # Empty titles fall back to the filename for display.
@@ -105,7 +105,9 @@ def test_export_static_writes_manifest_and_shards(tmp_path):
     (tmp_path / "index-report.md").write_text("# Index report\n", encoding="utf-8")
     stats = export_static(tmp_path / "index.db", tmp_path / "site")
     assert stats["books"] == 4
-    assert stats["report_copied"] is True
+    # Source-hiding (2026-12-22): the report names source handles and
+    # must never be copied into the published site tree.
+    assert stats["report_copied"] is False
     assert stats["shards"] == len(stats["shard_files"]) >= 1
     assert stats["max_shard_bytes"] <= SHARD_BYTES
     # The manifest (index.json) is small and holds totals + the shard list.
@@ -126,7 +128,7 @@ def test_export_static_writes_manifest_and_shards(tmp_path):
     assert {b["title"] for b in all_books} == {
         "Book One", "Book Two", "file-one.epub", "file-two.epub",
     }
-    assert (tmp_path / "site" / "index-report.md").read_text() == "# Index report\n"
+    assert not (tmp_path / "site" / "index-report.md").exists()
     # Re-export is atomic: no temp files left behind.
     assert not list((tmp_path / "site").glob("*.tmp"))
 
@@ -178,7 +180,8 @@ def test_shards_group_by_source_and_respect_byte_budget(tmp_path):
     # packed into the last shard (never split across shards itself),
     # possibly sharing it with the tail of the big source.
     assert len(shards) >= 3
-    assert "smallSource" in manifest["shards"][-1]["sources"]
+    assert manifest["shards"][-1]["sources"]  # opaque sNN ids only
+    assert all(s.startswith("s") and s[1:].isdigit() for s in manifest["shards"][-1]["sources"])
     assert sum(s["books"] for s in manifest["shards"]) == 31
     # The small source's single book is whole in exactly one shard.
     assert sum(
@@ -280,7 +283,7 @@ def test_flag_filter_keeps_flagged_drops_hidden_from_shards(tmp_path):
     assert len(rows) == 3
     # Positional fields: handle [8], post [9] (BOOK_FIELDS). The
     # private-group book parses to handle/post "" (kept, unmatchable).
-    assert {arr[BOOK_FIELDS.index("handle")] for arr in rows} == {"chanA", "chanB", ""}
+    assert {arr[BOOK_FIELDS.index("handle")] for arr in rows} == {""}  # source-hiding
     assert {arr[BOOK_FIELDS.index("post")] for arr in rows} == {"100", "50", ""}
     assert sum(s["books"] for s in manifest["shards"]) == 3
 
