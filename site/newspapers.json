@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-24",
-  "generated_at": "2026-12-23T23:14:17.400053+00:00",
+  "generated_at": "2026-12-24T06:34:13.702867+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 10,
+      "entries": 12,
       "detail": ""
     },
     {
@@ -101,6 +101,26 @@
       "date": "2026-12-24"
     },
     {
+      "id": "e41deaf002b015d2",
+      "name": "العرب",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "497fb6f0100e5628",
+      "name": "العربى الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
       "id": "c5cfcb3d1c91c91a",
       "name": "الحياة الجديدة",
       "country": "PS",
@@ -157,6 +177,12 @@
       "name": "الكويت",
       "flag": "🇰🇼",
       "count": 7
+    },
+    {
+      "code": "GB",
+      "name": "لندن",
+      "flag": "🇬🇧",
+      "count": 2
     },
     {
       "code": "LB",
@@ -229,13 +255,6 @@
       "code": "OM",
       "name": "عُمان",
       "flag": "🇴🇲",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "GB",
-      "name": "لندن",
-      "flag": "🇬🇧",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -360,10 +379,6 @@
       "reason": "bare_date"
     },
     {
-      "name": "😄😁😄  صحف لندن  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "",
       "reason": "url"
     },
@@ -377,6 +392,10 @@
     },
     {
       "name": "😄😁😄  صحف مصر  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف لندن  😁😁😁",
       "reason": "header"
     },
     {
