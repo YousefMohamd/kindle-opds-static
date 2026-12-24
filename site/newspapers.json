@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-24",
-  "generated_at": "2026-12-24T06:44:21.548449+00:00",
+  "generated_at": "2026-12-24T06:56:35.788353+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 13,
+      "entries": 19,
       "detail": ""
     },
     {
@@ -30,6 +30,26 @@
   ],
   "egypt": [],
   "other": [
+    {
+      "id": "71bb330877e98378",
+      "name": "Qatar Gulf Times",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "0adc3b5a7b296211",
+      "name": "Qatar Tribune",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
     {
       "id": "d2067bf9550910d4",
       "name": "الأنباء",
@@ -46,6 +66,16 @@
       "country": "KW",
       "country_name": "الكويت",
       "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "d849744a787116f9",
+      "name": "الرايه",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-24"
@@ -71,6 +101,26 @@
       "date": "2026-12-24"
     },
     {
+      "id": "b8542ec1a3de15b4",
+      "name": "الشرق",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "ac9b14e598106430",
+      "name": "العرب",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
       "id": "2c4e133eb8dc23c2",
       "name": "القبس",
       "country": "KW",
@@ -86,6 +136,16 @@
       "country": "KW",
       "country_name": "الكويت",
       "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "ee865f3a338d49dd",
+      "name": "الوطن",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-24"
@@ -183,6 +243,12 @@
   ],
   "countries": [
     {
+      "code": "QA",
+      "name": "قطر",
+      "flag": "🇶🇦",
+      "count": 6
+    },
+    {
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
@@ -244,13 +310,6 @@
       "code": "AE",
       "name": "الإمارات",
       "flag": "🇦🇪",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "QA",
-      "name": "قطر",
-      "flag": "🇶🇦",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -389,18 +448,6 @@
       "reason": "bare_date"
     },
     {
-      "name": "",
-      "reason": "url"
-    },
-    {
-      "name": "😄😁😄  صحف الاحد 20-12-26  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف الكويت  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "😄😁😄  صحف مصر  😁😁😁",
       "reason": "header"
     },
@@ -437,7 +484,15 @@
       "reason": "header"
     },
     {
+      "name": "",
+      "reason": "url"
+    },
+    {
       "name": "😄😁😄  صحف الاثنين 21-12-26  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الكويت  😁😁😁",
       "reason": "header"
     },
     {
