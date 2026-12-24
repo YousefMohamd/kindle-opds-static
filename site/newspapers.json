@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-24",
-  "generated_at": "2026-12-24T06:34:13.702867+00:00",
+  "generated_at": "2026-12-24T06:44:21.548449+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 12,
+      "entries": 13,
       "detail": ""
     },
     {
@@ -121,6 +121,16 @@
       "date": "2026-12-24"
     },
     {
+      "id": "c3fce16ac7370136",
+      "name": "القدس",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
+    {
       "id": "c5cfcb3d1c91c91a",
       "name": "الحياة الجديدة",
       "country": "PS",
@@ -182,7 +192,7 @@
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
-      "count": 2
+      "count": 3
     },
     {
       "code": "LB",
