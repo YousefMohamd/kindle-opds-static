@@ -1,6 +1,6 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-24T02:04:36.349728+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 16s
+**Date:** 2026-12-24T02:14:57.905637+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 30s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
@@ -17,7 +17,7 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | api-backfill |
+| [epubb](https://t.me/epubb) | 483 | 179 | api-backfill |
 
 ## Indexed channels (54)
 
@@ -45,7 +45,7 @@
 | [eBookRoom](https://t.me/eBookRoom) | 1670 | 0 | — |
 | [Ebookspdfdownload](https://t.me/Ebookspdfdownload) | 2 | 0 | — |
 | [ekraly](https://t.me/ekraly) | 55120 | 20033 | — |
-| [epubb](https://t.me/epubb) | 483 | 179 | — |
+| [epubb](https://t.me/epubb) | 483 | 179 | api-backfill |
 | [Goldenshamelaepub](https://t.me/Goldenshamelaepub) | 30655 | 29093 | — |
 | [HAYA_NAQRA](https://t.me/HAYA_NAQRA) | 4598 | 317 | — |
 | [hazem_massaod_kindle_books](https://t.me/hazem_massaod_kindle_books) | 1185 | 1608 | — |
@@ -73,7 +73,7 @@
 | [Sumarians](https://t.me/Sumarians) | 52 | 0 | — |
 | [thedevilshours](https://t.me/thedevilshours) | 2102 | 169 | — |
 | [TheEbookStop](https://t.me/TheEbookStop) | 4812 | 1568 | — |
-| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | api-backfill |
+| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | — |
 | [twinkling4](https://t.me/twinkling4) | 998 | 307 | — |
 | [your_books](https://t.me/your_books) | 126 | 0 | — |
 | [zamerican0english](https://t.me/zamerican0english) | 1039 | 344 | — |
