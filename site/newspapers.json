@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-24",
-  "generated_at": "2026-12-24T06:56:35.788353+00:00",
+  "generated_at": "2026-12-24T07:05:32.840510+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 19,
+      "entries": 20,
       "detail": ""
     },
     {
@@ -30,6 +30,16 @@
   ],
   "egypt": [],
   "other": [
+    {
+      "id": "a6a647cad3ebd9d0",
+      "name": "Gulf Daily News",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-24"
+    },
     {
       "id": "71bb330877e98378",
       "name": "Qatar Gulf Times",
@@ -255,6 +265,12 @@
       "count": 7
     },
     {
+      "code": "BH",
+      "name": "البحرين",
+      "flag": "🇧🇭",
+      "count": 1
+    },
+    {
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
@@ -310,13 +326,6 @@
       "code": "AE",
       "name": "الإمارات",
       "flag": "🇦🇪",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "BH",
-      "name": "البحرين",
-      "flag": "🇧🇭",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -514,6 +523,10 @@
     {
       "name": "😄😁😄  صحف الخميس 24-12-26  😁😁😁",
       "reason": "header"
+    },
+    {
+      "name": "",
+      "reason": "url"
     }
   ]
 }
