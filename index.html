@@ -100,6 +100,7 @@
   </form>
   <p id="status" class="note" role="status"></p>
   <div id="results"></div>
+  <p><button class="btn" type="button" id="showmore" hidden>عرض المزيد من النتائج</button></p>
   <!-- SEARCH ACTIONS (2026-11-21): the four search-result buttons in
        exact order — (1) Download, (2) Send to email, (3) Convert,
        (4) Report LAST. Each button opens the horizontal pick list
@@ -447,6 +448,13 @@ function parseOpds(xmlText) {
                id: rawId,
                href: href, format: mimeToFormat(mime) });
   }
+  // Honest count (2026-12-24): the feed's opds:totalResults rides
+  // on the array so the status line can say shown X of Y instead
+  // of presenting the first page as the whole result set.
+  var tr = doc.getElementsByTagNameNS("*", "totalResults")[0] ||
+           doc.getElementsByTagName("totalResults")[0] ||
+           doc.getElementsByTagName("opds:totalResults")[0];
+  out.totalResults = tr ? (parseInt(tr.textContent, 10) || out.length) : out.length;
   return out;
 }
 
@@ -483,7 +491,13 @@ function botDeepLink(v) {
 
 function renderGroup(heading, items, tg) {
   if (!items.length) return "";
-  var html = "<p class=\"reshead\">" + esc(heading) + " (" + items.length + ")</p><ul class=\"results\">";
+  var ids = tg ? ' id="tg-head"' : "";
+  var ulIds = tg ? ' id="tg-results"' : "";
+  return "<p class=\"reshead\"" + ids + ">" + esc(heading) + " (" + items.length + ")</p><ul class=\"results\"" + ulIds + ">" +
+    renderItems(items, tg) + "</ul>";
+}
+function renderItems(items, tg) {
+  var html = "";
   for (var i = 0; i < items.length; i++) {
     var b = items[i];
     var fmts = "";
@@ -533,7 +547,7 @@ function renderGroup(heading, items, tg) {
       (!tg ? "<div class=\"meta\"><a href=\"" + esc(bookPage) + "\">صفحة الكتاب — احصل على الكتاب أو اقرأ أونلاين</a></div>" : "") +
       (fmts || flag ? "<div>" + fmts + flag + "</div>" : "") + botBtn + "</li>";
   }
-  return html + "</ul>";
+  return html;
 }
 
 // ---- Search actions (2026-11-21) ------------------------------------
@@ -695,11 +709,89 @@ function dedupeBooks(list, seen) {
   return out;
 }
 
+// Pagination + honest count (2026-12-24): the first page is 10
+// Telegram rows, but /api/tg-search reports total/total_approx and
+// the OPDS feed reports totalResults — the status line must say
+// shown X of Y(+), never present page 1 as everything (the bot
+// said 1000+ while the site said 10). "Show more" fetches the
+// next Telegram page (offset += 10) and appends after dedup.
+var moreState = null;
+var showMoreEl = document.getElementById("showmore");
+function updateSearchStatus() {
+  if (!moreState) return;
+  var st = moreState;
+  var shown = st.tgShown + st.opdsShown;
+  var grand = Math.max(shown, (st.tgTotal || st.tgShown) + (st.opdsTotal || st.opdsShown));
+  var approx = st.tgApprox ? "+" : "";
+  var text = shown
+    ? "النتائج: معروض " + shown + (grand > shown ? " من " + grand + approx : "") +
+      " كتاب — " + st.tgShown + " من تيليجرام" +
+      (st.tgTotal > st.tgShown ? " (من " + st.tgTotal + approx + ")" : "") +
+      "، " + st.opdsShown + " من المكتبات" +
+      (st.opdsTotal > st.opdsShown ? " (من " + st.opdsTotal + ")" : "") + "."
+    : "لا نتائج.";
+  if (st.tgDown) text += " (بحث تيليجرام غير متاح حالياً — جرّب لاحقاً.)";
+  if (st.opdsDown) text += " (بحث المكتبات غير متاح حالياً — جرّب لاحقاً.)";
+  if (st.tgPartial) text += " ملاحظة: فهرس تيليجرام ما زال يُستورَد — يكتمل الخميس 19 نوفمبر 2026، فقد تكون هناك نتائج أخرى لم تظهر بعد.";
+  if (st.tgShown && st.tgMatch && st.tgMatch !== "exact") text += " — أقرب النتائج.";
+  statusEl.textContent = text;
+  showMoreEl.hidden = !(st.tgOffset < st.tgTotal);
+}
+showMoreEl.addEventListener("click", function () {
+  var st = moreState;
+  if (!st || st.loading || st.tgOffset >= st.tgTotal) return;
+  st.loading = true;
+  showMoreEl.disabled = true;
+  showMoreEl.textContent = "جارٍ تحميل المزيد…";
+  var q = st.q;
+  fetch("/api/tg-search?q=" + encodeURIComponent(q) + "&limit=10&offset=" + st.tgOffset + fpApiQ)
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!moreState || moreState.q !== q) return;
+      st.loading = false;
+      showMoreEl.disabled = false;
+      showMoreEl.textContent = "عرض المزيد من النتائج";
+      if (!d || !d.ok) { updateSearchStatus(); return; }
+      var rows = d.results || [];
+      st.tgOffset += 10;
+      if (typeof d.total === "number") st.tgTotal = d.total;
+      st.tgApprox = !!d.total_approx;
+      if (!rows.length) { st.tgTotal = st.tgShown; updateSearchStatus(); return; }
+      var fresh = dedupeBooks(rows, st.seenKeys);
+      if (fresh.length) {
+        var list = document.getElementById("tg-results");
+        if (list) {
+          list.insertAdjacentHTML("beforeend", renderItems(fresh, true));
+        } else {
+          resEl.insertAdjacentHTML("afterbegin", renderGroup("من تيليجرام", fresh, true));
+        }
+        st.tgShown += fresh.length;
+        var head = document.getElementById("tg-head");
+        if (head) head.textContent = "من تيليجرام (" + st.tgShown + ")";
+        for (var i = 0; i < fresh.length; i++) {
+          lastBooks.push({ title: fresh[i].title, author: fresh[i].author || "",
+            flagged: !!fresh[i].flagged, urls: bookActionUrls(fresh[i], true) });
+        }
+        actionBar.hidden = !lastBooks.some(function (b) { return !b.flagged; });
+      }
+      updateSearchStatus();
+    })
+    .catch(function () {
+      if (!moreState || moreState.q !== q) return;
+      st.loading = false;
+      showMoreEl.disabled = false;
+      showMoreEl.textContent = "عرض المزيد من النتائج";
+      updateSearchStatus();
+    });
+});
+
 function runSearch(q) {
   q = (q || "").trim();
   if (!q) return;
   statusEl.textContent = "جارٍ البحث في كل المكتبات…";
   resEl.innerHTML = "";
+  moreState = null;
+  showMoreEl.hidden = true;
   notfoundEl.hidden = true;
   var enc = encodeURIComponent(q);
   Promise.allSettled([
@@ -707,8 +799,11 @@ function runSearch(q) {
     fetch("/opds/search?q=" + enc).then(function (r) { return r.text(); }).then(parseOpds)
   ]).then(function (out) {
     var tg = [], opds = [], tgDown = false, opdsDown = false, tgPartial = false, tgMatch = null;
+    var tgTotal = 0, tgApprox = false, opdsTotal = 0;
     if (out[0].status === "fulfilled" && out[0].value && out[0].value.ok) {
       tg = out[0].value.results || [];
+      tgTotal = typeof out[0].value.total === "number" ? out[0].value.total : tg.length;
+      tgApprox = !!out[0].value.total_approx;
       // Smart-search ladder (2026-11-21): the endpoint reports
       // which tier matched (`match`: exact|prefix|typo|any|word).
       tgMatch = out[0].value.match || null;
@@ -720,6 +815,7 @@ function runSearch(q) {
     } else { tgDown = true; }
     if (out[1].status === "fulfilled") {
       opds = out[1].value || [];
+      opdsTotal = opds.totalResults || opds.length;
     } else { opdsDown = true; }
     // Dedupe the merged list (see dedupeBooks): TG first, then OPDS
     // entries whose title+author is not already shown — before the
@@ -728,14 +824,12 @@ function runSearch(q) {
     tg = dedupeBooks(tg, seenKeys);
     opds = dedupeBooks(opds, seenKeys);
     var total = tg.length + opds.length;
-    statusEl.textContent = total
-      ? "النتائج: " + total + " كتاب — " + tg.length + " من تيليجرام، " + opds.length + " من المكتبات."
-      : "لا نتائج.";
-    if (tgDown) statusEl.textContent += " (بحث تيليجرام غير متاح حالياً — جرّب لاحقاً.)";
-    if (opdsDown) statusEl.textContent += " (بحث المكتبات غير متاح حالياً — جرّب لاحقاً.)";
-    if (tgPartial) statusEl.textContent += " ملاحظة: فهرس تيليجرام ما زال يُستورَد — يكتمل الخميس 19 نوفمبر 2026، فقد تكون هناك نتائج أخرى لم تظهر بعد.";
-    // Non-exact ladder tiers are labelled "أقرب النتائج" (2026-11-21).
-    if (tg.length && tgMatch && tgMatch !== "exact") statusEl.textContent += " — أقرب النتائج.";
+    moreState = { q: q, tgOffset: 10, tgShown: tg.length, opdsShown: opds.length,
+      tgTotal: Math.max(tgTotal, tg.length), tgApprox: tgApprox,
+      opdsTotal: Math.max(opdsTotal, opds.length),
+      tgDown: tgDown, opdsDown: opdsDown, tgPartial: tgPartial,
+      tgMatch: tgMatch, seenKeys: seenKeys, loading: false };
+    updateSearchStatus();
     resEl.innerHTML =
       renderGroup("من تيليجرام", tg, true) +
       renderGroup("من المكتبات", opds, false);
