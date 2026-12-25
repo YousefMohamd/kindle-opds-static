@@ -214,6 +214,51 @@ async function isFlagged(env, url) {
   }
 }
 
+// Owner-hidden sources/books (2026-12-25): the bot writes the
+// flags:all blob { hidden: ["handle:postId"], hiddenSources:
+// ["handle"] } in KV whenever the owner hides a source in the
+// monitor. /new must honor it like tg-search does, or a hidden
+// source's newest books keep showing here. One KV get per page
+// view. Books whose source/url were stripped at publish time
+// (source-hiding: newest.json carries "" for both) cannot be
+// matched to a handle here — those leave the page only when the
+// static file regenerates without them; live additions and any
+// book still carrying a handle/url are filtered immediately.
+export async function readHidden(env) {
+  const empty = { hidden: new Set(), hiddenSources: new Set() };
+  const kv = env && env.RLIBOOK_KV;
+  if (!kv || typeof kv.get !== "function") return empty;
+  try {
+    const raw = await kv.get("flags:all");
+    if (!raw) return empty;
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== "object") return empty;
+    const hidden = new Set();
+    for (const e of Array.isArray(value.hidden) ? value.hidden : []) {
+      if (typeof e === "string") hidden.add(e.trim().toLowerCase());
+    }
+    const hiddenSources = new Set();
+    for (const e of Array.isArray(value.hiddenSources) ? value.hiddenSources : []) {
+      if (typeof e !== "string") continue;
+      const h = e.trim().replace(/^@+/, "").toLowerCase();
+      if (/^[a-z0-9_-]{1,64}$/.test(h)) hiddenSources.add(h);
+    }
+    return { hidden, hiddenSources };
+  } catch (e) {
+    return empty;
+  }
+}
+
+export function isHiddenNewest(b, hiddenState) {
+  if (!b || !hiddenState) return false;
+  const post = parseTelegramPostUrl(b.url);
+  const handle = (post && post.handle)
+    || String(b.source || "").trim().replace(/^@+/, "").toLowerCase();
+  if (handle && hiddenState.hiddenSources.has(handle)) return true;
+  if (post && hiddenState.hidden.has(post.handle + ":" + post.postId)) return true;
+  return false;
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -274,6 +319,12 @@ export async function onRequest(context) {
       merged.push(b);
     }
     books = merged.concat(books);
+  }
+  // 2b. Owner-hidden filter BEFORE slicing, so hiding a source
+  // never leaves a hole or shows its books (see readHidden).
+  const hiddenState = await readHidden(env);
+  if (hiddenState.hidden.size > 0 || hiddenState.hiddenSources.size > 0) {
+    books = books.filter((b) => !isHiddenNewest(b, hiddenState));
   }
   books = books.slice(0, limit);
 
