@@ -30,10 +30,20 @@ The run report (``index-report.md``) is NEVER copied into the output
 directory (source-hiding, owner rule 2026-12-22): it names every
 source handle, and everything in ``out_dir`` is published on the
 public site. The report stays next to the DB (internal/repo use
-only); a stale copy left in ``out_dir`` by an older export is
-deleted. ``--report`` is still accepted (and must exist when given
+only). ``--report`` is still accepted (and must exist when given
 explicitly) so existing workflow invocations keep working — it is
 validated, never published.
+
+Instead, a fixed source-free stub is written to
+``out_dir/index-report.md`` (2026-12-25 publish fix): four workflow
+Publish steps ``git add site/telegram/index-report.md`` by explicit
+path, and since the real report stopped being copied (2026-12-23)
+that add failed with git exit 128 (pathspec did not match), failing
+every publish — backfill, daily sync, join-groups, static-rebuild.
+The stub contains no source names, no counts, nothing run-specific;
+``_redirects`` also 302s the public URL to /. The proper long-term
+fix is removing the path from those workflow YAML add lists, after
+which this stub can be dropped.
 
 Flag filtering (v4.8.65; flag policy 2026-12-01): with
 ``--flags-json`` pointing at a ``flags:all`` blob (``{"flagged":
@@ -76,6 +86,13 @@ from .store import Store
 # well below that (20 MiB by estimated bytes) so a shard can never
 # approach the limit even if the estimate is slightly low.
 SHARD_BYTES = 20 * 1024 * 1024
+
+# Fixed public stub for index-report.md (see module docstring).
+# MUST stay constant and source-free: no handles, no counts, no dates.
+PUBLIC_REPORT_STUB = (
+    "# Index report\n\n"
+    "The detailed index report is internal and is not published.\n"
+)
 
 # Positional fields of a book entry in a shard (compact arrays).
 # The search page maps them back to objects with these keys.
@@ -465,11 +482,11 @@ def export_static(
         max_shard_bytes = max(max_shard_bytes, size)
 
     # Source-hiding: never publish the run report (it names every
-    # source handle). Remove a stale copy an older export left in
-    # out_dir so the next publish deletes it from the site tree.
-    stale_report = out_dir / "index-report.md"
-    if stale_report.is_file():
-        stale_report.unlink()
+    # source handle). Write the fixed source-free stub instead (see
+    # module docstring): workflow Publish steps git-add this exact
+    # path, and a missing file fails the whole publish (exit 128).
+    (out_dir / "index-report.md").write_text(
+        PUBLIC_REPORT_STUB, encoding="utf-8")
     report_copied = False
 
     return {
