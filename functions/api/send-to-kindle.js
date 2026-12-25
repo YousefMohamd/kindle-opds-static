@@ -126,7 +126,7 @@
 // The proxy base URL is NOT set yet (PROXY_BASE_URL unset — the proxy
 // is not deployed); until it is, Telegram sends fail cleanly with an
 // honest "not configured" page (503), never silently.
-import { makeToken, driveFileUrl, driveBookLibrary, driveLibraryAllows, dlProxyParams } from "./dl-token.js";
+import { makeToken, driveFileUrl, driveBookLibrary, driveLibraryAllows, dlProxyParams, isHiddenBook } from "./dl-token.js";
 // Re-exported (WAVE 7 follow-up A4): the Drive visibility helpers
 // now live in dl-token.js (single definition shared by the mint
 // side and this serve side); this file imports them, it no longer
@@ -698,6 +698,20 @@ export async function onRequest(context) {
     return page("الخدمة غير جاهزة",
       "<p>خدمة الإرسال إلى جهازك غير مهيأة بعد على الخادم (لا يوجد ربط KV).</p>\n"
       + "<p><a href=\"/\">← الرئيسية</a></p>", 503);
+  }
+  // Hidden gate (owner /hide + owner-hidden sources): a Telegram
+  // book the owner removed — per-book `hidden:<handle>:<post_id>`,
+  // or its whole source in the flags:all `hiddenSources` list — is
+  // never emailed, the same refusal mintTokenForBook gives the
+  // download path (isHiddenBook, shared from dl-token.js; a KV
+  // error fails closed there). Runs before the destination is
+  // resolved and before any dedupe/rate counter, so a refused send
+  // burns nothing and shows no email form. (A flag is still only a
+  // 🚩 badge — see below; hidden is the removal gate.)
+  if (isTg && (await isHiddenBook(env, tgHandle, tgPostId))) {
+    return page("غير متاح",
+      "<p>هذا الكتاب غير متاح للإرسال من الموقع.</p>\n"
+      + "<p><a href=\"/book?q=" + encodeURIComponent(title) + "\">← رجوع إلى البحث</a></p>", 403);
   }
   const resendKey = (env.RESEND_API_KEY || "").trim();
   const brevoKey = (env.BREVO_API_KEY || "").trim();
