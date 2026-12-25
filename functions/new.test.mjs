@@ -302,5 +302,23 @@ async function get(path, kvValue, newest = NEWEST, kvOverride, liveValue = null)
     telegramSendUrl({ title: "T", format: "PDF", url: "https://t.me/s/5", flagged: true }) === null);
 }
 
+// 8. Owner-hidden source/book filter (2026-12-25): flags:all
+// hiddenSources + hidden must remove books from /new.
+{
+  const data = { generated_at: NEWEST.generated_at, count: 3, books: [
+    { title: "كتاب مصدر مخفي", author: "", source: "HiddenChan", format: "PDF", date: "2026-12-25", url: "https://t.me/HiddenChan/10" },
+    { title: "كتاب مخفي فردي", author: "", source: "okchan", format: "PDF", date: "2026-12-25", url: "https://t.me/okchan/11" },
+    { title: "كتاب ظاهر", author: "", source: "okchan", format: "PDF", date: "2026-12-25", url: "https://t.me/okchan/12" },
+  ] };
+  const kv = { get: async (key) => {
+    if (key === "flags:all") return JSON.stringify({ hidden: ["okchan:11"], hiddenSources: ["hiddenchan"] });
+    return null;
+  } };
+  const { text } = await get("/new", null, data, kv);
+  check("8 hidden source book removed from /new", !text.includes("كتاب مصدر مخفي"));
+  check("8 hidden individual book removed from /new", !text.includes("كتاب مخفي فردي"));
+  check("8 visible book still shown", text.includes("كتاب ظاهر"));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);
