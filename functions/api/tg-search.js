@@ -185,7 +185,8 @@
 // only — a flagged book gets the same get/send/read links as any
 // other book). It reads the shared denylist ONCE per search:
 // a single KV key `flags:all` = { flagged: ["handle:postId", ...],
-// hidden: ["handle:postId", ...] } (read once, cached in
+// hidden: ["handle:postId", ...], hiddenSources: ["handle", ...] }
+// (read once, cached in
 // caches.default for 1 h — see flagStateForRows), instead of one
 // KV get per result row. The bot rebuilds `flags:all` from the
 // `flag:` / `hidden:` keys whenever one changes (see
@@ -220,6 +221,18 @@
 // can leave through it.) The bot's /hide + /unhide +
 // /unflag (src/control-panel.ts) manage these keys; the catalog file
 // (KOReader) is unaffected and still lists every file.
+//
+// Hidden sources (owner-hidden Telegram channels/groups): the blob's
+// `hiddenSources: ["handle", ...]` (lowercase handles, no @; written
+// by the bot) removes EVERY book from those sources from search,
+// source browse and the single-book lookup, exactly like a per-book
+// hide — the row's handle is known internally (its t.me post URL,
+// falling back to the D1 `source` column) before the public result
+// strips it to `source: null`. Case-insensitive on both sides.
+// Absent in an older blob -> no source is hidden. Delivery is
+// blocked separately at the download gates (dl-token.js
+// isHiddenBook reads the same field; send-to-kindle.js checks it
+// too), so a stale search page still cannot hand out the file.
 //
 // File size: each result carries `size` ("2.7 MB") when the index
 // recorded one, and no `size` key at all when it did not (see
@@ -686,7 +699,9 @@ async function hasDriveRegistry(db) {
 // silently showing flagged books as clean. It is now ONE KV key:
 //
 //   flags:all = { flagged: ["handle:postId", ...],
-//                 hidden:  ["handle:postId", ...] }
+//                 hidden:  ["handle:postId", ...],
+//                 reported: ["handle:postId", ...],
+//                 hiddenSources: ["handle", ...] }
 //
 // rebuilt by the bot from the `flag:` / `hidden:` keys whenever one
 // changes (see ~/workspace/rlibook-flags-all-writer-patch.md). The
@@ -711,17 +726,20 @@ const FLAGS_ALL_KEY = "flags:all";
 const FLAGS_CACHE_URL = "https://rlibook.internal/flags-all";
 const FLAGS_CACHE_MAX_AGE_SECONDS = 3600; // 1 h
 
-/** Validate a flags:all blob value into { flagged: Set, hidden: Set }
-// of "handle:postId" entries, or null when the value is not a usable
-// blob (not an object, or a flagged/hidden field that is present but
-// not an array). Junk entries inside an array are dropped, never
-// trusted. Exported for tests. */
+/** Validate a flags:all blob value into { flagged: Set, hidden: Set,
+// reported: Set } of "handle:postId" entries plus hiddenSources: a
+// Set of lowercase source handles (owner-hidden channels/groups —
+// every book from one is removed, see the header), or null when the
+// value is not a usable blob (not an object, or a field that is
+// present but not an array). Junk entries inside an array are
+// dropped, never trusted. Exported for tests. */
 export function parseFlagsBlob(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   if (
     ("flagged" in value && !Array.isArray(value.flagged)) ||
     ("hidden" in value && !Array.isArray(value.hidden)) ||
-    ("reported" in value && !Array.isArray(value.reported))
+    ("reported" in value && !Array.isArray(value.reported)) ||
+    ("hiddenSources" in value && !Array.isArray(value.hiddenSources))
   ) {
     return null;
   }
@@ -743,7 +761,22 @@ export function parseFlagsBlob(value) {
   // approved USER report (final badge scheme 2026-12-01 ~20:19:
   // plain 🚩 = user-reported, ► = system/moderation flag). Absent
   // in an older blob -> empty set (all flags read as system flags).
-  return { flagged: clean(value.flagged), hidden: clean(value.hidden), reported: clean(value.reported) };
+  // hiddenSources: owner-hidden source handles. The bot writes them
+  // lowercase without @; normalize defensively anyway (strip @,
+  // lowercase) so a writer slip can never un-hide a source, and drop
+  // anything that is not handle-shaped. Absent -> empty set.
+  const hiddenSources = new Set();
+  for (const e of value.hiddenSources || []) {
+    if (typeof e !== "string") continue;
+    const h = e.trim().replace(/^@+/, "").toLowerCase();
+    if (/^[a-z0-9_-]{1,64}$/.test(h)) hiddenSources.add(h);
+  }
+  return {
+    flagged: clean(value.flagged),
+    hidden: clean(value.hidden),
+    reported: clean(value.reported),
+    hiddenSources,
+  };
 }
 
 // Read the flags:all blob: edge cache (caches.default, 1 h) first,
@@ -785,7 +818,12 @@ async function flagsBlobGet(env) {
       await edge.put(
         FLAGS_CACHE_URL,
         new Response(
-          JSON.stringify({ flagged: [...parsed.flagged], hidden: [...parsed.hidden], reported: [...parsed.reported] }),
+          JSON.stringify({
+            flagged: [...parsed.flagged],
+            hidden: [...parsed.hidden],
+            reported: [...parsed.reported],
+            hiddenSources: [...parsed.hiddenSources],
+          }),
           {
             headers: {
               "content-type": "application/json",
@@ -994,18 +1032,22 @@ export function __resetSearchCacheCountersForTests() {
   searchCacheLastFlush = Date.now();
 }
 
-// The denylist for one page of rows: { status, flagged, hidden }
-// (see the header above). `rows` is needed only for the legacy
-// fallback (the per-row gets); the blob path ignores it.
+// The denylist for one page of rows: { status, flagged, hidden,
+// reported, hiddenSources } (see the header above). `rows` is
+// needed only for the legacy fallback (the per-row gets); the blob
+// path ignores it. hiddenSources is known only from the blob: the
+// legacy fallback (blob missing/malformed) and a degraded read
+// return it empty — per-book hidden: keys still apply in legacy,
+// and a degraded page carries no delivery links at all.
 async function flagStateForRows(env, rows) {
   const kv = env && env.RLIBOOK_KV;
-  if (!kv) return { status: "ok", flagged: new Set(), hidden: new Set(), reported: new Set() };
+  if (!kv) return { status: "ok", flagged: new Set(), hidden: new Set(), reported: new Set(), hiddenSources: new Set() };
   let blob = null;
   try {
     blob = await flagsBlobGet(env);
   } catch (e) {
     console.warn("[tg-search] flags:all lookup failed:", e && e.message);
-    return { status: "degraded", flagged: new Set(), hidden: new Set(), reported: new Set() };
+    return { status: "degraded", flagged: new Set(), hidden: new Set(), reported: new Set(), hiddenSources: new Set() };
   }
   // Drive rows are flagged through the per-row `flag:drive:<fileId>`
   // key as well as the blob (the bot writer does not put drive entries
@@ -1022,10 +1064,10 @@ async function flagStateForRows(env, rows) {
           if (v !== null) flagged.add(key);
         }),
       );
-      return { status: "ok", flagged, hidden: blob.hidden, reported: blob.reported };
+      return { status: "ok", flagged, hidden: blob.hidden, reported: blob.reported, hiddenSources: blob.hiddenSources };
     } catch (e) {
       console.warn("[tg-search] drive flag lookup failed:", e && e.message);
-      return { status: "degraded", flagged: new Set(), hidden: new Set(), reported: new Set() };
+      return { status: "degraded", flagged: new Set(), hidden: new Set(), reported: new Set(), hiddenSources: new Set() };
     }
   }
   // Blob missing/malformed: legacy per-row gets. Any KV failure
@@ -1065,10 +1107,10 @@ async function flagStateForRows(env, rows) {
         if (h !== null) hidden.add(key);
       }),
     );
-    return { status: "legacy", flagged, hidden, reported };
+    return { status: "legacy", flagged, hidden, reported, hiddenSources: new Set() };
   } catch (e) {
     console.warn("[tg-search] legacy flag lookup failed:", e && e.message);
-    return { status: "degraded", flagged: new Set(), hidden: new Set(), reported: new Set() };
+    return { status: "degraded", flagged: new Set(), hidden: new Set(), reported: new Set(), hiddenSources: new Set() };
   }
 }
 
@@ -1133,6 +1175,23 @@ function dedupeKept(kept) {
 // meaning: matching rows, not distinct titles.
 const DEDUP_OVERFETCH = 3;
 
+/** The lowercase Telegram source handle(s) a row belongs to, for the
+ *  hiddenSources check: the handle in its t.me post URL (the delivery
+ *  identity — present on D1 rows and on static-index rows alike,
+ *  whose `source` field is blanked) and, when it is handle-shaped,
+ *  the D1 `source` column (the fallback for private-group t.me/c/…
+ *  rows, whose URL carries no handle; a Drive row's `drive:<folder>`
+ *  source never matches the shape). Either one being owner-hidden
+ *  drops the row. Exported for tests. */
+export function rowSourceHandles(row) {
+  const out = [];
+  const parsed = parsePostUrl(row && row.url);
+  if (parsed && parsed.handle !== "c") out.push(parsed.handle.toLowerCase());
+  const src = String((row && row.source) || "").trim().replace(/^@+/, "").toLowerCase();
+  if (/^[a-z0-9_-]{1,64}$/.test(src) && !out.includes(src)) out.push(src);
+  return out;
+}
+
 // Flag + hide for one page of rows, from ONE denylist read (the
 // flags:all blob — see flagStateForRows). Hidden rows are dropped
 // (never returned), the rest are mapped with their flagged boolean.
@@ -1167,7 +1226,13 @@ async function visibleResults(env, rows, includeUrl, limit, fp = "") {
     // Drive rows use the drive:<fileId> key; Telegram rows the
     // handle:postId key. Anything else has no denylist identity.
     const key = driveFlagKey(r.url) || (parsed ? `${parsed.handle}:${parsed.postId}` : null);
-    if (key && state.hidden.has(key)) {
+    // Per-book hide, or the whole source is owner-hidden
+    // (hiddenSources): dropped before dedup, so a repost of the same
+    // book from a visible source can still take the tile.
+    if (
+      (key && state.hidden.has(key)) ||
+      rowSourceHandles(r).some((h) => state.hiddenSources.has(h))
+    ) {
       hiddenCount++;
       continue;
     }
@@ -2301,7 +2366,12 @@ export async function onRequest(context) {
       }
       const parsed = parsePostUrl(row.url);
       const key = driveFlagKey(row.url) || (parsed ? `${parsed.handle}:${parsed.postId}` : null);
-      if (key && state.hidden.has(key)) {
+      // Per-book hide, or the book's whole source is owner-hidden
+      // (hiddenSources): the same null as an unknown post.
+      if (
+        (key && state.hidden.has(key)) ||
+        rowSourceHandles(row).some((h) => state.hiddenSources.has(h))
+      ) {
         return json({ ok: true, ...cov, flagStatus: state.status, book: null });
       }
       const flagged = key ? state.flagged.has(key) : false;
