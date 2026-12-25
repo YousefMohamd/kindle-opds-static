@@ -128,7 +128,13 @@ def test_export_static_writes_manifest_and_shards(tmp_path):
     assert {b["title"] for b in all_books} == {
         "Book One", "Book Two", "file-one.epub", "file-two.epub",
     }
-    assert not (tmp_path / "site" / "index-report.md").exists()
+    # Publish fix 2026-12-25: a fixed source-free stub IS written
+    # (workflow Publish steps git-add this exact path; missing =
+    # exit 128), but it must never carry report content or handles.
+    stub = (tmp_path / "site" / "index-report.md").read_text()
+    assert "not published" in stub
+    assert "chanA" not in stub and "chanB" not in stub
+    assert stub != "# Index report\n"
     # Re-export is atomic: no temp files left behind.
     assert not list((tmp_path / "site").glob("*.tmp"))
 
