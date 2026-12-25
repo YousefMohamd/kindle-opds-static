@@ -18,6 +18,8 @@
   .card h2 { font-size: 1.15rem; margin: 0 0 0.4rem; }
   .card p { margin: 0.3rem 0; }
   a { color: #44667b; }
+  [hidden] { display: none !important; }
+  #status { font-weight: 700; font-size: 1.05rem; }
   .btn { display: inline-block; padding: 0.6rem 1.1rem; margin: 0.3rem 0;
          border-radius: 6px; background: #44667b; color: #fff;
          text-decoration: none; font-weight: 600; }
@@ -721,7 +723,7 @@ function updateSearchStatus() {
   var grand = Math.max(shown, (st.tgTotal || st.tgShown) + (st.opdsTotal || st.opdsShown));
   var approx = st.tgApprox ? "+" : "";
   var text = shown
-    ? "النتائج: معروض " + shown + (grand > shown ? " من " + grand + approx : "") +
+    ? "إجمالي النتائج: " + grand + approx + " كتاب (معروض " + shown + " دلوقتي) —" +
       " كتاب — " + st.tgShown + " من تيليجرام" +
       (st.tgTotal > st.tgShown ? " (من " + st.tgTotal + approx + ")" : "") +
       "، " + st.opdsShown + " من المكتبات" +
@@ -731,8 +733,15 @@ function updateSearchStatus() {
   if (st.opdsDown) text += " (بحث المكتبات غير متاح حالياً — جرّب لاحقاً.)";
   if (st.tgPartial) text += " ملاحظة: فهرس تيليجرام ما زال يُستورَد — يكتمل الخميس 19 نوفمبر 2026، فقد تكون هناك نتائج أخرى لم تظهر بعد.";
   if (st.tgShown && st.tgMatch && st.tgMatch !== "exact") text += " — أقرب النتائج.";
+  if (st.matchChanged) text += " توقّفنا هنا: اللي بعد كده نتائج تقريبية أبعد عن كلمة البحث.";
+  else if (st.tgOffset >= st.tgTotal && st.tgTotal > 10) text += st.tgApprox
+    ? " وصلت لحد العرض (" + st.tgTotal + "+) — ضيّق كلمة البحث لنتائج أدق."
+    : " وصلت لنهاية نتائج تيليجرام.";
   statusEl.textContent = text;
-  showMoreEl.hidden = !(st.tgOffset < st.tgTotal);
+  var remaining = st.tgTotal - st.tgOffset;
+  showMoreEl.hidden = !(remaining > 0 && !st.matchChanged);
+  if (remaining > 0) showMoreEl.textContent =
+    "عرض المزيد من النتائج (باقي " + remaining + approx + " من تيليجرام)";
 }
 showMoreEl.addEventListener("click", function () {
   var st = moreState;
@@ -741,45 +750,57 @@ showMoreEl.addEventListener("click", function () {
   showMoreEl.disabled = true;
   showMoreEl.textContent = "جارٍ تحميل المزيد…";
   var q = st.q;
-  fetch("/api/tg-search?q=" + encodeURIComponent(q) + "&limit=10&offset=" + st.tgOffset + fpApiQ)
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (!moreState || moreState.q !== q) return;
-      st.loading = false;
-      showMoreEl.disabled = false;
-      showMoreEl.textContent = "عرض المزيد من النتائج";
-      if (!d || !d.ok) { updateSearchStatus(); return; }
-      var rows = d.results || [];
-      st.tgOffset += 10;
-      if (typeof d.total === "number") st.tgTotal = d.total;
-      st.tgApprox = !!d.total_approx;
-      if (!rows.length) { st.tgTotal = st.tgShown; updateSearchStatus(); return; }
-      var fresh = dedupeBooks(rows, st.seenKeys);
-      if (fresh.length) {
-        var list = document.getElementById("tg-results");
-        if (list) {
-          list.insertAdjacentHTML("beforeend", renderItems(fresh, true));
-        } else {
-          resEl.insertAdjacentHTML("afterbegin", renderGroup("من تيليجرام", fresh, true));
+  // One click must visibly add books: if a whole page dedupes away
+  // (reposts), keep fetching (max 5 pages) instead of a dead click
+  // that looks endless. Stop at the real total; if the match tier
+  // widens beyond the first page's tier, stop and say so — never
+  // silently drift into unrelated fuzzy results.
+  function loadMore(tries) {
+    fetch("/api/tg-search?q=" + encodeURIComponent(q) + "&limit=10&offset=" + st.tgOffset + fpApiQ)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!moreState || moreState.q !== q) return;
+        if (!d || !d.ok) { finish(); return; }
+        if (d.match && st.tgMatch && d.match !== st.tgMatch) {
+          st.matchChanged = true; finish(); return;
         }
-        st.tgShown += fresh.length;
-        var head = document.getElementById("tg-head");
-        if (head) head.textContent = "من تيليجرام (" + st.tgShown + ")";
-        for (var i = 0; i < fresh.length; i++) {
-          lastBooks.push({ title: fresh[i].title, author: fresh[i].author || "",
-            flagged: !!fresh[i].flagged, urls: bookActionUrls(fresh[i], true) });
+        var rows = d.results || [];
+        st.tgOffset += rows.length;
+        if (typeof d.total === "number") st.tgTotal = d.total;
+        st.tgApprox = !!d.total_approx;
+        if (!rows.length) { st.tgTotal = st.tgOffset; finish(); return; }
+        var fresh = dedupeBooks(rows, st.seenKeys);
+        if (fresh.length) {
+          var list = document.getElementById("tg-results");
+          if (list) {
+            list.insertAdjacentHTML("beforeend", renderItems(fresh, true));
+          } else {
+            resEl.insertAdjacentHTML("afterbegin", renderGroup("من تيليجرام", fresh, true));
+          }
+          st.tgShown += fresh.length;
+          var head = document.getElementById("tg-head");
+          if (head) head.textContent = "من تيليجرام (" + st.tgShown + ")";
+          for (var i = 0; i < fresh.length; i++) {
+            lastBooks.push({ title: fresh[i].title, author: fresh[i].author || "",
+              flagged: !!fresh[i].flagged, urls: bookActionUrls(fresh[i], true) });
+          }
+          actionBar.hidden = !lastBooks.some(function (b) { return !b.flagged; });
+          finish(); return;
         }
-        actionBar.hidden = !lastBooks.some(function (b) { return !b.flagged; });
-      }
-      updateSearchStatus();
-    })
-    .catch(function () {
-      if (!moreState || moreState.q !== q) return;
-      st.loading = false;
-      showMoreEl.disabled = false;
-      showMoreEl.textContent = "عرض المزيد من النتائج";
-      updateSearchStatus();
-    });
+        if (tries < 5 && st.tgOffset < st.tgTotal) { loadMore(tries + 1); return; }
+        finish();
+      })
+      .catch(function () {
+        if (!moreState || moreState.q !== q) return;
+        finish();
+      });
+  }
+  function finish() {
+    st.loading = false;
+    showMoreEl.disabled = false;
+    updateSearchStatus();
+  }
+  loadMore(0);
 });
 
 function runSearch(q) {
