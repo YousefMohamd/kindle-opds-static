@@ -1,6 +1,6 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-24T18:07:30.165199+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 3s
+**Date:** 2026-12-25T02:04:51.258891+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 19s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
@@ -17,7 +17,7 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| islamicMoral (group) | 43 | 12 | export |
+| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | api-backfill |
 
 ## Indexed channels (54)
 
@@ -73,7 +73,7 @@
 | [Sumarians](https://t.me/Sumarians) | 52 | 0 | — |
 | [thedevilshours](https://t.me/thedevilshours) | 2107 | 169 | — |
 | [TheEbookStop](https://t.me/TheEbookStop) | 4812 | 1568 | — |
-| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | — |
+| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | api-backfill |
 | [twinkling4](https://t.me/twinkling4) | 1004 | 308 | — |
 | [your_books](https://t.me/your_books) | 126 | 0 | — |
 | [zamerican0english](https://t.me/zamerican0english) | 1039 | 344 | — |
