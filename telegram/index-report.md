@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-25T02:15:12.802990+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 40s
+**Date:** 2026-12-25T03:56:38.509208+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 3s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 54 of 54 walkable** — **1229630 posts, 656618 book files** (445806 distinct books)
+- **Channels with data: 54 of 54 walkable** — **1229660 posts, 656618 book files** (445806 distinct books)
 - **Channels with 0 book files: 7** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,7 +17,7 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| [epubb](https://t.me/epubb) | 483 | 179 | api-backfill |
+| kj7_oi (group) | 30 | 0 | export |
 
 ## Indexed channels (54)
 
@@ -45,7 +45,7 @@
 | [eBookRoom](https://t.me/eBookRoom) | 1670 | 0 | — |
 | [Ebookspdfdownload](https://t.me/Ebookspdfdownload) | 2 | 0 | — |
 | [ekraly](https://t.me/ekraly) | 55125 | 20033 | — |
-| [epubb](https://t.me/epubb) | 483 | 179 | api-backfill |
+| [epubb](https://t.me/epubb) | 483 | 179 | — |
 | [Goldenshamelaepub](https://t.me/Goldenshamelaepub) | 30655 | 29093 | — |
 | [HAYA_NAQRA](https://t.me/HAYA_NAQRA) | 4598 | 317 | — |
 | [hazem_massaod_kindle_books](https://t.me/hazem_massaod_kindle_books) | 1185 | 1608 | — |
@@ -219,7 +219,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - kindle4kurd — 12197 posts, 7336 book files (ok)
 - KindleArabicLibrary — 6521 posts, 6512 book files (ok)
 - KindleKotob — 12002 posts, 10528 book files (ok)
-- kj7_oi — 3949 posts, 1798 book files (ok)
+- kj7_oi — 3979 posts, 1798 book files (ok)
 - KOTOB_ISLAMIC — 9069 posts, 5014 book files (ok)
 - KotobEslamiah — 9079 posts, 3847 book files (ok)
 - kotobkhana — 20 posts, 339 book files (ok)
