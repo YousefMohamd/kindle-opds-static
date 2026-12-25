@@ -52,7 +52,10 @@
 // Hidden gate (owner-only /hide, Workstream 2b): a KV key
 // `hidden:<handle>:<post_id>` (set by the owner's /hide in the
 // bot, or a manual KV put) means the book was REMOVED -> 403
-// "hidden", no token. This is checked BEFORE any counter is taken
+// "hidden", no token. The same gate also refuses every book whose
+// source handle is owner-hidden (`hiddenSources: ["handle", ...]`
+// in the flags:all blob, written by the bot — see isHiddenBook).
+// This is checked BEFORE any counter is taken
 // (a refused mint never burns quota). Hidden is NOT flagged: a
 // flagged book mints normally (flag policy 2026-12-01); hidden
 // books are removed from search entirely. Like the hidden check,
@@ -154,7 +157,8 @@
 //                mint counters `dlt:*:<YYYY-MM-DD>`,
 //                short links `k:<code>`.
 //
-// Free-tier friendly: 1 KV get for the hidden check + up to 2
+// Free-tier friendly: 2 KV gets for the hidden check (per-book key
+// + flags:all blob for hiddenSources, in parallel) + up to 2
 // counter ops + 1 short-link write per mint, no catalog fetch, no
 // heavy work. Zero D1 writes.
 
@@ -729,17 +733,58 @@ function clampTtl(env) {
   return Math.max(60, Math.min(3600, Math.floor(ttl)));
 }
 
+/** The owner-hidden source handles from a flags:all blob value (the
+ *  raw KV string, or an already-parsed object): a Set of lowercase
+ *  handles, no @. The bot writes `hiddenSources: ["handle", ...]`
+ *  into the blob; anything absent, malformed or not handle-shaped
+ *  yields an empty set — the per-book `hidden:` key check in
+ *  isHiddenBook stays authoritative either way. Exported for tests.
+ *  (Kept local to this file, like tg-search.js's parseFlagsBlob, so
+ *  each Function file can be published on its own.) */
+export function hiddenSourcesFromFlagsBlob(raw) {
+  let value = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return new Set();
+    }
+  }
+  const out = new Set();
+  if (!value || typeof value !== "object" || !Array.isArray(value.hiddenSources)) return out;
+  for (const e of value.hiddenSources) {
+    if (typeof e !== "string") continue;
+    const h = e.trim().replace(/^@+/, "").toLowerCase();
+    if (/^[a-z0-9_-]{1,64}$/.test(h)) out.add(h);
+  }
+  return out;
+}
+
 /** Hidden check for one Telegram book (owner-only /hide,
- *  Workstream 2b). True = hidden/removed, no token. Same shape as
- *  isFlaggedBook: no KV binding -> false, a KV error -> TRUE (fail
- *  closed: an outage must never mint a token for a book that might
- *  be hidden). OPDS books are never hidden and never reach this
- *  function. Reports never set the hidden key. */
+ *  Workstream 2b). True = hidden/removed, no token. Two layers, one
+ *  parallel KV read each: the per-book `hidden:<handle>:<post_id>`
+ *  key, and the owner-hidden SOURCES list (`hiddenSources` in the
+ *  flags:all blob — every book from a listed handle is refused,
+ *  matching tg-search.js, which drops them from search). Same shape
+ *  as isFlaggedBook: no KV binding -> false, a KV error -> TRUE
+ *  (fail closed: an outage must never mint a token for a book that
+ *  might be hidden). A missing/malformed blob only loses the source
+ *  layer; the per-book key still decides. OPDS books are never
+ *  hidden and never reach this function. Reports never set the
+ *  hidden key. Every delivery gate calls this (mint, read-token,
+ *  bot-dl, opds-dl, tg-send, convert-book, private-dl, read.js,
+ *  send-to-kindle), so wiring the source layer here covers them
+ *  all. */
 export async function isHiddenBook(env, handle, postId) {
   if (!env.RLIBOOK_KV) return false;
   try {
-    const v = await env.RLIBOOK_KV.get(`hidden:${handle}:${postId}`);
-    return v !== null && v !== undefined;
+    const [v, blob] = await Promise.all([
+      env.RLIBOOK_KV.get(`hidden:${handle}:${postId}`),
+      env.RLIBOOK_KV.get("flags:all"),
+    ]);
+    if (v !== null && v !== undefined) return true;
+    const h = String(handle || "").trim().replace(/^@+/, "").toLowerCase();
+    return !!h && hiddenSourcesFromFlagsBlob(blob).has(h);
   } catch {
     return true;
   }
