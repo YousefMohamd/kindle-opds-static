@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-25",
-  "generated_at": "2026-12-25T09:54:02.638153+00:00",
+  "generated_at": "2026-12-25T10:03:56.123842+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 17,
+      "entries": 27,
       "detail": ""
     },
     {
@@ -102,11 +102,71 @@
   ],
   "other": [
     {
+      "id": "68d654fa52e1323e",
+      "name": "Bahrain Daily Tribune",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "fb46f4ff4230dc22",
+      "name": "Bahrain Gulf weekly",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c36f74cec43ea40a",
+      "name": "Gulf Daily News",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c2f2883627469f98",
+      "name": "اخبار الخليج",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
       "id": "264e863308d78383",
       "name": "الأنباء",
       "country": "KW",
       "country_name": "الكويت",
       "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "f2d41f684079b2c9",
+      "name": "الايام",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "df212f1cdacdf62b",
+      "name": "البلاد",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-25"
@@ -162,12 +222,52 @@
       "date": "2026-12-25"
     },
     {
+      "id": "5a48965118fffa41",
+      "name": "الوطن",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
       "id": "3612450c5fead318",
       "name": "كويت تايمز",
       "country": "KW",
       "country_name": "الكويت",
       "flag": "🇰🇼",
       "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "9742309a2eeb34c9",
+      "name": "العرب",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "d19aefde522da17b",
+      "name": "العربى الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "14dde37404888a9b",
+      "name": "القدس",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
       "edition": "morning",
       "date": "2026-12-25"
     },
@@ -236,6 +336,18 @@
       "count": 7
     },
     {
+      "code": "BH",
+      "name": "البحرين",
+      "flag": "🇧🇭",
+      "count": 7
+    },
+    {
+      "code": "GB",
+      "name": "لندن",
+      "flag": "🇬🇧",
+      "count": 3
+    },
+    {
       "code": "LB",
       "name": "لبنان",
       "flag": "🇱🇧",
@@ -283,23 +395,9 @@
       "note": "غير متوفر اليوم"
     },
     {
-      "code": "BH",
-      "name": "البحرين",
-      "flag": "🇧🇭",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
       "code": "OM",
       "name": "عُمان",
       "flag": "🇴🇲",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "GB",
-      "name": "لندن",
-      "flag": "🇬🇧",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -435,10 +533,6 @@
       "reason": "flag_or_emoji_only"
     },
     {
-      "name": "😄😁😄  صحف قطر  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "😄😁😄  صحف لندن  😁😁😁",
       "reason": "header"
     },
@@ -483,6 +577,10 @@
       "reason": "header"
     },
     {
+      "name": "😄😁😄  صحف قطر  😁😁😁",
+      "reason": "header"
+    },
+    {
       "name": "😄😁😄  صحف الأربعاء 23-12-26  😁😁😁",
       "reason": "header"
     },
@@ -501,6 +599,10 @@
     {
       "name": "😄😁😄  صحف الجمعه 25-12-26  😁😁😁",
       "reason": "header"
+    },
+    {
+      "name": "",
+      "reason": "url"
     }
   ]
 }
