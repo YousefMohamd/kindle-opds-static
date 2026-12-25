@@ -48,7 +48,8 @@
 //   unhide: hidden: deleted + ledger { action:"unhide",
 //     reason:"panel unhide", source:"manual:<ownerId>" } +
 //     flags:all rebuilt. Refused when not hidden.
-//   flags:all = { flagged: ["handle:postId", ...], hidden: [...] }
+//   flags:all = { flagged: ["handle:postId", ...], hidden: [...],
+//     reported: [...], hiddenSources: ["handle", ...] }
 //     sorted — the blob the website trusts (see
 //     functions/api/tg-search.js); it is rebuilt after EVERY
 //     mutation, exactly like the bot's rebuildFlagsAll, because a
@@ -297,7 +298,31 @@ export async function rebuildFlagsAll(kv) {
     const b = parseHiddenKey(name);
     if (b) hidden.push(`${b.handle}:${b.postId}`);
   }
-  const blob = { flagged: flagged.sort(), hidden: hidden.sort(), reported: reported.sort() };
+  // hiddenSources (owner-hidden source handles) is owned by the
+  // bot's writer, not derivable from the flag:/hidden: keys — carry
+  // the previous blob's list over, or this rebuild would silently
+  // un-hide every hidden source on the website. A KV read failure
+  // throws (loud, retryable) rather than clobbering the list; a
+  // missing/malformed previous blob preserves nothing (the list was
+  // already unenforceable from it). Sanitized like the readers:
+  // lowercase, no @, handle-shaped only, deduped + sorted.
+  const prevRaw = await kv.get(FLAGS_ALL_KEY);
+  let prev = null;
+  try {
+    prev = prevRaw ? JSON.parse(prevRaw) : null;
+  } catch { prev = null; }
+  const hiddenSources = [...new Set(
+    (prev && Array.isArray(prev.hiddenSources) ? prev.hiddenSources : [])
+      .filter((e) => typeof e === "string")
+      .map((e) => e.trim().replace(/^@+/, "").toLowerCase())
+      .filter((h) => /^[a-z0-9_-]{1,64}$/.test(h)),
+  )].sort();
+  const blob = {
+    flagged: flagged.sort(),
+    hidden: hidden.sort(),
+    reported: reported.sort(),
+    hiddenSources,
+  };
   await kv.put(FLAGS_ALL_KEY, JSON.stringify(blob));
   return blob;
 }
