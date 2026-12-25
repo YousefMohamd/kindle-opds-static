@@ -130,7 +130,7 @@
 
 <div class="card">
   <h2>مميزات RliBook</h2>
-  <p>ابحث في <span id="headline-count">445,806</span> كتاب فريد في فهرس تيليجرام (بعد إزالة التكرار)، واحصل على كتابك بالطريقة التي تناسب جهازك:</p>
+  <p>ابحث في <span id="headline-count">445,808</span> كتاب فريد في فهرس تيليجرام (بعد إزالة التكرار)، واحصل على كتابك بالطريقة التي تناسب جهازك:</p>
   <ul>
     <li><b>ضغط الكتاب قبل الإرسال:</b> عند إرسال كتاب PDF أو EPUB أكبر من 1 MB إلى بريد جهازك، نسألك أولاً عن الحجم — 150 DPI (موصى به، جودة كاملة)، أو 100 DPI (ملف أصغر)، أو 72 DPI (أصغر ملف)، أو الملف الأصلي بدون ضغط. الضغط يصغّر صور الكتاب فقط، والنص لا يتغير — وإذا تعذّر الضغط لأي سبب، يصلك الملف الأصلي كما هو.</li>
     <li><b>كتب مميزة ✪:</b> الكتب التي يوصي بها القرّاء تظهر بعلامة ✪ — كتاب يحمل تقييم 8 من 10 أو أكثر من 10 قيّمين على الأقل (أو توصية قوية من قرّاء RliBook أنفسهم عند توفرها).</li>
@@ -159,7 +159,7 @@
 
 <div class="card">
   <h2>المكتبات</h2>
-  <p id="tgcount">226 مكتبة — 445,806 كتاب فريد بعد إزالة التكرار، 656,618 ملف — من قنوات
+  <p id="tgcount">226 مكتبة — 445,808 كتاب فريد بعد إزالة التكرار، 656,620 ملف — من قنوات
   وجروبات تيليجرام العامة. آخر تحديث للفهرس: 2026-12-25.</p>
   <a class="btn" href="/telegram/libraries.html">تصفّح المكتبات ←</a>
   <a class="btn" href="/telegram/">🔍 ابحث في الكتب</a>
@@ -947,7 +947,7 @@ qEl.addEventListener("input", function () {
 // from site/telegram/index.json by scripts/refresh-counts.py — run
 // it after each manifest regeneration (the daily telegram-sync
 // workflow runs it with the new staging manifest). Never edit the
-// numbers by hand. Manifest used here: generated 2026-12-25T06:50:40.176728+00:00.
+// numbers by hand. Manifest used here: generated 2026-12-25T09:55:11.165405+00:00.
 fetch("/telegram/index.json").then(function (r) { return r.json(); }).then(function (d) {
   var t = d.totals || {};
   if (t.sources && t.books) {
