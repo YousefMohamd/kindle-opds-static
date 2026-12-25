@@ -567,8 +567,10 @@ async function getTelegramPage(db, page) {
   return (res && res.results) || [];
 }
 
-// Exclude flagged (flag:<handle>:<post>) and hidden
-// (hidden:<handle>:<post>) books, one KV read per key, in parallel.
+// Exclude flagged (flag:<handle>:<post>), hidden
+// (hidden:<handle>:<post>) and owner-hidden-source books (the
+// flags:all blob's hiddenSources handles — one extra KV read per
+// feed render, not per row), one KV read per key, in parallel.
 // No ►/🚩 badge renders in this feed: flagged books are EXCLUDED
 // from it entirely (final badge scheme 2026-12-01 ~20:19 does not
 // apply here — there is nothing flagged left to badge).
@@ -582,6 +584,32 @@ async function getTelegramPage(db, page) {
 async function filterFlaggedHidden(env, rows) {
   const kv = env && env.RLIBOOK_KV;
   if (!kv) return rows;
+  // Owner-hidden sources (flags:all hiddenSources, written by the
+  // bot): every book from a listed handle is excluded, like
+  // tg-search. A missing/malformed blob means no source layer (the
+  // per-book keys below still decide); a KV read failure excludes
+  // every parseable row — the same fail-closed posture as a per-row
+  // lookup failure below.
+  let hiddenSources = new Set();
+  let blobFailed = false;
+  try {
+    const raw = await kv.get("flags:all");
+    const blob = raw ? JSON.parse(raw) : null;
+    if (blob && Array.isArray(blob.hiddenSources)) {
+      for (const e of blob.hiddenSources) {
+        if (typeof e !== "string") continue;
+        const h = e.trim().replace(/^@+/, "").toLowerCase();
+        if (/^[a-z0-9_-]{1,64}$/.test(h)) hiddenSources.add(h);
+      }
+    }
+  } catch (e) {
+    if (e instanceof SyntaxError) {
+      // Malformed blob JSON: no source layer, per-book keys decide.
+    } else {
+      blobFailed = true;
+      console.warn("[opds] flags:all lookup failed, rows excluded:", e && e.message);
+    }
+  }
   const kept = [];
   await Promise.all(
     rows.map(async (row) => {
@@ -590,6 +618,7 @@ async function filterFlaggedHidden(env, rows) {
         kept.push(row); // unparseable URL: no flag key exists for it
         return;
       }
+      if (blobFailed || hiddenSources.has(parsed.handle)) return;
       try {
         const [f, h] = await Promise.all([
           kv.get("flag:" + parsed.handle + ":" + parsed.postId),
