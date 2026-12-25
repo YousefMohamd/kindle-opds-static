@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-25",
-  "generated_at": "2026-12-24T23:24:35.888301+00:00",
+  "generated_at": "2026-12-25T09:54:02.638153+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 10,
+      "entries": 17,
       "detail": ""
     },
     {
@@ -28,7 +28,78 @@
       "detail": ""
     }
   ],
-  "egypt": [],
+  "egypt": [
+    {
+      "id": "747a66afa0f6e95b",
+      "name": "الاخبار",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "7b8c4191994fa993",
+      "name": "الاهرام",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "d71db2db3c3c71a3",
+      "name": "الجمهوريه",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "91096518e519120e",
+      "name": "المساء",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "53e4e2405ca4d1a3",
+      "name": "المصرى اليوم",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "f5aff00d8787ffde",
+      "name": "الوفد",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "f772e4cc3e3303aa",
+      "name": "جريده حرف",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-25"
+    }
+  ],
   "other": [
     {
       "id": "264e863308d78383",
@@ -153,6 +224,12 @@
   ],
   "countries": [
     {
+      "code": "EG",
+      "name": "مصر",
+      "flag": "🇪🇬",
+      "count": 7
+    },
+    {
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
@@ -184,13 +261,6 @@
     }
   ],
   "unavailable_countries": [
-    {
-      "code": "EG",
-      "name": "مصر",
-      "flag": "🇪🇬",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
     {
       "code": "SA",
       "name": "السعودية",
@@ -365,10 +435,6 @@
       "reason": "flag_or_emoji_only"
     },
     {
-      "name": "😄😁😄  صحف السعودية  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "😄😁😄  صحف قطر  😁😁😁",
       "reason": "header"
     },
@@ -410,6 +476,10 @@
     },
     {
       "name": "😄😁😄  صحف الكويت  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف السعودية  😁😁😁",
       "reason": "header"
     },
     {
