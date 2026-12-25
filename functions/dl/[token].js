@@ -29,7 +29,7 @@
 // kindle/get (5/day caps, hidden gate); external books stay free
 // and unlimited, exactly as the titled button was before.
 
-import { resolveDlProxy, DL_PROXY_TOKEN_RE } from "../api/dl-token.js";
+import { resolveDlProxy, DL_PROXY_TOKEN_RE, isHiddenBook } from "../api/dl-token.js";
 import { onRequest as kindleGetOnRequest } from "../kindle/get.js";
 
 function esc(s) {
@@ -389,6 +389,17 @@ export async function onRequest(context) {
   if (!DL_PROXY_TOKEN_RE.test(token)) return expiredPage();
   const pick = await resolveDlProxy(env, token);
   if (!pick) return expiredPage();
+  // Hidden gate: a Telegram pick whose book is owner-hidden
+  // (per-book hidden: key, or its whole source in flags:all
+  // hiddenSources — isHiddenBook, shared from dl-token.js) reads
+  // exactly like an expired token, landing page included: no title,
+  // no OG, no delivery page. (The mint gate inside kindle/get
+  // already refused the file; this closes the title leak on a link
+  // minted before the hide.) External picks carry no handle and
+  // are unaffected.
+  if (pick.kind === "tg" && (await isHiddenBook(env, pick.handle, pick.postId))) {
+    return expiredPage();
+  }
 
   const url = new URL(request.url);
   const go = url.searchParams.get("go") === "1";
