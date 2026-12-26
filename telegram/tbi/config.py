@@ -22,6 +22,8 @@ run ``tbi index`` again.
 
 from __future__ import annotations
 
+import os
+import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -60,11 +62,58 @@ class Config:
     path: str = ""
 
 
+# The channel/group list moved out of the public repo (2026-12-26):
+# channels.yaml in git is a stub. The real text comes from, in order:
+#   1. $CHANNELS_YAML (GitHub Actions secret of the same name),
+#   2. the bot's authenticated GET /api/channels-config (KV-backed;
+#      every workflow already maps LIVE_SYNC_TOKEN, so no workflow
+#      YAML change is needed),
+#   3. the local file (dev machines / pre-migration checkouts).
+_BOT_CONFIG_URL = "https://rlibook-bot.mohamedyou1357.workers.dev/api/channels-config"
+
+
+def _has_entries(text: str) -> bool:
+    return any(
+        line.startswith(("channels:", "groups:")) for line in text.splitlines()
+    ) and "t.me/" in text
+
+
+def load_config_text(path: str | Path) -> str:
+    env_text = os.environ.get("CHANNELS_YAML", "")
+    if env_text.strip():
+        return env_text
+    path = Path(path).expanduser()
+    file_text = ""
+    if path.is_file():
+        file_text = path.read_text(encoding="utf-8")
+        if _has_entries(file_text):
+            return file_text
+    token = os.environ.get("LIVE_SYNC_TOKEN", "")
+    if token:
+        try:
+            req = urllib.request.Request(
+                _BOT_CONFIG_URL,
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "User-Agent": "RliBook/1.0",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                fetched = resp.read().decode("utf-8")
+            if fetched.strip():
+                return fetched
+        except Exception:
+            pass  # fall through to whatever the file holds
+    return file_text
+
+
+
 def load_config(path: str | Path) -> Config:
     path = Path(path).expanduser()
-    if not path.is_file():
+    text = load_config_text(path)
+    if not text.strip():
         raise FileNotFoundError(f"Config file not found: {path}")
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    data = yaml.safe_load(text) or {}
     if not isinstance(data, dict):
         raise ValueError(f"{path}: expected a YAML mapping at the top level")
     cfg = Config(path=str(path))
