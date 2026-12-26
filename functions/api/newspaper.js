@@ -34,7 +34,7 @@ export async function onRequestGet({ request, env }) {
   if (!raw) return notAvailable();
   let map;
   try { map = JSON.parse(raw); } catch { return notAvailable(); }
-  const handle = typeof map.h === "string" ? map.h : "";
+  const handle = typeof map.h === "string" ? map.h.toLowerCase() : ""; // bot-dl token verify accepts lowercase handles only (arabJournalism has a capital)
   const postId = Number(map.p);
   const fmt = typeof map.f === "string" && map.f ? map.f : "pdf";
   if (!handle || !Number.isInteger(postId) || postId <= 0) return notAvailable();
