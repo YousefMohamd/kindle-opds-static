@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-26",
-  "generated_at": "2026-12-26T08:39:01.111772+00:00",
+  "generated_at": "2026-12-26T08:50:53.009580+00:00",
   "sources": [
     {
       "key": "s1",
@@ -30,7 +30,7 @@
   ],
   "egypt": [
     {
-      "id": "cc63cd1f7ce8edc8",
+      "id": "22e9830837e6242f",
       "name": "الاخبار",
       "country": "EG",
       "country_name": "مصر",
@@ -40,7 +40,7 @@
       "date": "2026-12-26"
     },
     {
-      "id": "e306341ac0e72dcb",
+      "id": "abace2860208c205",
       "name": "الجمهورية",
       "country": "EG",
       "country_name": "مصر",
@@ -50,7 +50,7 @@
       "date": "2026-12-26"
     },
     {
-      "id": "ce2092f04e62c444",
+      "id": "cfc14444867d379d",
       "name": "المصرى اليوم",
       "country": "EG",
       "country_name": "مصر",
@@ -60,7 +60,7 @@
       "date": "2026-12-26"
     },
     {
-      "id": "1d09d7538b23b067",
+      "id": "b3363b63b32f5d63",
       "name": "الوفد",
       "country": "EG",
       "country_name": "مصر",
