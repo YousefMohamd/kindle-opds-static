@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-25T18:08:31.579140+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 1s
+**Date:** 2026-12-26T03:58:34.679878+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 2s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 54 of 54 walkable** — **1229766 posts, 656620 book files** (445808 distinct books)
+- **Channels with data: 54 of 54 walkable** — **1232683 posts, 658386 book files** (447386 distinct books)
 - **Channels with 0 book files: 7** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,7 +17,7 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| KotobEslamiah (group) | 2 | 0 | export |
+| mergebooks (group) | 16 | 4 | export |
 
 ## Indexed channels (54)
 
@@ -227,7 +227,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - kotokhatab — 12041 posts, 8288 book files (ok)
 - kottobgededa1977 — 2499 posts, 1949 book files (ok)
 - ktbmB_othaimen — 1451 posts, 514 book files (ok)
-- ktbmfid — 9003 posts, 5701 book files (ok)
+- ktbmfid — 11910 posts, 7465 book files (ok)
 - L_alnader1 — 9005 posts, 6945 book files (ok)
 - L_alnader14 — 9013 posts, 7007 book files (ok)
 - l_alnader2 — 12162 posts, 7774 book files (ok)
@@ -246,7 +246,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - maktbapdf — 13912 posts, 192 book files (ok)
 - maktph — 12009 posts, 9479 book files (ok)
 - megalatnawader — 917 posts, 21 book files (ok)
-- mergebooks — 4944 posts, 1696 book files (ok)
+- mergebooks — 4960 posts, 1698 book files (ok)
 - Mohanime — 525 posts, 0 book files (ok)
 - Motamayz00n — 193 posts, 128 book files (ok)
 - muscatnonfiction — 8502 posts, 4239 book files (ok)
