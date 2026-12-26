@@ -135,8 +135,10 @@ def parse_config_inventory(config_path: str | Path) -> dict:
     """
     out: dict = {"groups": [], "dead": [], "invites": [], "dropped": []}
     try:
-        text = Path(config_path).read_text(encoding="utf-8")
-    except OSError:
+        from .config import load_config_text
+
+        text = load_config_text(config_path)
+    except Exception:
         return out
     section: Optional[str] = None
     for line in text.splitlines():
