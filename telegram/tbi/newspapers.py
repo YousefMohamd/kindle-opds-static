@@ -2371,6 +2371,12 @@ def _main_inner(argv=None) -> int:
         print("newspapers: no content change (volatile fields only) — "
               "keeping previous files, no commit")
         post_newspaper_map()  # refresh the 36h KV mapping TTL
+        if not args.no_pages:
+            # Rebake pages even when data is unchanged: renderer
+            # changes (e.g. direct-download links, 2026-12-26) must
+            # reach the live pages without waiting for a new paper.
+            # Identical output produces no git diff, so no commit.
+            write_pages(data, pages_root)
         return 0
     write_data(data, out)
     post_newspaper_map()
