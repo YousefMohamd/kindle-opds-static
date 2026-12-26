@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-26",
-  "generated_at": "2026-12-26T10:24:17.746789+00:00",
+  "generated_at": "2026-12-26T12:24:18.410154+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 3,
+      "entries": 7,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 18,
+      "entries": 16,
       "detail": ""
     },
     {
@@ -222,7 +222,17 @@
       "date": "2026-12-26"
     },
     {
-      "id": "fa01692dee6cf1c6",
+      "id": "9b9f65ad31bbec0f",
+      "name": "الشرق الأوسط",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "9884cb42515919bf",
       "name": "العرب",
       "country": "GB",
       "country_name": "لندن",
@@ -232,8 +242,18 @@
       "date": "2026-12-26"
     },
     {
-      "id": "3f8fbefcfa873051",
-      "name": "العربى الجديد",
+      "id": "2eb9ef62173beca7",
+      "name": "العربي الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "f396226a5da9ab3b",
+      "name": "القدس العربي",
       "country": "GB",
       "country_name": "لندن",
       "flag": "🇬🇧",
@@ -271,7 +291,7 @@
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
-      "count": 2
+      "count": 4
     }
   ],
   "unavailable_countries": [
@@ -453,6 +473,10 @@
     },
     {
       "name": "Friday 25 Dec 2026",
+      "reason": "bare_date"
+    },
+    {
+      "name": "26 Dec 2026",
       "reason": "bare_date"
     },
     {
