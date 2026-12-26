@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-26",
-  "generated_at": "2026-12-25T22:04:11.852055+00:00",
+  "generated_at": "2026-12-26T04:54:33.860718+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 0,
+      "entries": 5,
       "detail": ""
     },
     {
@@ -30,6 +30,46 @@
   ],
   "egypt": [],
   "other": [
+    {
+      "id": "29f7a7e7d709dafc",
+      "name": "Bahrain Daily Tribune",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "95b09acdebe1977b",
+      "name": "اخبار الخليج",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "19849491b828c70d",
+      "name": "الايام",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "0ceb50277cc32514",
+      "name": "البلاد",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
     {
       "id": "0b29191ae1c6f7ba",
       "name": "الجزيرة",
@@ -51,6 +91,16 @@
       "date": "2026-12-26"
     },
     {
+      "id": "4038242f35438152",
+      "name": "الوطن",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
       "id": "7243eef14ee000cf",
       "name": "عكاظ",
       "country": "SA",
@@ -67,6 +117,12 @@
       "name": "السعودية",
       "flag": "🇸🇦",
       "count": 3
+    },
+    {
+      "code": "BH",
+      "name": "البحرين",
+      "flag": "🇧🇭",
+      "count": 5
     }
   ],
   "unavailable_countries": [
@@ -95,13 +151,6 @@
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "BH",
-      "name": "البحرين",
-      "flag": "🇧🇭",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -279,14 +328,6 @@
       "reason": "bare_date"
     },
     {
-      "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف البحرين  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "😄😁😄  صحف الامارات  😁😁😁",
       "reason": "header"
     },
@@ -324,6 +365,14 @@
     },
     {
       "name": "😄😁😄  صحف قطر  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف البحرين  😁😁😁",
       "reason": "header"
     },
     {
