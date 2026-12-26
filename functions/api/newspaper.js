@@ -8,7 +8,8 @@
 // (no redirect hop — the 302 to /api/bot-dl made browsers look
 // stuck and named the file book-<postid> because Arabic titles
 // slug to empty). Filename: "<paper name> <date>.pdf" via RFC
-// 5987 filename* (Arabic preserved) + ASCII fallback. Range is
+// 5987 filename* (Arabic preserved) + ASCII fallback, branded
+// "<paper name> <date> RliBook.pdf" (user 2026-12-26). Range is
 // forwarded so browsers can resume; upstream is Bot API cache
 // first, then the download proxy (fetchBookUpstream, shared
 // with /api/bot-dl). No PythonAnywhere anywhere in this chain.
@@ -29,9 +30,9 @@ function notAvailable() {
 /** Content-Disposition with the Arabic paper name preserved. */
 export function newspaperDisposition(name, date, fmt) {
   const clean = String(name || "newspaper").replace(/[\\/:*?"<>|]/g, " ").trim() || "newspaper";
-  const full = `${clean}${date ? " " + date : ""}.${fmt}`;
+  const full = `${clean}${date ? " " + date : ""} RliBook.${fmt}`;
   const ascii = full.replace(/[^\x20-\x7e]/g, "").replace(/\s+/g, " ").trim();
-  const fallback = ascii && ascii !== `.${fmt}` ? ascii : `newspaper${date ? "-" + date : ""}.${fmt}`;
+  const fallback = ascii && ascii !== `RliBook.${fmt}` ? ascii : `newspaper${date ? "-" + date : ""} RliBook.${fmt}`;
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(full)}`;
 }
 
