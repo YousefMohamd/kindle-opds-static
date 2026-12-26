@@ -6,7 +6,7 @@ Why this exists
 The owner joined 4 private (invite-only) Telegram channels (2026-11-14)
 that must be indexed, but their invite links cannot go into
 ``channels.yaml`` as channel entries: ``normalize_link`` strips
-``https://t.me/+S6gyO92-YHE-mMPs`` to the username ``+S6gyO92-YHE-mMPs``,
+``<invite link> to the username ``+<hash>``,
 and Telethon ``get_entity`` cannot resolve that (it is not a valid
 username). See ``~/workspace/rlibook-private-channels-backfill-blocker.md``.
 
@@ -21,10 +21,10 @@ network call (``EntityCache.lookup`` + ``InputChannel``).
 
 The 4 channels (KAYY's AUDIO LIBRARY is EXCLUDED permanently — it is
 audio, not books — and is deliberately absent here):
-  jami-al-kutub-al-musawwara  جامع الكتب المصورة      https://t.me/+S6gyO92-YHE-mMPs
-  bookstoragebox              Bookstoragebox          https://t.me/+G2jHzF0MfaQ1ZWRi
-  dar-maana                   دار معنى                https://t.me/+g8Z5W9H1-nA4ZTQy
-  al-suhuf-wal-majallat-al-ajnabiya  الصحف والمجلات الأجنبية  https://t.me/+GtdlNb08E9FjMDVk
+  jami-al-kutub-al-musawwara  جامع الكتب المصورة      <invite link>
+  bookstoragebox              Bookstoragebox          <invite link>
+  dar-maana                   دار معنى                <invite link>
+  al-suhuf-wal-majallat-al-ajnabiya  الصحف والمجلات الأجنبية  <invite link>
 
 The cache keys above are the names the future ``channels.yaml`` group
 entries MUST use (the ``name:`` field), so that
@@ -86,28 +86,20 @@ from tbi.session_guard import (  # noqa: E402
     release_lease,
 )
 
-# (cache key / future channels.yaml group name, display title, invite URL)
-CHANNELS: tuple[tuple[str, str, str], ...] = (
-    (
-        "jami-al-kutub-al-musawwara",
-        "جامع الكتب المصورة",
-        "https://t.me/+S6gyO92-YHE-mMPs",
-    ),
-    (
-        "bookstoragebox",
-        "Bookstoragebox",
-        "https://t.me/+G2jHzF0MfaQ1ZWRi",
-    ),
-    (
-        "dar-maana",
-        "دار معنى",
-        "https://t.me/+g8Z5W9H1-nA4ZTQy",
-    ),
-    (
-        "al-suhuf-wal-majallat-al-ajnabiya",
-        "الصحف والمجلات الأجنبية",
-        "https://t.me/+GtdlNb08E9FjMDVk",
-    ),
+# Invite URLs are secrets: supplied via PRIVATE_CHANNEL_INVITES env
+# (JSON object mapping cache key -> invite URL), never literals here.
+import json as _json
+import os as _os
+
+_INVITES = _json.loads(_os.environ.get("PRIVATE_CHANNEL_INVITES", "{}"))
+CHANNELS: tuple[tuple[str, str, str], ...] = tuple(
+    (key, title, _INVITES.get(key, ""))
+    for key, title in (
+        ("jami-al-kutub-al-musawwara", "جامع الكتب المصورة"),
+        ("bookstoragebox", "Bookstoragebox"),
+        ("dar-maana", "دار معنى"),
+        ("al-suhuf-wal-majallat-al-ajnabiya", "الصحف والمجلات الأجنبية"),
+    )
 )
 
 DEFAULT_CACHE = Path(__file__).resolve().parent.parent / "entity-cache.json"
@@ -196,6 +188,9 @@ async def main() -> int:
     resolved = updated = failed = 0
     try:
         for key, title, invite_url in CHANNELS:
+            if not invite_url:
+                print(f"missing PRIVATE_CHANNEL_INVITES entry: {key}", file=sys.stderr)
+                return 2
             before = cache.lookup(key)
             try:
                 # Full invite URL — Telethon recognises it (is_join_chat)
