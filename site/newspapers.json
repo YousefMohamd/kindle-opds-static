@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-26",
-  "generated_at": "2026-12-26T04:54:33.860718+00:00",
+  "generated_at": "2026-12-26T08:39:01.111772+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 5,
+      "entries": 13,
       "detail": ""
     },
     {
@@ -28,7 +28,48 @@
       "detail": ""
     }
   ],
-  "egypt": [],
+  "egypt": [
+    {
+      "id": "cc63cd1f7ce8edc8",
+      "name": "الاخبار",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "e306341ac0e72dcb",
+      "name": "الجمهورية",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "ce2092f04e62c444",
+      "name": "المصرى اليوم",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "1d09d7538b23b067",
+      "name": "الوفد",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-26"
+    }
+  ],
   "other": [
     {
       "id": "29f7a7e7d709dafc",
@@ -36,6 +77,16 @@
       "country": "BH",
       "country_name": "البحرين",
       "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "d781191ff87c9c60",
+      "name": "Qatar Gulf Times",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-26"
@@ -81,6 +132,16 @@
       "date": "2026-12-26"
     },
     {
+      "id": "d3770cd507bc3382",
+      "name": "الرايه",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
       "id": "97c32792fa60a08b",
       "name": "الرياض",
       "country": "SA",
@@ -109,9 +170,35 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-26"
+    },
+    {
+      "id": "fa01692dee6cf1c6",
+      "name": "العرب",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "3f8fbefcfa873051",
+      "name": "العربى الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-26"
     }
   ],
   "countries": [
+    {
+      "code": "EG",
+      "name": "مصر",
+      "flag": "🇪🇬",
+      "count": 4
+    },
     {
       "code": "SA",
       "name": "السعودية",
@@ -119,31 +206,29 @@
       "count": 3
     },
     {
+      "code": "QA",
+      "name": "قطر",
+      "flag": "🇶🇦",
+      "count": 2
+    },
+    {
       "code": "BH",
       "name": "البحرين",
       "flag": "🇧🇭",
       "count": 5
+    },
+    {
+      "code": "GB",
+      "name": "لندن",
+      "flag": "🇬🇧",
+      "count": 2
     }
   ],
   "unavailable_countries": [
     {
-      "code": "EG",
-      "name": "مصر",
-      "flag": "🇪🇬",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
       "code": "AE",
       "name": "الإمارات",
       "flag": "🇦🇪",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "QA",
-      "name": "قطر",
-      "flag": "🇶🇦",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -158,13 +243,6 @@
       "code": "OM",
       "name": "عُمان",
       "flag": "🇴🇲",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "GB",
-      "name": "لندن",
-      "flag": "🇬🇧",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -328,10 +406,6 @@
       "reason": "bare_date"
     },
     {
-      "name": "😄😁😄  صحف الامارات  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "😄😁😄  صحف مصر  😁😁😁",
       "reason": "header"
     },
@@ -369,6 +443,10 @@
     },
     {
       "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الامارات  😁😁😁",
       "reason": "header"
     },
     {
