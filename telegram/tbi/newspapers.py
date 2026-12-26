@@ -1277,6 +1277,45 @@ def _published_sources(source_reports: list[dict]) -> list[dict]:
     return out
 
 
+# Private id->post mapping for direct newspaper download, filled by
+# build_data from the deduped entries, sent by post_newspaper_map().
+_PRIVATE_MAP: list[dict] = []
+
+
+def post_newspaper_map() -> int:
+    """POST the private mapping to the bot Worker (KV news:<id>,
+    36h TTL) so /api/newspaper?id=... can mint a download token.
+    Best-effort: no token (local run) or a failed POST only warns —
+    the pages still publish and the route answers an honest 404
+    until the next run refreshes the mapping. Returns items sent."""
+    token = (os.environ.get("LIVE_SYNC_TOKEN") or "").strip()
+    if not token or not _PRIVATE_MAP:
+        return 0
+    import urllib.error
+    import urllib.request
+    base = (os.environ.get("RLIBOOK_BOT_URL") or
+            "https://rlibook-bot.mohamedyou1357.workers.dev").rstrip("/")
+    body = json.dumps({"items": _PRIVATE_MAP}).encode("utf-8")
+    req = urllib.request.Request(
+        base + "/api/newspaper-map", data=body, method="POST",
+        headers={
+            "User-Agent": "RliBook/1.0 (+https://rlibook.tech)",
+            "Accept": "*/*",
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        })
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            payload = json.loads(resp.read().decode("utf-8") or "{}")
+        sent = int(payload.get("stored") or 0)
+        print(f"newspaper-map: stored {sent} private mapping(s)")
+        return sent
+    except Exception as exc:  # never fail the publish on the map
+        print(f"::warning::newspaper-map POST failed ({exc}) — "
+              "direct download refreshes next run", flush=True)
+        return 0
+
+
 def build_data(today: date, entries: list[dict], source_reports: list[dict], generated_at=None, dropped: list[dict] | None = None) -> dict:
     """Assemble the output file: Egypt first, others grouped by region.
 
@@ -1293,6 +1332,7 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
     the pages render one sub-link / section per country from it.
     """
     seen: set[tuple[str, str, str, str]] = set()
+    _PRIVATE_MAP.clear()
     egypt: list[dict] = []
     other: list[dict] = []
     unmatched: list[str] = []
@@ -1302,6 +1342,19 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
         if key in seen:
             continue
         seen.add(key)
+        # Direct download (2026-12-26): keep the private id->post
+        # mapping in memory only; post_newspaper_map() sends it to
+        # the bot Worker (KV, 36h TTL). Never published. Entries
+        # from private channels have no public handle and cannot
+        # be resolved by /api/bot-dl — they stay unmapped (honest
+        # 404 from /api/newspaper, never a source link).
+        if entry.get("handle") and entry.get("post_id"):
+            _PRIVATE_MAP.append({
+                "id": _opaque_entry_id(entry),
+                "h": entry["handle"],
+                "p": entry["post_id"],
+                "f": "pdf",
+            })
         if entry["country"] == "XX" and entry["name"] not in unmatched:
             unmatched.append(entry["name"])
         (egypt if entry["region"] == "egypt" else other).append(_published_entry(entry))
@@ -1946,12 +1999,19 @@ def _entry_li(entry: dict, detail: str) -> str:
     Source-hiding (owner rule, unified 2026-12-23): the paper name
     and date stay, the source channel link does not — no t.me href
     is rendered on the homepage or the newspapers page."""
+    name = html.escape(entry["name"])
+    entry_id = entry.get("id") or ""
+    # Direct download (2026-12-26): the name links to the opaque
+    # /api/newspaper route — clicking downloads the PDF directly;
+    # the source never appears in the href.
+    if re.fullmatch(r"[0-9a-f]{16}", entry_id):
+        name = f'<a href="/api/newspaper?id={entry_id}">{name}</a>'
     return (
         '<li>{flag} {name}'
         ' <span class="note"> — {detail}</span></li>'
     ).format(
         flag=html.escape(entry["flag"]),
-        name=html.escape(entry["name"]),
+        name=name,
         detail=html.escape(detail),
     )
 
@@ -2310,8 +2370,10 @@ def _main_inner(argv=None) -> int:
     if _same_ignoring_volatile(data, old):
         print("newspapers: no content change (volatile fields only) — "
               "keeping previous files, no commit")
+        post_newspaper_map()  # refresh the 36h KV mapping TTL
         return 0
     write_data(data, out)
+    post_newspaper_map()
     if not args.no_pages:
         written = write_pages(data, pages_root)
         for path in written:
