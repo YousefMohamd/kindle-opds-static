@@ -468,6 +468,9 @@ PAPER_ALIASES = {
     "مصري الوفد": "الوفد",
     "الوطن السعوديه": "الوطن",
     "الوطن القطريه": "الوطن",
+    # Live 2026-12-26: fallback posted أخبار الأدب as bare "الادب"
+    # beside the hub entry — same paper, two entries.
+    "الادب": "اخبار الادب",
 }
 
 # Country adjectives a channel may glue onto a paper name, as a
@@ -1354,6 +1357,10 @@ def build_data(today: date, entries: list[dict], source_reports: list[dict], gen
                 "h": entry["handle"],
                 "p": entry["post_id"],
                 "f": "pdf",
+                # Display name + date for the download filename
+                # (2026-12-26: files arrived as book-<postid>).
+                "n": entry["name"],
+                "d": entry["date"],
             })
         if entry["country"] == "XX" and entry["name"] not in unmatched:
             unmatched.append(entry["name"])
