@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-26",
-  "generated_at": "2026-12-26T12:34:24.848497+00:00",
+  "generated_at": "2026-12-26T17:14:14.085448+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 3,
+      "entries": 2,
       "detail": ""
     },
     {
@@ -42,16 +42,6 @@
     {
       "id": "0f2b3adb28694ac8",
       "name": "الأخبار",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-26"
-    },
-    {
-      "id": "e3a094dbda11f409",
-      "name": "الادب",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
@@ -477,7 +467,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 13
+      "count": 12
     },
     {
       "code": "SA",
