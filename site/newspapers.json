@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-26",
-  "generated_at": "2026-12-26T08:50:53.009580+00:00",
+  "generated_at": "2026-12-26T10:24:17.746789+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 13,
+      "entries": 18,
       "detail": ""
     },
     {
@@ -40,8 +40,48 @@
       "date": "2026-12-26"
     },
     {
+      "id": "e3a094dbda11f409",
+      "name": "الادب",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "2ce570a49be460e9",
+      "name": "الاهرام",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
       "id": "abace2860208c205",
       "name": "الجمهورية",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "bd692e03eaf8973b",
+      "name": "الشروق",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "a3eaa093b1a130f9",
+      "name": "المساء",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
@@ -62,6 +102,16 @@
     {
       "id": "b3363b63b32f5d63",
       "name": "الوفد",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "7d0cdc4417dabba9",
+      "name": "مانشيتات الصحف",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
@@ -197,7 +247,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 4
+      "count": 9
     },
     {
       "code": "SA",
@@ -406,10 +456,6 @@
       "reason": "bare_date"
     },
     {
-      "name": "😄😁😄  صحف مصر  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "😄😁😄  صحف الاردن  😁😁😁",
       "reason": "header"
     },
@@ -451,6 +497,10 @@
     },
     {
       "name": "😄😁😄  صحف البحرين  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف مصر  😁😁😁",
       "reason": "header"
     },
     {
