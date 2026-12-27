@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-27",
-  "generated_at": "2026-12-27T07:54:15.971334+00:00",
+  "generated_at": "2026-12-27T12:04:33.802845+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 64,
+      "entries": 68,
       "detail": ""
     },
     {
@@ -632,7 +632,17 @@
       "date": "2026-12-27"
     },
     {
-      "id": "a5461de5146b92c8",
+      "id": "66d0b9bf702528ed",
+      "name": "الأيام",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-27"
+    },
+    {
+      "id": "fd1dd8decb13c95b",
       "name": "الحياة الجديدة",
       "country": "PS",
       "country_name": "فلسطين",
@@ -672,11 +682,41 @@
       "date": "2026-12-27"
     },
     {
+      "id": "2470f8b0d48ff922",
+      "name": "القدس",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-27"
+    },
+    {
       "id": "664203892290b0c0",
       "name": "النهار",
       "country": "LB",
       "country_name": "لبنان",
       "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-27"
+    },
+    {
+      "id": "f72e895a4be6cdd2",
+      "name": "اليمن الزراعية",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-27"
+    },
+    {
+      "id": "dbb550849c04bdb1",
+      "name": "عدن الغد",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-27"
@@ -754,10 +794,16 @@
       "count": 3
     },
     {
+      "code": "YE",
+      "name": "اليمن",
+      "flag": "🇾🇪",
+      "count": 2
+    },
+    {
       "code": "PS",
       "name": "فلسطين",
       "flag": "🇵🇸",
-      "count": 1
+      "count": 3
     },
     {
       "code": "US",
@@ -778,13 +824,6 @@
       "code": "SY",
       "name": "سوريا",
       "flag": "🇸🇾",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "YE",
-      "name": "اليمن",
-      "flag": "🇾🇪",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -835,14 +874,6 @@
   "unmatched": [],
   "dropped": [
     {
-      "name": "🇵🇸",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇾🇪",
-      "reason": "flag_or_emoji_only"
-    },
-    {
       "name": "24 Dec 2026",
       "reason": "bare_date"
     },
@@ -879,7 +910,15 @@
       "reason": "flag_or_emoji_only"
     },
     {
+      "name": "🇵🇸",
+      "reason": "flag_or_emoji_only"
+    },
+    {
       "name": "🇱🇧",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇾🇪",
       "reason": "flag_or_emoji_only"
     },
     {
