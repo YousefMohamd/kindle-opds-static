@@ -1,14 +1,14 @@
 {
   "version": 2,
-  "date": "2026-12-27",
-  "generated_at": "2026-12-27T12:14:53.434586+00:00",
+  "date": "2026-12-28",
+  "generated_at": "2026-12-27T22:03:53.862268+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 70,
+      "entries": 0,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 2,
+      "entries": 0,
       "detail": ""
     },
     {
@@ -28,811 +28,80 @@
       "detail": ""
     }
   ],
-  "egypt": [
-    {
-      "id": "8e3b9bc2515001e3",
-      "name": "أخبار الأدب",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "72f114c5313868d0",
-      "name": "الأخبار",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "4c2ce6201ba463c2",
-      "name": "الإذاعة والتلفزيون",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "14ca9ec9b1536504",
-      "name": "الأهرام",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "80a3618b26a6e7d0",
-      "name": "الأهرام المسائي",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "evening",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "7612bf47c615b184",
-      "name": "الشروق",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "b10cd2540859e9d0",
-      "name": "المساء",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "2a8c7a67e291b612",
-      "name": "المصري اليوم",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "6839c7b5ac0111ba",
-      "name": "الوفد",
-      "country": "EG",
-      "country_name": "مصر",
-      "flag": "🇪🇬",
-      "region": "egypt",
-      "edition": "morning",
-      "date": "2026-12-27"
-    }
-  ],
-  "other": [
-    {
-      "id": "c866d7a49f651da0",
-      "name": "Arab News",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "c60e460e7225a8cf",
-      "name": "Arab Times",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "69297d386be2c7cb",
-      "name": "Bahrain Daily Tribune",
-      "country": "BH",
-      "country_name": "البحرين",
-      "flag": "🇧🇭",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "1ae866b633652ab4",
-      "name": "Kuwait Times",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "610b06adcddfb307",
-      "name": "OMAN Oman Daily Observer",
-      "country": "OM",
-      "country_name": "عُمان",
-      "flag": "🇴🇲",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "8bca6aac35be29b8",
-      "name": "Qatar GT",
-      "country": "QA",
-      "country_name": "قطر",
-      "flag": "🇶🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "f712a8f0b310e072",
-      "name": "Qatar Tribune",
-      "country": "QA",
-      "country_name": "قطر",
-      "flag": "🇶🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "9f7ec69015bd9251",
-      "name": "Saudi Gazette",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "071e44c0fc4bb14f",
-      "name": "أخبار الخليج",
-      "country": "BH",
-      "country_name": "البحرين",
-      "flag": "🇧🇭",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "29780cb399d81e39",
-      "name": "الاتحاد",
-      "country": "AE",
-      "country_name": "الإمارات",
-      "flag": "🇦🇪",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "f6b16101691887f7",
-      "name": "الإمارات اليوم",
-      "country": "AE",
-      "country_name": "الإمارات",
-      "flag": "🇦🇪",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "1dfe9c9afa4e10f1",
-      "name": "الأنباء",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "3fe509775f386a0d",
-      "name": "الأيام",
-      "country": "BH",
-      "country_name": "البحرين",
-      "flag": "🇧🇭",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "b29a8309a3db4232",
-      "name": "البلاد",
-      "country": "BH",
-      "country_name": "البحرين",
-      "flag": "🇧🇭",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "01c71eb67eeae8b7",
-      "name": "البلاد",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "6e2d2f16f8ac71fa",
-      "name": "البيان",
-      "country": "AE",
-      "country_name": "الإمارات",
-      "flag": "🇦🇪",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "679c4049d8e6ecd0",
-      "name": "الجريدة",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "ab54a490b0456771",
-      "name": "الجزيرة",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "2727251214d047db",
-      "name": "الخليج",
-      "country": "AE",
-      "country_name": "الإمارات",
-      "flag": "🇦🇪",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "ecac086ad0a81308",
-      "name": "الخليج الاقتصادي",
-      "country": "AE",
-      "country_name": "الإمارات",
-      "flag": "🇦🇪",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "e3b540e1dd036e1f",
-      "name": "الرؤية",
-      "country": "OM",
-      "country_name": "عُمان",
-      "flag": "🇴🇲",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "2a07d63121a2f271",
-      "name": "الراي",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "1f9cf97d7d012fc0",
-      "name": "الراية",
-      "country": "QA",
-      "country_name": "قطر",
-      "flag": "🇶🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "c40625c587ec25b3",
-      "name": "الرحلة",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "e276374d93c79608",
-      "name": "الرياض",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "2a2d76656f6daed1",
-      "name": "الرياضية",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "515d22decbb581df",
-      "name": "السياسة",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "65c4d6e027f9caea",
-      "name": "الشاهد",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "449edec0f2999fd0",
-      "name": "الشبيبة",
-      "country": "OM",
-      "country_name": "عُمان",
-      "flag": "🇴🇲",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "8e7af5e3f106d6ed",
-      "name": "الشرق",
-      "country": "QA",
-      "country_name": "قطر",
-      "flag": "🇶🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "1d7d19b8eb023244",
-      "name": "الشرق مواصلات",
-      "country": "QA",
-      "country_name": "قطر",
-      "flag": "🇶🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "548af8437f4f93dc",
-      "name": "العرب",
-      "country": "QA",
-      "country_name": "قطر",
-      "flag": "🇶🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "cc24e44d0815fef2",
-      "name": "القبس",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "3ada114acc4c6f7d",
-      "name": "الكأس",
-      "country": "QA",
-      "country_name": "قطر",
-      "flag": "🇶🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "710220e9c47ae3a0",
-      "name": "المدينة",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "6e276a168bd04c7a",
-      "name": "المسار",
-      "country": "OM",
-      "country_name": "عُمان",
-      "flag": "🇴🇲",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "d1fae56ff9bc1eda",
-      "name": "النهار",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "dca40be30b11af84",
-      "name": "الوسط",
-      "country": "KW",
-      "country_name": "الكويت",
-      "flag": "🇰🇼",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "9a87023899dc3046",
-      "name": "الوطن",
-      "country": "BH",
-      "country_name": "البحرين",
-      "flag": "🇧🇭",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "8b7e62d187d23bb9",
-      "name": "الوطن",
-      "country": "QA",
-      "country_name": "قطر",
-      "flag": "🇶🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "0dc0455f41e951ce",
-      "name": "الوطن",
-      "country": "OM",
-      "country_name": "عُمان",
-      "flag": "🇴🇲",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "0e9daaf9e28e8084",
-      "name": "الوطن",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "d857c6c8c013943e",
-      "name": "اليوم",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "0c1cbbbf7eed77b9",
-      "name": "عكاظ",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "02e8d2e9bf0d646a",
-      "name": "عُمان",
-      "country": "OM",
-      "country_name": "عُمان",
-      "flag": "🇴🇲",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "988fd5d0fa45b0f1",
-      "name": "كبسولة",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "dabeb852899ae9bc",
-      "name": "مكة",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "e9e689a4e853fc4e",
-      "name": "وجهات",
-      "country": "OM",
-      "country_name": "عُمان",
-      "flag": "🇴🇲",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "381275941738dc10",
-      "name": "الشرق الأوسط",
-      "country": "GB",
-      "country_name": "لندن",
-      "flag": "🇬🇧",
-      "region": "london",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "19df00dfb46ca1a7",
-      "name": "العربي الجديد",
-      "country": "GB",
-      "country_name": "لندن",
-      "flag": "🇬🇧",
-      "region": "london",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "c649ca52028a15de",
-      "name": "القدس العربي",
-      "country": "GB",
-      "country_name": "لندن",
-      "flag": "🇬🇧",
-      "region": "london",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "7e60622be2f4d9c7",
-      "name": "14أكتوبر",
-      "country": "YE",
-      "country_name": "اليمن",
-      "flag": "🇾🇪",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "66d0b9bf702528ed",
-      "name": "الأيام",
-      "country": "PS",
-      "country_name": "فلسطين",
-      "flag": "🇵🇸",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "bea415defe10caf2",
-      "name": "الثورة",
-      "country": "YE",
-      "country_name": "اليمن",
-      "flag": "🇾🇪",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "fd1dd8decb13c95b",
-      "name": "الحياة الجديدة",
-      "country": "PS",
-      "country_name": "فلسطين",
-      "flag": "🇵🇸",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "8d1877930382614b",
-      "name": "الدستور",
-      "country": "JO",
-      "country_name": "الأردن",
-      "flag": "🇯🇴",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "41271a3331c65e82",
-      "name": "الرأي",
-      "country": "JO",
-      "country_name": "الأردن",
-      "flag": "🇯🇴",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "9317c2717a5dd21d",
-      "name": "الغد",
-      "country": "JO",
-      "country_name": "الأردن",
-      "flag": "🇯🇴",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "2470f8b0d48ff922",
-      "name": "القدس",
-      "country": "PS",
-      "country_name": "فلسطين",
-      "flag": "🇵🇸",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "664203892290b0c0",
-      "name": "النهار",
-      "country": "LB",
-      "country_name": "لبنان",
-      "flag": "🇱🇧",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "f72e895a4be6cdd2",
-      "name": "اليمن الزراعية",
-      "country": "YE",
-      "country_name": "اليمن",
-      "flag": "🇾🇪",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "f8c439ff78aa8902",
-      "name": "عدن الغد",
-      "country": "YE",
-      "country_name": "اليمن",
-      "flag": "🇾🇪",
-      "region": "arab",
-      "edition": "morning",
-      "date": "2026-12-27"
-    },
-    {
-      "id": "4f9e3b71052cf41f",
-      "name": "عرب تايمز",
-      "country": "US",
-      "country_name": "أمريكا",
-      "flag": "🇺🇸",
-      "region": "other",
-      "edition": "morning",
-      "date": "2026-12-27"
-    }
-  ],
-  "countries": [
+  "egypt": [],
+  "other": [],
+  "countries": [],
+  "unavailable_countries": [
     {
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 9
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
     {
       "code": "SA",
       "name": "السعودية",
       "flag": "🇸🇦",
-      "count": 13
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
     {
       "code": "AE",
       "name": "الإمارات",
       "flag": "🇦🇪",
-      "count": 5
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
     {
       "code": "QA",
       "name": "قطر",
       "flag": "🇶🇦",
-      "count": 8
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
     {
       "code": "KW",
       "name": "الكويت",
       "flag": "🇰🇼",
-      "count": 10
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
     {
       "code": "BH",
       "name": "البحرين",
       "flag": "🇧🇭",
-      "count": 5
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
     {
       "code": "OM",
       "name": "عُمان",
       "flag": "🇴🇲",
-      "count": 7
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
     {
       "code": "GB",
       "name": "لندن",
       "flag": "🇬🇧",
-      "count": 3
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
     {
       "code": "LB",
       "name": "لبنان",
       "flag": "🇱🇧",
-      "count": 1
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
     {
       "code": "JO",
       "name": "الأردن",
       "flag": "🇯🇴",
-      "count": 3
+      "count": 0,
+      "note": "غير متوفر اليوم"
     },
-    {
-      "code": "YE",
-      "name": "اليمن",
-      "flag": "🇾🇪",
-      "count": 4
-    },
-    {
-      "code": "PS",
-      "name": "فلسطين",
-      "flag": "🇵🇸",
-      "count": 3
-    },
-    {
-      "code": "US",
-      "name": "أمريكا",
-      "flag": "🇺🇸",
-      "count": 1
-    }
-  ],
-  "unavailable_countries": [
     {
       "code": "IQ",
       "name": "العراق",
@@ -844,6 +113,13 @@
       "code": "SY",
       "name": "سوريا",
       "flag": "🇸🇾",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "YE",
+      "name": "اليمن",
+      "flag": "🇾🇪",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -883,151 +159,28 @@
       "note": "غير متوفر اليوم"
     },
     {
+      "code": "PS",
+      "name": "فلسطين",
+      "flag": "🇵🇸",
+      "count": 0,
+      "note": "غير متوفر اليوم"
+    },
+    {
       "code": "MR",
       "name": "موريتانيا",
       "flag": "🇲🇷",
       "count": 0,
       "note": "غير متوفر اليوم"
+    },
+    {
+      "code": "US",
+      "name": "أمريكا",
+      "flag": "🇺🇸",
+      "count": 0,
+      "note": "غير متوفر اليوم"
     }
   ],
-  "empty": false,
+  "empty": true,
   "unmatched": [],
-  "dropped": [
-    {
-      "name": "🇸🇦",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇴🇲",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇶🇦",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇰🇼",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇧🇭",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇦🇪",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇯🇴",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇵🇸",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇱🇧",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇾🇪",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇪🇬",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "Friday 25 Dec 2026",
-      "reason": "bare_date"
-    },
-    {
-      "name": "🇬🇧",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "26 Dec 2026",
-      "reason": "bare_date"
-    },
-    {
-      "name": "27 Dec 2026",
-      "reason": "bare_date"
-    },
-    {
-      "name": "",
-      "reason": "url"
-    },
-    {
-      "name": "😄😁😄  صحف الأربعاء 23-12-26  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف الكويت  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف السعودية  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف لندن  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف الاردن  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف قطر  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف البحرين  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف الامارات  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف مصر  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف الخميس 24-12-26  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "",
-      "reason": "url"
-    },
-    {
-      "name": "😄😁😄  صحف فلسطين  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف الجمعه 25-12-26  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "",
-      "reason": "url"
-    },
-    {
-      "name": "😄😁😄  صحف الأحد 27-12-26  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف السعوديه  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف قطر   😁😁😁",
-      "reason": "header"
-    }
-  ]
+  "dropped": []
 }
