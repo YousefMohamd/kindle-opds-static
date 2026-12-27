@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-27",
-  "generated_at": "2026-12-27T12:04:33.802845+00:00",
+  "generated_at": "2026-12-27T12:14:53.434586+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 68,
+      "entries": 70,
       "detail": ""
     },
     {
@@ -632,11 +632,31 @@
       "date": "2026-12-27"
     },
     {
+      "id": "7e60622be2f4d9c7",
+      "name": "14أكتوبر",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-27"
+    },
+    {
       "id": "66d0b9bf702528ed",
       "name": "الأيام",
       "country": "PS",
       "country_name": "فلسطين",
       "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-27"
+    },
+    {
+      "id": "bea415defe10caf2",
+      "name": "الثورة",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-27"
@@ -712,7 +732,7 @@
       "date": "2026-12-27"
     },
     {
-      "id": "dbb550849c04bdb1",
+      "id": "f8c439ff78aa8902",
       "name": "عدن الغد",
       "country": "YE",
       "country_name": "اليمن",
@@ -797,7 +817,7 @@
       "code": "YE",
       "name": "اليمن",
       "flag": "🇾🇪",
-      "count": 2
+      "count": 4
     },
     {
       "code": "PS",
@@ -874,14 +894,6 @@
   "unmatched": [],
   "dropped": [
     {
-      "name": "24 Dec 2026",
-      "reason": "bare_date"
-    },
-    {
-      "name": "🇬🇧",
-      "reason": "flag_or_emoji_only"
-    },
-    {
       "name": "🇸🇦",
       "reason": "flag_or_emoji_only"
     },
@@ -928,6 +940,10 @@
     {
       "name": "Friday 25 Dec 2026",
       "reason": "bare_date"
+    },
+    {
+      "name": "🇬🇧",
+      "reason": "flag_or_emoji_only"
     },
     {
       "name": "26 Dec 2026",
