@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-27",
-  "generated_at": "2026-12-27T07:14:22.341969+00:00",
+  "generated_at": "2026-12-27T07:54:15.971334+00:00",
   "sources": [
     {
       "key": "s1",
@@ -899,38 +899,6 @@
       "reason": "bare_date"
     },
     {
-      "name": "😄😁😄  صحف لندن  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف قطر  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف الامارات  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف البحرين  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف الاردن  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف العراق  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف مصر  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "",
       "reason": "url"
     },
@@ -944,6 +912,34 @@
     },
     {
       "name": "😄😁😄  صحف السعودية  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف لندن  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الاردن  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف قطر  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف البحرين  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الامارات  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف مصر  😁😁😁",
       "reason": "header"
     },
     {
@@ -968,6 +964,14 @@
     },
     {
       "name": "😄😁😄  صحف الأحد 27-12-26  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف السعوديه  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف قطر   😁😁😁",
       "reason": "header"
     }
   ]
