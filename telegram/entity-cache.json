@@ -1486,8 +1486,8 @@
       "access_hash": -1131637839053241630,
       "type": "channel",
       "resolved_at": "2026-11-26T10:28:25.699564+00:00",
-      "failed_at": "2026-12-26T10:30:54.274719+00:00",
-      "failures": 1
+      "failed_at": "2026-12-27T10:41:07.683815+00:00",
+      "failures": 2
     },
     "bookstoragebox": {
       "handle": "bookstoragebox",
@@ -1502,8 +1502,8 @@
       "access_hash": -5711570866813240720,
       "type": "channel",
       "resolved_at": "2026-11-26T10:28:25.923859+00:00",
-      "failed_at": "2026-12-26T10:30:54.398676+00:00",
-      "failures": 1
+      "failed_at": "2026-12-27T10:41:07.686030+00:00",
+      "failures": 2
     },
     "al-suhuf-wal-majallat-al-ajnabiya": {
       "handle": "al-suhuf-wal-majallat-al-ajnabiya",
@@ -1511,8 +1511,8 @@
       "access_hash": -2560879216049211448,
       "type": "channel",
       "resolved_at": "2026-11-26T10:28:26.096080+00:00",
-      "failed_at": "2026-12-26T10:30:54.400185+00:00",
-      "failures": 1
+      "failed_at": "2026-12-27T10:41:07.687387+00:00",
+      "failures": 2
     },
     "tm_epub_books": {
       "handle": "tm_epub_books",
