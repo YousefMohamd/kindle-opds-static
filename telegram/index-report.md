@@ -1,3 +1,311 @@
-# Index report
+# Index report — telegram-book-index
 
-Moved to private storage (2026-12-26). This stub keeps existing references working.
+**Date:** 2026-12-27T09:46:52.326991+00:00 — **Status:** ok — **Mode:** backfill — **Duration:** 0s
+**Config:** `channels.yaml` — **DB:** `index.db`
+**Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
+**Note:** Backfill: one block of 3000 posts per channel below the oldest indexed post; a channel is complete when a block reaches post 1 or returns fewer than 3000 posts.
+
+## Summary so far
+- **Channels with data: 54 of 54 walkable** — **1232747 posts, 658389 book files** (447388 distinct books)
+- **Channels with 0 book files: 15** (drop candidates — see below)
+- **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
+- **Not yet indexed: 0 channels**
+- **Failures this run: 0** (see below; a failed channel keeps its last-good data)
+- **Groups indexed from exports: 171** — 0 more groups are commented out in channels.yaml, each needs a Desktop JSON export
+
+## This run
+Nothing was processed on this run.
+
+## Backfill status
+
+Each backfill run walks one block (3000 posts by default) below the oldest indexed post of every not-yet-complete channel, newest first. A channel is complete when a block reaches post 1 or returns fewer than the block size (the preview is exhausted). Once every channel is complete, backfill runs only check for new posts — the same as `--new-only` — and the workflow can be switched to it.
+
+No channel was backfilled on this run.
+
+Complete this run: 0 of 0 channels touched.
+
+## Indexed channels (54)
+
+| Channel | Posts | Book files | Scope |
+|---|---|---|---|
+| [AAT2024F](https://t.me/AAT2024F) | 11 | 0 | — |
+| [ahmedsalem81](https://t.me/ahmedsalem81) | 3437 | 245 | — |
+| [alm_elmaref](https://t.me/alm_elmaref) | 5489 | 3052 | — |
+| [alnoorlib](https://t.me/alnoorlib) | 211 | 47 | — |
+| [altfwok](https://t.me/altfwok) | 17718 | 1004 | — |
+| [ancientegyptianmagazines](https://t.me/ancientegyptianmagazines) | 1469 | 14 | — |
+| [arabicbooks](https://t.me/arabicbooks) | 4775 | 694 | — |
+| [arabicEread](https://t.me/arabicEread) | 3 | 0 | — |
+| [book_juice](https://t.me/book_juice) | 4833 | 226 | — |
+| [book_lovers_s](https://t.me/book_lovers_s) | 10830 | 9219 | — |
+| [Bookkn](https://t.me/Bookkn) | 5 | 0 | — |
+| [books_p](https://t.me/books_p) | 8383 | 1218 | — |
+| [booksguy](https://t.me/booksguy) | 2 | 0 | — |
+| [bookspsychology101](https://t.me/bookspsychology101) | 3139 | 1619 | — |
+| [boook1023](https://t.me/boook1023) | 19345 | 4 | — |
+| [Course_reserve](https://t.me/Course_reserve) | 178 | 68 | — |
+| [daownbook](https://t.me/daownbook) | 3679 | 1794 | — |
+| [darkromancenovels](https://t.me/darkromancenovels) | 5368 | 1114 | — |
+| [eatae](https://t.me/eatae) | 4324 | 387 | — |
+| [eBookRoom](https://t.me/eBookRoom) | 1670 | 0 | — |
+| [Ebookspdfdownload](https://t.me/Ebookspdfdownload) | 2 | 0 | — |
+| [ekraly](https://t.me/ekraly) | 55136 | 20033 | — |
+| [epubb](https://t.me/epubb) | 483 | 179 | — |
+| [Goldenshamelaepub](https://t.me/Goldenshamelaepub) | 30656 | 29093 | — |
+| [HAYA_NAQRA](https://t.me/HAYA_NAQRA) | 4598 | 317 | — |
+| [hazem_massaod_kindle_books](https://t.me/hazem_massaod_kindle_books) | 1185 | 1608 | — |
+| [jad32](https://t.me/jad32) | 192 | 109 | — |
+| [kindlbook](https://t.me/kindlbook) | 2983 | 1473 | — |
+| [Kindle2](https://t.me/Kindle2) | 534 | 19 | — |
+| [kindlearabicbook](https://t.me/kindlearabicbook) | 1059 | 526 | — |
+| [KindleBooksRepository](https://t.me/KindleBooksRepository) | 6220 | 3293 | — |
+| [ktbibnalqaim](https://t.me/ktbibnalqaim) | 1717 | 89 | — |
+| [L_alnader8](https://t.me/L_alnader8) | 24245 | 3491 | — |
+| [maktabahzahra](https://t.me/maktabahzahra) | 9075 | 46 | — |
+| [Maktademia](https://t.me/Maktademia) | 1 | 0 | — |
+| [mamachegucoloringforkids](https://t.me/mamachegucoloringforkids) | 1721 | 1 | — |
+| [Merciful111Fate](https://t.me/Merciful111Fate) | 27 | 5 | — |
+| [Motamayezon7](https://t.me/Motamayezon7) | 65 | 0 | — |
+| [n_bhs2](https://t.me/n_bhs2) | 2 | 0 | — |
+| [nourbook](https://t.me/nourbook) | 373 | 0 | — |
+| [osratouna1](https://t.me/osratouna1) | 5227 | 125 | — |
+| [Ouloalelm](https://t.me/Ouloalelm) | 295 | 85 | — |
+| [premium_ebooks](https://t.me/premium_ebooks) | 1172 | 0 | — |
+| [qurany_is_life](https://t.me/qurany_is_life) | 99 | 13 | — |
+| [roayati](https://t.me/roayati) | 686 | 0 | — |
+| [rwaiaty4](https://t.me/rwaiaty4) | 31591 | 13519 | — |
+| [sharkelmoreeg](https://t.me/sharkelmoreeg) | 2 | 0 | — |
+| [Sumarians](https://t.me/Sumarians) | 52 | 0 | — |
+| [thedevilshours](https://t.me/thedevilshours) | 2118 | 169 | — |
+| [TheEbookStop](https://t.me/TheEbookStop) | 4812 | 1568 | — |
+| [tm_epub_books](https://t.me/tm_epub_books) | 260 | 234 | — |
+| [twinkling4](https://t.me/twinkling4) | 1012 | 309 | — |
+| [your_books](https://t.me/your_books) | 126 | 0 | — |
+| [zamerican0english](https://t.me/zamerican0english) | 1039 | 344 | — |
+
+## Channels with 0 book files — drop candidates (15)
+
+- [AAT2024F](https://t.me/AAT2024F) — 11 posts, 0 book files
+- [arabicEread](https://t.me/arabicEread) — 3 posts, 0 book files
+- [Bookkn](https://t.me/Bookkn) — 5 posts, 0 book files
+- [booksguy](https://t.me/booksguy) — 2 posts, 0 book files
+- [eBookRoom](https://t.me/eBookRoom) — 1670 posts, 0 book files — HUGE FOR NOTHING
+- [Ebookspdfdownload](https://t.me/Ebookspdfdownload) — 2 posts, 0 book files
+- [Maktademia](https://t.me/Maktademia) — 1 posts, 0 book files
+- [Motamayezon7](https://t.me/Motamayezon7) — 65 posts, 0 book files
+- [n_bhs2](https://t.me/n_bhs2) — 2 posts, 0 book files
+- [nourbook](https://t.me/nourbook) — 373 posts, 0 book files
+- [premium_ebooks](https://t.me/premium_ebooks) — 1172 posts, 0 book files — HUGE FOR NOTHING
+- [roayati](https://t.me/roayati) — 686 posts, 0 book files
+- [sharkelmoreeg](https://t.me/sharkelmoreeg) — 2 posts, 0 book files
+- [Sumarians](https://t.me/Sumarians) — 52 posts, 0 book files
+- [your_books](https://t.me/your_books) — 126 posts, 0 book files
+
+## Low-density channels (4)
+
+Kept active, but they yield fewer than 1 book file per 100 posts — they cost walk time for almost no books. If a channel here stays this sparse, it is the next drop candidate.
+
+- [ancientegyptianmagazines](https://t.me/ancientegyptianmagazines) — 1469 posts, 14 book files (0.010 files/post)
+- [boook1023](https://t.me/boook1023) — 19345 posts, 4 book files (0.000 files/post)
+- [maktabahzahra](https://t.me/maktabahzahra) — 9075 posts, 46 book files (0.005 files/post)
+- [mamachegucoloringforkids](https://t.me/mamachegucoloringforkids) — 1721 posts, 1 book files (0.001 files/post)
+
+## Giants (uncapped walk is impractical)
+
+- [Sumarians](https://t.me/Sumarians) — newest post id 306117 ≈ ~8.5h for a full walk (indexed 52 posts, oldest reached 1)
+- [roayati](https://t.me/roayati) — newest post id 292160 ≈ ~8.1h for a full walk (indexed 686 posts, oldest reached 1)
+- [ekraly](https://t.me/ekraly) — newest post id 214191 ≈ ~5.9h for a full walk (indexed 55136 posts, oldest reached 1)
+- [L_alnader8](https://t.me/L_alnader8) — newest post id 80555 ≈ ~2.2h for a full walk (indexed 24245 posts, oldest reached 1)
+- [rwaiaty4](https://t.me/rwaiaty4) — newest post id 56733 ≈ ~1.6h for a full walk (indexed 31591 posts, oldest reached 1)
+
+## What failed so far
+
+Nothing failed on this run.
+- [comics_link](https://t.me/comics_link) — The authorization key (session file) was used under two different IP addresses simultaneously, and can no longer be used. Use the same session exclusively, or use different sessions (caused by GetHistoryRequest) (from an earlier run)
+
+## Not yet indexed — remaining 0 channels
+
+None — every channel in the config has been indexed.
+
+## Not indexable live — groups (need a Desktop JSON export each)
+
+Reason: public groups have no t.me/s/ preview, so live scraping is impossible. Each group needs a Telegram Desktop 'Export chat history' as JSON (result.json), then its entry is uncommented in channels.yaml. No export has been produced yet for most groups.
+
+- aa2tyuq — 5942 posts, 5561 book files (ok)
+- abjjad_free — 2589 posts, 1294 book files (ok)
+- abntaymia3 — 2939 posts, 602 book files (ok)
+- abo_abdu — 9075 posts, 4075 book files (ok)
+- adventurers5 — 220 posts, 144 book files (ok)
+- Ahlahadota — 1386 posts, 9 book files (ok)
+- ahn1972 — 9000 posts, 4719 book files (ok)
+- ahn2323 — 9020 posts, 4793 book files (ok)
+- al-suhuf-wal-majallat-al-ajnabiya — 3000 posts, 2807 book files (ok)
+- alanbyawardmsr — 8929 posts, 3645 book files (ok)
+- All_kinds_Books_Lib — 12657 posts, 16531 book files (ok)
+- almaktbhh — 11581 posts, 5348 book files (ok)
+- almeshkat2023 — 10297 posts, 6081 book files (ok)
+- almoghmiroonal5msa — 641 posts, 241 book files (ok)
+- Almootnbe100 — 9013 posts, 7197 book files (ok)
+- Arabic_PDF — 560 posts, 260 book files (ok)
+- Arabickindle1 — 9000 posts, 8008 book files (ok)
+- ArabicMagazine — 475 posts, 22 book files (ok)
+- arabJournalism — 9587 posts, 9732 book files (ok)
+- art_of_book — 1125 posts, 456 book files (ok)
+- ArwaCoffeeBook — 5554 posts, 395 book files (ok)
+- asseralkotob — 1190 posts, 789 book files (ok)
+- audiobooks_kid — 126 posts, 0 book files (ok)
+- BabyEnglishBooks — 3438 posts, 3116 book files (ok)
+- baz_book — 12366 posts, 6656 book files (ok)
+- book100100 — 17 posts, 8 book files (ok)
+- book350 — 4409 posts, 2374 book files (ok)
+- book4kid — 801 posts, 528 book files (ok)
+- Book_cr2 — 9143 posts, 4237 book files (ok)
+- BOOK_HOUSE_INTERNATIONAL — 2495 posts, 1023 book files (ok)
+- bookcheldren — 12017 posts, 9012 book files (ok)
+- BOOKCLUB_AR — 278 posts, 153 book files (ok)
+- bookclubarabic — 341 posts, 257 book files (ok)
+- Bookes2023 — 6431 posts, 3787 book files (ok)
+- bookforbooks — 1136 posts, 148 book files (ok)
+- BoOkJuiCe — 3632 posts, 1629 book files (ok)
+- bookjunkieb — 4397 posts, 3024 book files (ok)
+- bookpdfepub — 3690 posts, 2827 book files (ok)
+- books2023 — 13475 posts, 13364 book files (ok)
+- booksforarabs — 5404 posts, 3277 book files (ok)
+- bookstoragebox — 3000 posts, 658 book files (ok)
+- BROKAREEMANDME — 9148 posts, 3767 book files (ok)
+- cambridge_library — 261 posts, 78 book files (ok)
+- Comics_gate — 8677 posts, 8116 book files (ok)
+- comics_link — 11302 posts, 5614 book files (error)
+- CoolBooks — 2763 posts, 1467 book files (ok)
+- cozmoBooks — 12027 posts, 10812 book files (ok)
+- dar-maana — 143 posts, 70 book files (ok)
+- ddfkindle — 1376 posts, 867 book files (ok)
+- debsibooks — 5221 posts, 1519 book files (ok)
+- donaldduckcomics — 5522 posts, 4657 book files (ok)
+- DrKhaledFahmy — 394 posts, 169 book files (ok)
+- Drnonaphrmacy — 7517 posts, 383 book files (ok)
+- dvjhtj — 2805 posts, 0 book files (ok)
+- e_books_eng — 219 posts, 107 book files (ok)
+- easymath121 — 11952 posts, 293 book files (ok)
+- EBook_Library — 12064 posts, 9524 book files (ok)
+- ebookstoread — 8178 posts, 3497 book files (ok)
+- ekraly3 — 9134 posts, 3693 book files (ok)
+- englishbooks99 — 1231 posts, 916 book files (ok)
+- englishcafe_1 — 2445 posts, 688 book files (ok)
+- Free_IslamicBooks — 2453 posts, 1443 book files (ok)
+- freebooksf — 12006 posts, 6517 book files (ok)
+- FreeEbookDownloadEnglish — 5547 posts, 5457 book files (ok)
+- fun_to_read — 12171 posts, 11609 book files (ok)
+- G5_Y5 — 9002 posts, 8713 book files (ok)
+- GoldenshamelaGroup — 9056 posts, 285 book files (ok)
+- HadiAriyanLibrary — 4462 posts, 1800 book files (ok)
+- HindawiFoundationBooks — 534 posts, 266 book files (ok)
+- HoSo0oN — 474 posts, 336 book files (ok)
+- isalmickindl — 362 posts, 279 book files (ok)
+- IslamicLibrary1 — 9004 posts, 5833 book files (ok)
+- islamicMoral — 4362 posts, 1000 book files (ok)
+- jame3_masahif — 219 posts, 105 book files (ok)
+- jami-al-kutub-al-musawwara — 3000 posts, 1721 book files (ok)
+- jazz223k — 9041 posts, 5730 book files (ok)
+- julietbookstoregroup — 9107 posts, 3233 book files (ok)
+- julietyoya — 9057 posts, 4062 book files (ok)
+- K3tabi — 8 posts, 0 book files (ok)
+- K3tabiCo — 725 posts, 521 book files (ok)
+- katabataa — 12000 posts, 4666 book files (ok)
+- kfxarabic — 11744 posts, 11697 book files (ok)
+- khatabg — 12205 posts, 8362 book files (ok)
+- kidsbookden — 3616 posts, 2895 book files (ok)
+- kindel4 — 12000 posts, 7498 book files (ok)
+- kindle4kurd — 12197 posts, 7336 book files (ok)
+- KindleArabicLibrary — 6521 posts, 6512 book files (ok)
+- KindleKotob — 12002 posts, 10528 book files (ok)
+- kj7_oi — 3979 posts, 1798 book files (ok)
+- KOTOB_ISLAMIC — 9069 posts, 5014 book files (ok)
+- KotobEslamiah — 9081 posts, 3847 book files (ok)
+- kotobkhana — 20 posts, 339 book files (ok)
+- KotobkhanaPDF — 169 posts, 82 book files (ok)
+- kotokhatab — 12041 posts, 8288 book files (ok)
+- kottobgededa1977 — 2499 posts, 1949 book files (ok)
+- ktbmB_othaimen — 1451 posts, 514 book files (ok)
+- ktbmfid — 11910 posts, 7465 book files (ok)
+- L_alnader1 — 9005 posts, 6945 book files (ok)
+- L_alnader14 — 9013 posts, 7007 book files (ok)
+- l_alnader2 — 12162 posts, 7774 book files (ok)
+- langcours — 6008 posts, 2283 book files (ok)
+- lastStopbooks — 6381 posts, 6337 book files (ok)
+- Legacy_1945 — 5288 posts, 3402 book files (ok)
+- lenaqra — 5199 posts, 2511 book files (ok)
+- lenaqra3 — 8475 posts, 2886 book files (ok)
+- llllTTTWW — 9008 posts, 2062 book files (ok)
+- lovekotob — 9000 posts, 8294 book files (ok)
+- M3RFAHALKOTOB — 12761 posts, 7727 book files (ok)
+- magazineguy — 80 posts, 77 book files (ok)
+- Mahmoud_Salem_5 — 184 posts, 183 book files (ok)
+- MaktabaBook — 7322 posts, 3918 book files (ok)
+- maktbahnet — 9000 posts, 17 book files (ok)
+- maktbapdf — 13912 posts, 192 book files (ok)
+- maktph — 12009 posts, 9479 book files (ok)
+- megalatnawader — 917 posts, 21 book files (ok)
+- mergebooks — 4960 posts, 1698 book files (ok)
+- Mohanime — 525 posts, 0 book files (ok)
+- Motamayz00n — 193 posts, 128 book files (ok)
+- muscatnonfiction — 8502 posts, 4239 book files (ok)
+- mybook22 — 13325 posts, 12969 book files (ok)
+- MyEnglishChannel — 5046 posts, 774 book files (ok)
+- NewBooksAndEditions — 6220 posts, 3215 book files (ok)
+- ni3mehalzoubi — 2224 posts, 1223 book files (ok)
+- noorlibrarykids — 12043 posts, 10676 book files (ok)
+- novels2n — 12037 posts, 10310 book files (ok)
+- Numidia_Library — 4058 posts, 1772 book files (ok)
+- OnePageAway — 9000 posts, 1612 book files (ok)
+- oxford_bookworms_lm — 1868 posts, 326 book files (ok)
+- Oxford_Bookwormss — 576 posts, 104 book files (ok)
+- OxfordBookwormers — 1773 posts, 191 book files (ok)
+- OxfordBookwormsDominoes1 — 1631 posts, 205 book files (ok)
+- OxfordReadingTree — 4496 posts, 908 book files (ok)
+- palkotob — 9000 posts, 5111 book files (ok)
+- pdf_novels — 12003 posts, 7377 book files (ok)
+- pdfiat — 203 posts, 108 book files (ok)
+- pdfkotab19 — 905 posts, 874 book files (ok)
+- PDFnew — 9052 posts, 4973 book files (ok)
+- plussheets — 1650 posts, 901 book files (ok)
+- pokidz — 2977 posts, 470 book files (ok)
+- qra_at — 8878 posts, 3376 book files (ok)
+- quwaa — 2791 posts, 1342 book files (ok)
+- read00 — 9000 posts, 8197 book files (ok)
+- READ4OR — 306 posts, 157 book files (ok)
+- Rff404 — 74 posts, 291 book files (ok)
+- Sa7eralkutub — 4463 posts, 841 book files (ok)
+- safi_book — 9065 posts, 4593 book files (ok)
+- samaheltaweelkidsstories — 268 posts, 208 book files (ok)
+- SARIQriwayat — 63 posts, 51 book files (ok)
+- sciencecamp1 — 3427 posts, 1350 book files (ok)
+- scincematerialsMH — 787 posts, 534 book files (ok)
+- shamarly — 1103 posts, 375 book files (ok)
+- shamela4kindle — 6000 posts, 4702 book files (ok)
+- shamela_epub — 6000 posts, 5996 book files (ok)
+- shamela_kindle — 6000 posts, 3123 book files (ok)
+- ShamelaMakhtota — 31 posts, 10 book files (ok)
+- soramnqraa — 3444 posts, 2962 book files (ok)
+- stories_kids — 149 posts, 31 book files (ok)
+- storybooksforkids — 634 posts, 395 book files (ok)
+- storybookspdf — 378 posts, 157 book files (ok)
+- tahmilkutubwarosaililmiyah — 4861 posts, 4482 book files (ok)
+- tea_sugar — 9048 posts, 5005 book files (ok)
+- the_romance_hub — 2188 posts, 2057 book files (ok)
+- Tleeq — 195 posts, 13 book files (ok)
+- To_The_Book — 12045 posts, 7412 book files (ok)
+- trunkietrunk — 9119 posts, 9163 book files (ok)
+- wadistreambooks — 419 posts, 228 book files (ok)
+- wessam_pdf — 9000 posts, 8616 book files (ok)
+- xepub — 209 posts, 168 book files (ok)
+- yasmeenbook — 1046 posts, 633 book files (ok)
+- ZAmericanEnglishCourse — 224 posts, 84 book files (ok)
+- zamericangroup — 6000 posts, 84 book files (ok)
+
+## Notes
+
+- The preview has a coverage ceiling: on large/old channels the walk may stop before the first post; `tbi sources` records the oldest post id reached per channel.
+- The index holds metadata only — no book files are downloaded or hosted. Files are obtained in Telegram via the post link.
+- One non-Telegram site (archive.alsharekh.org, an Arabic magazine archive) is recorded separately in telegram-sources-batch2.md — not for this tool.
+- Full source inventory (including the groups above) is in channels.yaml and telegram-sources-batch2.md.
