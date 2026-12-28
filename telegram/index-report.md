@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-27T17:41:19.262474+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 4s
+**Date:** 2026-12-28T02:19:27.968712+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 2m 49s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 54 of 54 walkable** — **1232779 posts, 658398 book files** (447389 distinct books)
+- **Channels with data: 55 of 55 walkable** — **1235779 posts, 660156 book files** (448442 distinct books)
 - **Channels with 0 book files: 7** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,9 +17,9 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| NewBooksAndEditions (group) | 35 | 12 | export |
+| [omerokasha](https://t.me/omerokasha) | 3000 | 1758 | api-backfill |
 
-## Indexed channels (54)
+## Indexed channels (55)
 
 | Channel | Posts | Book files | Scope |
 |---|---|---|---|
@@ -63,6 +63,7 @@
 | [Motamayezon7](https://t.me/Motamayezon7) | 65 | 0 | — |
 | [n_bhs2](https://t.me/n_bhs2) | 2 | 0 | — |
 | [nourbook](https://t.me/nourbook) | 373 | 0 | — |
+| [omerokasha](https://t.me/omerokasha) | 3000 | 1758 | api-backfill |
 | [osratouna1](https://t.me/osratouna1) | 5227 | 125 | — |
 | [Ouloalelm](https://t.me/Ouloalelm) | 295 | 85 | — |
 | [premium_ebooks](https://t.me/premium_ebooks) | 1172 | 0 | — |
