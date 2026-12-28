@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-28T02:19:27.968712+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 2m 49s
+**Date:** 2026-12-28T04:03:16.452632+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 4m 17s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 55 of 55 walkable** — **1235779 posts, 660156 book files** (448442 distinct books)
+- **Channels with data: 55 of 55 walkable** — **1238955 posts, 661869 book files** (449192 distinct books)
 - **Channels with 0 book files: 7** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,7 +17,7 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| [omerokasha](https://t.me/omerokasha) | 3000 | 1758 | api-backfill |
+| PDFnew (group) | 3236 | 1773 | export |
 
 ## Indexed channels (55)
 
@@ -63,7 +63,7 @@
 | [Motamayezon7](https://t.me/Motamayezon7) | 65 | 0 | — |
 | [n_bhs2](https://t.me/n_bhs2) | 2 | 0 | — |
 | [nourbook](https://t.me/nourbook) | 373 | 0 | — |
-| [omerokasha](https://t.me/omerokasha) | 3000 | 1758 | api-backfill |
+| [omerokasha](https://t.me/omerokasha) | 3000 | 1758 | — |
 | [osratouna1](https://t.me/osratouna1) | 5227 | 125 | — |
 | [Ouloalelm](https://t.me/Ouloalelm) | 295 | 85 | — |
 | [premium_ebooks](https://t.me/premium_ebooks) | 1172 | 0 | — |
@@ -268,7 +268,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - pdf_novels — 12003 posts, 7377 book files (ok)
 - pdfiat — 203 posts, 108 book files (ok)
 - pdfkotab19 — 905 posts, 874 book files (ok)
-- PDFnew — 9052 posts, 4973 book files (ok)
+- PDFnew — 12288 posts, 6686 book files (ok)
 - plussheets — 1650 posts, 901 book files (ok)
 - pokidz — 2977 posts, 470 book files (ok)
 - qra_at — 8878 posts, 3376 book files (ok)
