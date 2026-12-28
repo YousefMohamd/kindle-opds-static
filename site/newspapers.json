@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-28",
-  "generated_at": "2026-12-28T06:54:35.507929+00:00",
+  "generated_at": "2026-12-28T08:44:22.689476+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 6,
+      "entries": 9,
       "detail": ""
     },
     {
@@ -722,11 +722,41 @@
       "date": "2026-12-28"
     },
     {
+      "id": "af38edd63fd2c871",
+      "name": "الدستور",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
       "id": "ae8d1c9530a970c4",
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
       "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "cd372df808ca141b",
+      "name": "الزمان",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "db87de96a61b8825",
+      "name": "الصباح",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-28"
@@ -824,6 +854,12 @@
       "count": 3
     },
     {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
+      "count": 3
+    },
+    {
       "code": "US",
       "name": "أمريكا",
       "flag": "🇺🇸",
@@ -831,13 +867,6 @@
     }
   ],
   "unavailable_countries": [
-    {
-      "code": "IQ",
-      "name": "العراق",
-      "flag": "🇮🇶",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
     {
       "code": "SY",
       "name": "سوريا",
