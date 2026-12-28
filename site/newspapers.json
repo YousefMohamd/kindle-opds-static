@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-28",
-  "generated_at": "2026-12-28T06:34:35.722210+00:00",
+  "generated_at": "2026-12-28T06:45:51.806818+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 56,
+      "entries": 67,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 13,
+      "entries": 6,
       "detail": ""
     },
     {
@@ -30,8 +30,8 @@
   ],
   "egypt": [
     {
-      "id": "db3cdf36dc8c58f2",
-      "name": "الاخبار",
+      "id": "e814dff8a8d13013",
+      "name": "الأخبار",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
@@ -40,8 +40,18 @@
       "date": "2026-12-28"
     },
     {
-      "id": "8c86145a71cfc1ab",
-      "name": "الجمهوريه",
+      "id": "2d22721d49401cd5",
+      "name": "الأهرام المسائي",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "evening",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "77c9af6d00c9b39f",
+      "name": "الجمهورية",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
@@ -50,7 +60,7 @@
       "date": "2026-12-28"
     },
     {
-      "id": "fca03669c5eb4e17",
+      "id": "c01969c275b76f78",
       "name": "الشروق",
       "country": "EG",
       "country_name": "مصر",
@@ -60,7 +70,7 @@
       "date": "2026-12-28"
     },
     {
-      "id": "e1497aa49f8349ec",
+      "id": "3339f6fa3a017b24",
       "name": "المساء",
       "country": "EG",
       "country_name": "مصر",
@@ -70,8 +80,8 @@
       "date": "2026-12-28"
     },
     {
-      "id": "5c0f0e52071e5142",
-      "name": "المصرى اليوم",
+      "id": "33aedcdfd1eb5a96",
+      "name": "المصري اليوم",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
@@ -80,8 +90,18 @@
       "date": "2026-12-28"
     },
     {
-      "id": "b5f53a4b55c8e269",
+      "id": "2ecd83d64943e32f",
       "name": "الوفد",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "07c82331cd326044",
+      "name": "روز اليوسف ديسمبر",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
@@ -692,8 +712,28 @@
       "date": "2026-12-28"
     },
     {
-      "id": "1f89ea5c78cf4af5",
+      "id": "436d507623c0f921",
+      "name": "الدستور",
+      "country": "JO",
+      "country_name": "الأردن",
+      "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "ae8d1c9530a970c4",
       "name": "الرأي",
+      "country": "JO",
+      "country_name": "الأردن",
+      "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "860048e417aa984c",
+      "name": "الغد",
       "country": "JO",
       "country_name": "الأردن",
       "flag": "🇯🇴",
@@ -727,7 +767,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 6
+      "count": 8
     },
     {
       "code": "SA",
@@ -781,7 +821,7 @@
       "code": "JO",
       "name": "الأردن",
       "flag": "🇯🇴",
-      "count": 1
+      "count": 3
     },
     {
       "code": "US",
@@ -866,18 +906,6 @@
   "unmatched": [],
   "dropped": [
     {
-      "name": "🇵🇸",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇱🇧",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇾🇪",
-      "reason": "flag_or_emoji_only"
-    },
-    {
       "name": "🇪🇬",
       "reason": "flag_or_emoji_only"
     },
@@ -918,11 +946,19 @@
       "reason": "bare_date"
     },
     {
+      "name": "🇵🇸",
+      "reason": "flag_or_emoji_only"
+    },
+    {
       "name": "27 Dec 2026",
       "reason": "bare_date"
     },
     {
       "name": "🇯🇴",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇾🇪",
       "reason": "flag_or_emoji_only"
     },
     {
