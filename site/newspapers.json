@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-28",
-  "generated_at": "2026-12-28T04:44:16.350315+00:00",
+  "generated_at": "2026-12-28T04:54:19.449970+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 16,
+      "entries": 19,
       "detail": ""
     },
     {
@@ -161,6 +161,36 @@
       "date": "2026-12-28"
     },
     {
+      "id": "e6960ad6e1934316",
+      "name": "العرب",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "5add0917ea96f72e",
+      "name": "العربى الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "265513c5b4aaabd0",
+      "name": "القدس",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
       "id": "1f89ea5c78cf4af5",
       "name": "الرأي",
       "country": "JO",
@@ -203,6 +233,12 @@
       "name": "البحرين",
       "flag": "🇧🇭",
       "count": 6
+    },
+    {
+      "code": "GB",
+      "name": "لندن",
+      "flag": "🇬🇧",
+      "count": 3
     },
     {
       "code": "LB",
@@ -256,13 +292,6 @@
       "code": "OM",
       "name": "عُمان",
       "flag": "🇴🇲",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "GB",
-      "name": "لندن",
-      "flag": "🇬🇧",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
