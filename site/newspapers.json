@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-28",
-  "generated_at": "2026-12-28T04:34:33.780179+00:00",
+  "generated_at": "2026-12-28T04:44:16.350315+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 11,
+      "entries": 16,
       "detail": ""
     },
     {
@@ -31,8 +31,28 @@
   "egypt": [],
   "other": [
     {
+      "id": "638142c5f5b266ee",
+      "name": "Bahrain Daily Tribune",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
       "id": "c8725b49d28d319a",
       "name": "Gulf Daily News",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "8f1e10788872bbfa",
+      "name": "اخبار الخليج",
       "country": "BH",
       "country_name": "البحرين",
       "flag": "🇧🇭",
@@ -46,6 +66,26 @@
       "country": "KW",
       "country_name": "الكويت",
       "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "9adc727333edd36d",
+      "name": "الايام",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "9ad3ac45ca8a61b5",
+      "name": "البلاد",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-28"
@@ -96,6 +136,16 @@
       "country": "KW",
       "country_name": "الكويت",
       "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "2ae3f31ed3400883",
+      "name": "الوطن",
+      "country": "BH",
+      "country_name": "البحرين",
+      "flag": "🇧🇭",
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-28"
@@ -152,7 +202,7 @@
       "code": "BH",
       "name": "البحرين",
       "flag": "🇧🇭",
-      "count": 1
+      "count": 6
     },
     {
       "code": "LB",
