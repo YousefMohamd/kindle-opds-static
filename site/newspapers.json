@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-29",
-  "generated_at": "2026-12-29T19:24:09.125398+00:00",
+  "generated_at": "2026-12-29T21:34:39.963326+00:00",
   "sources": [
     {
       "key": "s1",
@@ -1047,18 +1047,6 @@
       "reason": "flag_or_emoji_only"
     },
     {
-      "name": "😄😁😄  صحف الاردن  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف فلسطين  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف الامارات  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "",
       "reason": "url"
     },
@@ -1095,6 +1083,10 @@
       "reason": "header"
     },
     {
+      "name": "😄😁😄  صحف الامارات  😁😁😁",
+      "reason": "header"
+    },
+    {
       "name": "😄😁😄  صحف الأحد 27-12-26  😁😁😁",
       "reason": "header"
     },
@@ -1111,6 +1103,10 @@
       "reason": "header"
     },
     {
+      "name": "😄😁😄  صحف الاردن  😁😁😁",
+      "reason": "header"
+    },
+    {
       "name": "😄😁😄  صحف الاثنين 29-12-26  😁😁😁",
       "reason": "header"
     },
@@ -1124,6 +1120,10 @@
     },
     {
       "name": "😄😁😄  صحف الثلاثاء 29-12-26  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف الاربعاء 30-12-26  😁😁😁",
       "reason": "header"
     }
   ]
