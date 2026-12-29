@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-29",
-  "generated_at": "2026-12-29T19:04:02.427568+00:00",
+  "generated_at": "2026-12-29T19:14:00.075830+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 67,
+      "entries": 78,
       "detail": ""
     },
     {
@@ -672,6 +672,66 @@
       "date": "2026-12-29"
     },
     {
+      "id": "6b075a2653307f56",
+      "name": "14أكتوبر",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "ba47bcc0ad5e4bcc",
+      "name": "30نوفمبر",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "0c5d65c190cf7706",
+      "name": "الأيام",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "4757d5fce48bdeb4",
+      "name": "الثورة",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "644c2ca82d462f64",
+      "name": "الحياة الجديدة",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "66c95b07dcede222",
+      "name": "الدستور",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
       "id": "88686feb9e14d3c7",
       "name": "الدستور",
       "country": "JO",
@@ -692,6 +752,36 @@
       "date": "2026-12-29"
     },
     {
+      "id": "717b24a59b42f08e",
+      "name": "الزمان",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "f82f760c687f9ed7",
+      "name": "الصباح",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "08651c667ce936b6",
+      "name": "الصباح الرياضي",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
       "id": "dab4d21b470053cd",
       "name": "الغد",
       "country": "JO",
@@ -702,11 +792,31 @@
       "date": "2026-12-29"
     },
     {
+      "id": "54b5035187b309ae",
+      "name": "القدس",
+      "country": "PS",
+      "country_name": "فلسطين",
+      "flag": "🇵🇸",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
       "id": "8b123bbd6b27abff",
       "name": "النهار",
       "country": "LB",
       "country_name": "لبنان",
       "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "408fca4aba7ebca9",
+      "name": "عدن الغد",
+      "country": "YE",
+      "country_name": "اليمن",
+      "flag": "🇾🇪",
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-29"
@@ -784,6 +894,24 @@
       "count": 3
     },
     {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
+      "count": 4
+    },
+    {
+      "code": "YE",
+      "name": "اليمن",
+      "flag": "🇾🇪",
+      "count": 4
+    },
+    {
+      "code": "PS",
+      "name": "فلسطين",
+      "flag": "🇵🇸",
+      "count": 3
+    },
+    {
       "code": "US",
       "name": "أمريكا",
       "flag": "🇺🇸",
@@ -792,23 +920,9 @@
   ],
   "unavailable_countries": [
     {
-      "code": "IQ",
-      "name": "العراق",
-      "flag": "🇮🇶",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
       "code": "SY",
       "name": "سوريا",
       "flag": "🇸🇾",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "YE",
-      "name": "اليمن",
-      "flag": "🇾🇪",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -848,13 +962,6 @@
       "note": "غير متوفر اليوم"
     },
     {
-      "code": "PS",
-      "name": "فلسطين",
-      "flag": "🇵🇸",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
       "code": "MR",
       "name": "موريتانيا",
       "flag": "🇲🇷",
@@ -865,18 +972,6 @@
   "empty": false,
   "unmatched": [],
   "dropped": [
-    {
-      "name": "🇴🇲",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇶🇦",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇧🇭",
-      "reason": "flag_or_emoji_only"
-    },
     {
       "name": "🇦🇪",
       "reason": "flag_or_emoji_only"
@@ -902,7 +997,19 @@
       "reason": "flag_or_emoji_only"
     },
     {
+      "name": "🇴🇲",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇶🇦",
+      "reason": "flag_or_emoji_only"
+    },
+    {
       "name": "🇰🇼",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇧🇭",
       "reason": "flag_or_emoji_only"
     },
     {
