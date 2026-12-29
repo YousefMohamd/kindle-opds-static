@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-29",
-  "generated_at": "2026-12-29T19:14:00.075830+00:00",
+  "generated_at": "2026-12-29T19:24:09.125398+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 78,
+      "entries": 80,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 2,
+      "entries": 1,
       "detail": ""
     },
     {
@@ -802,8 +802,18 @@
       "date": "2026-12-29"
     },
     {
-      "id": "8b123bbd6b27abff",
+      "id": "a17770c70f32db1d",
       "name": "النهار",
+      "country": "LB",
+      "country_name": "لبنان",
+      "flag": "🇱🇧",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "ef45b424f48213dd",
+      "name": "النهار الدولية",
       "country": "LB",
       "country_name": "لبنان",
       "flag": "🇱🇧",
@@ -885,7 +895,7 @@
       "code": "LB",
       "name": "لبنان",
       "flag": "🇱🇧",
-      "count": 1
+      "count": 2
     },
     {
       "code": "JO",
@@ -973,10 +983,6 @@
   "unmatched": [],
   "dropped": [
     {
-      "name": "🇦🇪",
-      "reason": "flag_or_emoji_only"
-    },
-    {
       "name": "🇪🇬",
       "reason": "flag_or_emoji_only"
     },
@@ -1013,6 +1019,10 @@
       "reason": "flag_or_emoji_only"
     },
     {
+      "name": "🇦🇪",
+      "reason": "flag_or_emoji_only"
+    },
+    {
       "name": "🇯🇴",
       "reason": "flag_or_emoji_only"
     },
@@ -1031,6 +1041,10 @@
     {
       "name": "29 Dec 2026",
       "reason": "bare_date"
+    },
+    {
+      "name": "🇱🇧",
+      "reason": "flag_or_emoji_only"
     },
     {
       "name": "😄😁😄  صحف الاردن  😁😁😁",
