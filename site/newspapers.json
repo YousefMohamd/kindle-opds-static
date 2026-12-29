@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-29",
-  "generated_at": "2026-12-29T18:14:20.121996+00:00",
+  "generated_at": "2026-12-29T19:04:02.427568+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 57,
+      "entries": 67,
       "detail": ""
     },
     {
@@ -202,6 +202,26 @@
       "date": "2026-12-29"
     },
     {
+      "id": "eb0d1b1f46346d8a",
+      "name": "الاتحاد",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "fb113e8d217fafee",
+      "name": "الإمارات اليوم",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
       "id": "fb6dbf322920712e",
       "name": "الأنباء",
       "country": "KW",
@@ -242,6 +262,26 @@
       "date": "2026-12-29"
     },
     {
+      "id": "b4d551a85586e3fe",
+      "name": "البيان",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "0b0aab8238f5f599",
+      "name": "البيان الاقتصادي",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
       "id": "8efb220b1572603e",
       "name": "الجريدة",
       "country": "KW",
@@ -257,6 +297,26 @@
       "country": "SA",
       "country_name": "السعودية",
       "flag": "🇸🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "9224dad4ee91216b",
+      "name": "الخليج",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "55eaccd6bf108572",
+      "name": "الخليج الاقتصادي",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-29"
@@ -382,6 +442,26 @@
       "date": "2026-12-29"
     },
     {
+      "id": "12379f4041562472",
+      "name": "الفجر",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "39cf5f5976a528ea",
+      "name": "الفجر منوعات",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
       "id": "4f066855d5061d42",
       "name": "القبس",
       "country": "KW",
@@ -432,11 +512,31 @@
       "date": "2026-12-29"
     },
     {
+      "id": "51103bd40d833fa0",
+      "name": "الوحدة",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
       "id": "40194565e4c892bc",
       "name": "الوسط",
       "country": "KW",
       "country_name": "الكويت",
       "flag": "🇰🇼",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "38364b9ae977a571",
+      "name": "الوطن",
+      "country": "AE",
+      "country_name": "الإمارات",
+      "flag": "🇦🇪",
       "region": "gulf",
       "edition": "morning",
       "date": "2026-12-29"
@@ -636,6 +736,12 @@
       "count": 12
     },
     {
+      "code": "AE",
+      "name": "الإمارات",
+      "flag": "🇦🇪",
+      "count": 10
+    },
+    {
       "code": "QA",
       "name": "قطر",
       "flag": "🇶🇦",
@@ -685,13 +791,6 @@
     }
   ],
   "unavailable_countries": [
-    {
-      "code": "AE",
-      "name": "الإمارات",
-      "flag": "🇦🇪",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
     {
       "code": "IQ",
       "name": "العراق",
@@ -767,18 +866,6 @@
   "unmatched": [],
   "dropped": [
     {
-      "name": "26 Dec 2026",
-      "reason": "bare_date"
-    },
-    {
-      "name": "🇬🇧",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇸🇦",
-      "reason": "flag_or_emoji_only"
-    },
-    {
       "name": "🇴🇲",
       "reason": "flag_or_emoji_only"
     },
@@ -805,6 +892,14 @@
     {
       "name": "27 Dec 2026",
       "reason": "bare_date"
+    },
+    {
+      "name": "🇬🇧",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇸🇦",
+      "reason": "flag_or_emoji_only"
     },
     {
       "name": "🇰🇼",
