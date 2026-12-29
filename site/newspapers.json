@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-29",
-  "generated_at": "2026-12-29T06:54:34.030708+00:00",
+  "generated_at": "2026-12-29T07:05:12.436866+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 49,
+      "entries": 57,
       "detail": ""
     },
     {
@@ -28,7 +28,88 @@
       "detail": ""
     }
   ],
-  "egypt": [],
+  "egypt": [
+    {
+      "id": "ea074e4311805666",
+      "name": "الأخبار",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "2456deb1324d4d4d",
+      "name": "الأهرام",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "c8a302e8320b3fa3",
+      "name": "الأهرام المسائي",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "evening",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "b2d053588550f5e0",
+      "name": "الجمهورية",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "6be9635e88840762",
+      "name": "الشروق",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "f49a661325ba609e",
+      "name": "المساء",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "edb5e0073cbde9df",
+      "name": "المصري اليوم",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "4fd40ae4bd5d31f7",
+      "name": "الوفد",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-29"
+    }
+  ],
   "other": [
     {
       "id": "5476cc0a5c45a410",
@@ -543,6 +624,12 @@
   ],
   "countries": [
     {
+      "code": "EG",
+      "name": "مصر",
+      "flag": "🇪🇬",
+      "count": 8
+    },
+    {
       "code": "SA",
       "name": "السعودية",
       "flag": "🇸🇦",
@@ -598,13 +685,6 @@
     }
   ],
   "unavailable_countries": [
-    {
-      "code": "EG",
-      "name": "مصر",
-      "flag": "🇪🇬",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
     {
       "code": "AE",
       "name": "الإمارات",
@@ -687,10 +767,6 @@
   "unmatched": [],
   "dropped": [
     {
-      "name": "🇪🇬",
-      "reason": "flag_or_emoji_only"
-    },
-    {
       "name": "26 Dec 2026",
       "reason": "bare_date"
     },
@@ -716,6 +792,10 @@
     },
     {
       "name": "🇦🇪",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇪🇬",
       "reason": "flag_or_emoji_only"
     },
     {
@@ -751,18 +831,6 @@
       "reason": "bare_date"
     },
     {
-      "name": "",
-      "reason": "url"
-    },
-    {
-      "name": "😄😁😄  صحف مصر  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف السعودية  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
       "reason": "header"
     },
@@ -779,11 +847,19 @@
       "reason": "header"
     },
     {
+      "name": "",
+      "reason": "url"
+    },
+    {
       "name": "😄😁😄  صحف الجمعه 25-12-26  😁😁😁",
       "reason": "header"
     },
     {
       "name": "😄😁😄  صحف الكويت  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف مصر  😁😁😁",
       "reason": "header"
     },
     {
@@ -800,6 +876,10 @@
     },
     {
       "name": "😄😁😄  صحف قطر  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف السعودية  😁😁😁",
       "reason": "header"
     },
     {
