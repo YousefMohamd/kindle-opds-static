@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-30",
-  "generated_at": "2026-12-30T06:44:30.200895+00:00",
+  "generated_at": "2026-12-30T07:24:12.831549+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 17,
+      "entries": 20,
       "detail": ""
     },
     {
@@ -672,11 +672,41 @@
       "date": "2026-12-30"
     },
     {
+      "id": "834b38de00e99b43",
+      "name": "الدستور",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-30"
+    },
+    {
       "id": "a47a6193d5762791",
       "name": "الرأي",
       "country": "JO",
       "country_name": "الأردن",
       "flag": "🇯🇴",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-30"
+    },
+    {
+      "id": "36d89a8e9be32f38",
+      "name": "الزمان",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
+      "region": "arab",
+      "edition": "morning",
+      "date": "2026-12-30"
+    },
+    {
+      "id": "55fcce2f9c5a2859",
+      "name": "الصباح",
+      "country": "IQ",
+      "country_name": "العراق",
+      "flag": "🇮🇶",
       "region": "arab",
       "edition": "morning",
       "date": "2026-12-30"
@@ -774,6 +804,12 @@
       "count": 3
     },
     {
+      "code": "IQ",
+      "name": "العراق",
+      "flag": "🇮🇶",
+      "count": 3
+    },
+    {
       "code": "US",
       "name": "أمريكا",
       "flag": "🇺🇸",
@@ -781,13 +817,6 @@
     }
   ],
   "unavailable_countries": [
-    {
-      "code": "IQ",
-      "name": "العراق",
-      "flag": "🇮🇶",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
     {
       "code": "SY",
       "name": "سوريا",
@@ -920,10 +949,6 @@
       "reason": "bare_date"
     },
     {
-      "name": "😄😁😄  صحف مصر  😁😁😁",
-      "reason": "header"
-    },
-    {
       "name": "😄😁😄  صحف السعودية  😁😁😁",
       "reason": "header"
     },
@@ -961,6 +986,10 @@
     },
     {
       "name": "😄😁😄  صحف الاردن  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف مصر  😁😁😁",
       "reason": "header"
     },
     {
