@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2026-12-30",
-  "generated_at": "2026-12-30T10:34:22.461081+00:00",
+  "generated_at": "2026-12-30T13:04:39.631163+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 65,
+      "entries": 67,
       "detail": ""
     },
     {
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 10,
+      "entries": 9,
       "detail": ""
     },
     {
@@ -30,8 +30,8 @@
   ],
   "egypt": [
     {
-      "id": "76622c0cc027eed0",
-      "name": "الاهرام",
+      "id": "cb17a1681578a23a",
+      "name": "الأخبار",
       "country": "EG",
       "country_name": "مصر",
       "flag": "🇪🇬",
@@ -40,7 +40,27 @@
       "date": "2026-12-30"
     },
     {
-      "id": "91a950a548651047",
+      "id": "28cb9c449f599454",
+      "name": "الأهالي",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-30"
+    },
+    {
+      "id": "a8364c4fcceee9f6",
+      "name": "الأهرام",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-30"
+    },
+    {
+      "id": "4a951eab89c5a0fa",
       "name": "الجمهورية",
       "country": "EG",
       "country_name": "مصر",
@@ -50,7 +70,7 @@
       "date": "2026-12-30"
     },
     {
-      "id": "397193c5b91bbf00",
+      "id": "29209a511ec6ec04",
       "name": "الشروق",
       "country": "EG",
       "country_name": "مصر",
@@ -60,7 +80,7 @@
       "date": "2026-12-30"
     },
     {
-      "id": "54e1a5c3d6f5033f",
+      "id": "06b1e9387d9ba3c5",
       "name": "اللواء الإسلامي",
       "country": "EG",
       "country_name": "مصر",
@@ -70,7 +90,7 @@
       "date": "2026-12-30"
     },
     {
-      "id": "dcc97e89f6324340",
+      "id": "f004830178ef632c",
       "name": "المساء",
       "country": "EG",
       "country_name": "مصر",
@@ -80,7 +100,7 @@
       "date": "2026-12-30"
     },
     {
-      "id": "e5a57a78a4e66caf",
+      "id": "f44872e32c2ba670",
       "name": "المصري اليوم",
       "country": "EG",
       "country_name": "مصر",
@@ -90,7 +110,7 @@
       "date": "2026-12-30"
     },
     {
-      "id": "47ee54580ad7a9e1",
+      "id": "f9b95f62be153a71",
       "name": "الوفد",
       "country": "EG",
       "country_name": "مصر",
@@ -602,16 +622,6 @@
       "date": "2026-12-30"
     },
     {
-      "id": "1393201eb56f2d34",
-      "name": "عكاظ",
-      "country": "SA",
-      "country_name": "السعودية",
-      "flag": "🇸🇦",
-      "region": "gulf",
-      "edition": "morning",
-      "date": "2026-12-30"
-    },
-    {
       "id": "2a64e839eadb8d15",
       "name": "عُمان",
       "country": "OM",
@@ -787,13 +797,13 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 7
+      "count": 9
     },
     {
       "code": "SA",
       "name": "السعودية",
       "flag": "🇸🇦",
-      "count": 13
+      "count": 12
     },
     {
       "code": "AE",
