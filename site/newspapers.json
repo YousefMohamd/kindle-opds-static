@@ -1,7 +1,7 @@
 {
   "version": 2,
   "date": "2026-12-30",
-  "generated_at": "2026-12-30T10:24:11.657574+00:00",
+  "generated_at": "2026-12-30T10:34:22.461081+00:00",
   "sources": [
     {
       "key": "s1",
@@ -16,7 +16,7 @@
       "label": "مصدر 2",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 9,
+      "entries": 10,
       "detail": ""
     },
     {
@@ -29,6 +29,16 @@
     }
   ],
   "egypt": [
+    {
+      "id": "76622c0cc027eed0",
+      "name": "الاهرام",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2026-12-30"
+    },
     {
       "id": "91a950a548651047",
       "name": "الجمهورية",
@@ -702,7 +712,7 @@
       "date": "2026-12-30"
     },
     {
-      "id": "834b38de00e99b43",
+      "id": "f08ad10bdf5e479f",
       "name": "الدستور",
       "country": "IQ",
       "country_name": "العراق",
@@ -722,7 +732,7 @@
       "date": "2026-12-30"
     },
     {
-      "id": "36d89a8e9be32f38",
+      "id": "da25b98b2ef5efda",
       "name": "الزمان",
       "country": "IQ",
       "country_name": "العراق",
@@ -732,7 +742,7 @@
       "date": "2026-12-30"
     },
     {
-      "id": "55fcce2f9c5a2859",
+      "id": "16d791d7877af2fc",
       "name": "الصباح",
       "country": "IQ",
       "country_name": "العراق",
@@ -777,7 +787,7 @@
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 6
+      "count": 7
     },
     {
       "code": "SA",
