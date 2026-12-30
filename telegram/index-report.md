@@ -1,12 +1,12 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-29T19:27:04.757490+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 2s
+**Date:** 2026-12-30T04:15:00.558784+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 2s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 55 of 55 walkable** — **1239027 posts, 661917 book files** (449248 distinct books)
+- **Channels with data: 55 of 55 walkable** — **1239071 posts, 661920 book files** (449251 distinct books)
 - **Channels with 0 book files: 7** (drop candidates — see below)
 - **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
@@ -17,7 +17,7 @@
 ## This run
 | Channel | New posts | New book files | Scope |
 |---|---|---|---|
-| jame3_masahif (group) | 1 | 0 | export |
+| abjjad_free (group) | 0 | 0 | export |
 
 ## Indexed channels (55)
 
@@ -282,7 +282,7 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - SARIQriwayat — 63 posts, 51 book files (ok)
 - sciencecamp1 — 3427 posts, 1350 book files (ok)
 - scincematerialsMH — 787 posts, 534 book files (ok)
-- shamarly — 1103 posts, 375 book files (ok)
+- shamarly — 1147 posts, 378 book files (ok)
 - shamela4kindle — 6000 posts, 4702 book files (ok)
 - shamela_epub — 6000 posts, 5996 book files (ok)
 - shamela_kindle — 6000 posts, 3123 book files (ok)
