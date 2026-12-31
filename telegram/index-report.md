@@ -1,28 +1,23 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-31T10:07:56.529833+00:00 — **Status:** ok — **Mode:** backfill — **Duration:** 0s
+**Date:** 2026-12-31T19:18:28.811844+00:00 — **Status:** ok — **Mode:** api-backfill — **Duration:** 13s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
-**Note:** Backfill: one block of 3000 posts per channel below the oldest indexed post; a channel is complete when a block reaches post 1 or returns fewer than 3000 posts.
+**Note:** API backfill (manual-only): full history via the MTProto API (Telethon). Credentials from the environment (GitHub Actions secrets); never part of the daily preview job; reads only configured channels/groups, never personal chats. Metadata only — no book files are downloaded.
 
 ## Summary so far
-- **Channels with data: 55 of 55 walkable** — **1239071 posts, 661920 book files** (449251 distinct books)
-- **Channels with 0 book files: 15** (drop candidates — see below)
+- **Channels with data: 55 of 55 walkable** — **1239378 posts, 662048 book files** (449390 distinct books)
+- **Channels with 0 book files: 7** (drop candidates — see below)
+- **Dropped channels: 8** (0 book files in the full first run — history kept in the DB, no longer fetched; see below)
 - **Low-density channels: 4** (fewer than 1 book file per 100 posts — kept active, see below)
 - **Not yet indexed: 0 channels**
 - **Failures this run: 0** (see below; a failed channel keeps its last-good data)
 - **Groups indexed from exports: 171** — 0 more groups are commented out in channels.yaml, each needs a Desktop JSON export
 
 ## This run
-Nothing was processed on this run.
-
-## Backfill status
-
-Each backfill run walks one block (3000 posts by default) below the oldest indexed post of every not-yet-complete channel, newest first. A channel is complete when a block reaches post 1 or returns fewer than the block size (the preview is exhausted). Once every channel is complete, backfill runs only check for new posts — the same as `--new-only` — and the workflow can be switched to it.
-
-No channel was backfilled on this run.
-
-Complete this run: 0 of 0 channels touched.
+| Channel | New posts | New book files | Scope |
+|---|---|---|---|
+| Rff404 (group) | 210 | 100 | export |
 
 ## Indexed channels (55)
 
@@ -84,23 +79,28 @@ Complete this run: 0 of 0 channels touched.
 | [your_books](https://t.me/your_books) | 126 | 0 | — |
 | [zamerican0english](https://t.me/zamerican0english) | 1039 | 344 | — |
 
-## Channels with 0 book files — drop candidates (15)
+## Channels with 0 book files — drop candidates (7)
 
 - [AAT2024F](https://t.me/AAT2024F) — 11 posts, 0 book files
-- [arabicEread](https://t.me/arabicEread) — 3 posts, 0 book files
-- [Bookkn](https://t.me/Bookkn) — 5 posts, 0 book files
-- [booksguy](https://t.me/booksguy) — 2 posts, 0 book files
-- [eBookRoom](https://t.me/eBookRoom) — 1670 posts, 0 book files — HUGE FOR NOTHING
-- [Ebookspdfdownload](https://t.me/Ebookspdfdownload) — 2 posts, 0 book files
-- [Maktademia](https://t.me/Maktademia) — 1 posts, 0 book files
-- [Motamayezon7](https://t.me/Motamayezon7) — 65 posts, 0 book files
 - [n_bhs2](https://t.me/n_bhs2) — 2 posts, 0 book files
 - [nourbook](https://t.me/nourbook) — 373 posts, 0 book files
-- [premium_ebooks](https://t.me/premium_ebooks) — 1172 posts, 0 book files — HUGE FOR NOTHING
 - [roayati](https://t.me/roayati) — 686 posts, 0 book files
 - [sharkelmoreeg](https://t.me/sharkelmoreeg) — 2 posts, 0 book files
 - [Sumarians](https://t.me/Sumarians) — 52 posts, 0 book files
 - [your_books](https://t.me/your_books) — 126 posts, 0 book files
+
+## Dropped channels (8)
+
+Removed from the active config after the full first run (2026-11-06): 0 book files each. Their history stays in index.db and remains searchable; they are simply not fetched anymore. To re-add one, move its line back to `channels:` in channels.yaml.
+
+- [Bookkn](https://t.me/Bookkn) — 5 posts, 0 book files
+- [Ebookspdfdownload](https://t.me/Ebookspdfdownload) — 2 posts, 0 book files
+- [Maktademia](https://t.me/Maktademia) — 1 post, 0 book files
+- [Motamayezon7](https://t.me/Motamayezon7) — 65 posts, 0 book files
+- [arabicEread](https://t.me/arabicEread) — 3 posts, 0 book files
+- [booksguy](https://t.me/booksguy) — 2 posts, 0 book files
+- [eBookRoom](https://t.me/eBookRoom) — 1670 posts, 0 book files
+- [premium_ebooks](https://t.me/premium_ebooks) — 1172 posts, 0 book files
 
 ## Low-density channels (4)
 
@@ -274,8 +274,8 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - qra_at — 8878 posts, 3376 book files (ok)
 - quwaa — 2884 posts, 1390 book files (ok)
 - read00 — 9000 posts, 8197 book files (ok)
-- READ4OR — 306 posts, 157 book files (ok)
-- Rff404 — 74 posts, 291 book files (ok)
+- READ4OR — 427 posts, 185 book files (ok)
+- Rff404 — 542 posts, 391 book files (ok)
 - Sa7eralkutub — 4463 posts, 841 book files (ok)
 - safi_book — 9065 posts, 4593 book files (ok)
 - samaheltaweelkidsstories — 268 posts, 208 book files (ok)
@@ -303,6 +303,28 @@ Reason: public groups have no t.me/s/ preview, so live scraping is impossible. E
 - yasmeenbook — 1046 posts, 633 book files (ok)
 - ZAmericanEnglishCourse — 224 posts, 84 book files (ok)
 - zamericangroup — 6000 posts, 84 book files (ok)
+
+## Dead — 10 handles that do not exist (verified on two probes)
+
+- [KOTOBPDFFF](https://t.me/KOTOBPDFFF)
+- [mystery_books_ar](https://t.me/mystery_books_ar)
+- [pdfdone](https://t.me/pdfdone)
+- [eltabry_books](https://t.me/eltabry_books)
+- [fffghllhhhgd](https://t.me/fffghllhhhgd)
+- [GedoLibrary](https://t.me/GedoLibrary)
+- [Old_Mag_Unindexed](https://t.me/Old_Mag_Unindexed)
+- [stedebonnet1688](https://t.me/stedebonnet1688)
+- [syriaaa22](https://t.me/syriaaa22)
+- [The_infinite_library44](https://t.me/The_infinite_library44)
+
+## Private invite links — 6 (cannot be indexed without joining)
+
+- [invite](https://t.me/+G2jHzF0MfaQ1ZWRi)
+- [invite](https://t.me/+lf-PMyQunfs4ZmU1)
+- [invite](https://t.me/+Wb1fdBQcQQQ2Mjc1)
+- [invite](https://t.me/+GtdlNb08E9FjMDVk)
+- [invite](https://t.me/+S6gyO92-YHE-mMPs)
+- [invite](https://t.me/+g8Z5W9H1-nA4ZTQy)
 
 ## Notes
 
