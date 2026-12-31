@@ -1,6 +1,6 @@
 # Index report — telegram-book-index
 
-**Date:** 2026-12-30T10:14:56.988689+00:00 — **Status:** ok — **Mode:** backfill — **Duration:** 0s
+**Date:** 2026-12-31T10:07:56.529833+00:00 — **Status:** ok — **Mode:** backfill — **Duration:** 0s
 **Config:** `channels.yaml` — **DB:** `index.db`
 **Method:** public t.me/s/ previews only, page by page, metadata only (post text, file name/format/size, post link). No API, no login, no account. Book files are never downloaded.
 **Note:** Backfill: one block of 3000 posts per channel below the oldest indexed post; a channel is complete when a block reaches post 1 or returns fewer than 3000 posts.
