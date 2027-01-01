@@ -1243,20 +1243,20 @@
       "folder": "added"
     },
     "SARIQriwayat": {
-      "status": "pending",
-      "joined_at": null,
+      "status": "joined",
+      "joined_at": "2027-01-01T04:40:49.038548+00:00",
       "fail_reason": null,
       "flood_wait_seconds": null,
-      "attempts": 0,
-      "folder": null
+      "attempts": 1,
+      "folder": "added"
     },
     "GoldenshamelaGroup": {
-      "status": "pending",
+      "status": "already_member",
       "joined_at": null,
       "fail_reason": null,
       "flood_wait_seconds": null,
-      "attempts": 0,
-      "folder": null
+      "attempts": 1,
+      "folder": "added"
     },
     "isalmickindl": {
       "status": "pending",
