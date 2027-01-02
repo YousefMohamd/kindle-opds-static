@@ -685,7 +685,7 @@ def amain(args: argparse.Namespace) -> int:
     if args.dry_run:
         print(f"dry-run: {len(books)} new book(s) in {len(channels)} channels")
         for b in books[:20]:
-            print(f"  {b['title']} — {b['author'] or '?'} [{b['format']}] @{b['source']}")
+            print(f"  {b['title']} — {b['author'] or '?'} [{b['format']}] [source]")
         if result.failed:
             print(f"failed channels ({len(result.failed)}): "
                   f"{', '.join('@' + h for h in result.failed)}")
