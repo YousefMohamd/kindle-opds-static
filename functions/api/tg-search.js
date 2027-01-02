@@ -116,12 +116,26 @@
 //     from words whose remainder is >=4 chars (a ladder variant only
 //     — the full form already returned 0; NEVER a fold, so 'وردة'
 //     stays 'وردة'). Reports match 'exact'.
+//   Tier 0c bot-normalizer variants (2026-12-27, website/bot sync):
+//     digit+Latin-diacritic folded form (١٩٨٤ -> 1984, café -> cafe)
+//     and canonical form (glued ال stripped: كالهوية -> هوية), each
+//     an exact AND tried only when the tiers above returned 0 —
+//     the bot sends these as queryVariants, the website sent one
+//     form only. Folding is a VARIANT, never a replacement: live
+//     books_fts still holds Eastern numerals (~5.6% of a 1,000-row
+//     sample, 2026-12-27), so folding the query itself would swap
+//     one recall set for the other instead of adding to it.
 //   Tier 1 prefix: same AND, last word as an FTS5 prefix `"w1" AND
 //     "w2"*` (only when the last word is len>=4 — shorter prefixes
 //     are too broad); finds a missing ending.
 //   Tier 2 typo: every word truncated to its first 5-6 chars and
 //     prefix-matched (`"w1"* AND "w2"*`); finds a mid/late-word
 //     substitution (the error must sit past the anchor).
+//   Tier 2b light-stem exact AND (bot lightStemToken: مكتبات ->
+//     مكتب, المعلمون -> معلم), labelled 'typo' (approximate). It
+//     sits AFTER prefix/typo — a stem can be a common word (كتابها
+//     -> كتاب) and must never outrank a nearer tier — but BEFORE
+//     the OR tier, which is far broader than a stemmed AND.
 //   Tier 3 OR/any-word: `"w1" OR "w2"`, bm25-ranked (multi-word only);
 //     finds a query with one wrong word.
 //   Tier 4 longest-word: today's fallback, kept — the longest word
@@ -138,8 +152,8 @@
 // Dedup (2026-11-21): the same book is often posted in several
 // channels, so one title can come back 3x and eat 3 of the 10 slots.
 // The endpoint over-fetches (3x the requested limit, capped at 50)
-// and collapses same-title + same-author reposts to the best-ranked
-// copy (flagged and clean copies are equal now — flag policy
+// and collapses same-title + same-author reposts per format to the
+// best-ranked copy (flagged and clean copies are equal now — flag policy
 // 2026-12-01); a different book that
 // merely shares a title (different author) stays. `total` is the raw
 // match count, not distinct titles; dedup is per page (offset pages
@@ -345,9 +359,16 @@ const SOURCE_RE = /^(?:[A-Za-z0-9_]{1,64}|drive:[A-Za-z0-9_-]{10,64})$/;
 // Day 2 (after the 2026-11-22 02:00 EET reset, once the delta
 // completes): add the fold to all four normalizers + run the FTS
 // migration. NEVER fold: س/ص, ت/ط, ذ/ز/ظ, ق/ك, ح/ه, ابن/بن.
+// 2026-12-27 website/bot sync: bidi/format marks are stripped here
+// exactly as in the bot (they are never FTS tokens, so this cannot
+// lose a match); the bot's digit + Latin-diacritic folds are NOT
+// added here for the Eastern-numeral reason above — they run as
+// ladder variant tiers instead (foldSearchWord / ladderQueries),
+// mirroring how the bot always also sends the original query.
 export function normalizeArabic(text) {
   return (text || "")
     .normalize("NFKC")
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
     .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ؤ/g, "و")
@@ -383,6 +404,55 @@ export function queryWords(text) {
     .split(" ")
     .map(stripAl)
     .filter((w) => w.length >= 2);
+}
+
+// --- bot normalizer port (2026-12-27) --------------------------------------
+// Mirror of src/search.ts (bot phase 1, 2026-12-26): foldSearchWord
+// is the digit + Latin-diacritic part of bot normalizeArabic /
+// normalizeQuery; canonicalSearchToken and lightStemToken are copied
+// rule-for-rule. They are used ONLY as extra ladder tiers (see
+// ladderQueries): a tier runs only when every tier above it returned
+// 0 rows, so a search that already hits is byte-identical to before,
+// and no D1 write / schema change is needed. Display text, the
+// author guard, autocomplete and the cache key keep the old
+// normalization untouched.
+
+/** Eastern/Arabic-Indic digits -> ASCII and Latin diacritics folded
+ *  (café -> cafe), bot rule. A ladder variant only — see above. */
+export function foldSearchWord(word) {
+  return (word || "")
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/** Canonical Arabic search token (bot rule): strip a leading ال and
+ *  a conjunction/preposition glued to it (والهوية، بالهوية، للهوية،
+ *  كالهوية) only when at least 3 letters remain, so الله/الذي/التي
+ *  and short words are never mangled. Non-Arabic tokens pass through
+ *  (punctuation removed, as in the bot). */
+export function canonicalSearchToken(token) {
+  const t = foldSearchWord(normalizeQuery(token)).replace(/[^\p{L}\p{N}]/gu, "");
+  const m = /^(?:[وفبلك])?ال(.{3,})$/u.exec(t);
+  return m ? m[1] : t;
+}
+
+/** Light Arabic stem (bot rule, Lucene light10 idea): strip glued
+ *  prefixes ال/وال/بال/فال/كال and single و/ف, and common suffixes,
+ *  only when >=3 letters remain. Recall layer only — never display,
+ *  never author identity. */
+export function lightStemToken(token) {
+  let t = canonicalSearchToken(token);
+  if (["الله", "الذي", "التي", "الذين"].includes(t)) return t;
+  const pre = /^(?:وال|بال|فال|كال)(.{3,})$/u.exec(t);
+  if (pre) t = pre[1];
+  else {
+    const single = /^[وف](.{3,})$/u.exec(t); // ب/ل/ك only glued to ال (canonical), else كتاب -> تاب
+    if (single && !/^[وفبلك]ال/u.test(t)) t = single[1];
+  }
+  const suf = /^(.{3,}?)(?:ها|هم|نا|كم|ات|ون|ين|ان|ه)$/u.exec(t);
+  if (suf) t = suf[1];
+  return t;
 }
 
 // --- author display guard (2026-12-18) -------------------------------------
@@ -533,11 +603,30 @@ export function stripParticle(word) {
 // changes. Exported for tests.
 export function ladderQueries(words) {
   const tiers = [{ match: "exact", expr: ftsMatch(words) }];
+  // Push a tier only when its expression is new: several variant
+  // rules often land on the same form (بالهوية -> هوية by particle,
+  // canonical and stem alike) and re-running it would re-read the
+  // same empty match set for nothing.
+  const pushTier = (match, expr) => {
+    if (expr && !tiers.some((t) => t.expr === expr)) tiers.push({ match, expr });
+  };
   // Tier 0b — particle-stripped exact AND (match 'exact': it IS an
   // exact AND of the stripped form). Only when some word changes.
   const stripped = words.map((w) => stripAl(stripParticle(w)));
   if (stripped.some((w, i) => w !== words[i])) {
-    tiers.push({ match: "exact", expr: ftsMatch(stripped) });
+    pushTier("exact", ftsMatch(stripped));
+  }
+  // Tier 0c — bot-normalizer variants (2026-12-27): digit/Latin
+  // folded exact AND, then canonical (glued-ال) exact AND. Both are
+  // exact forms of the same query, so match stays 'exact'.
+  const folded = words.map((w) => stripAl(foldSearchWord(w)));
+  if (folded.some((w, i) => w !== words[i])) {
+    pushTier("exact", ftsMatch(folded));
+  }
+  const canonical = words.map(canonicalSearchToken).filter(Boolean);
+  if (canonical.length === words.length
+      && canonical.some((w, i) => w !== words[i])) {
+    pushTier("exact", ftsMatch(canonical));
   }
   // Tier 1 — prefix: same AND, last word as an FTS5 prefix.
   const last = words[words.length - 1];
@@ -546,7 +635,7 @@ export function ladderQueries(words) {
       words.slice(0, -1).map(ftsPhrase).join(" AND ")
       + (words.length > 1 ? " AND " : "")
       + ftsPhrase(last) + "*";
-    tiers.push({ match: "prefix", expr: prefixExpr });
+    pushTier("prefix", prefixExpr);
   }
   // Tier 2 — typo: every word truncated to its first 5-6 chars,
   // prefix-matched. Anchor length: 5 chars for words of length
@@ -555,15 +644,22 @@ export function ladderQueries(words) {
   const typoExpr = words
     .map((w) => ftsPhrase(w.length >= 7 ? w.slice(0, 6) : w.length >= 5 ? w.slice(0, 5) : w) + "*")
     .join(" AND ");
-  tiers.push({ match: "typo", expr: typoExpr });
+  pushTier("typo", typoExpr);
+  // Tier 2b — light-stem exact AND (bot lightStemToken), labelled
+  // 'typo': approximate, after prefix/typo, before the OR tier.
+  const stemmed = words.map(lightStemToken).filter(Boolean);
+  if (stemmed.length === words.length
+      && stemmed.some((w, i) => w !== words[i])) {
+    pushTier("typo", ftsMatch(stemmed));
+  }
   // Tier 3 — OR/any-word (multi-word only).
   if (words.length > 1) {
-    tiers.push({ match: "any", expr: words.map(ftsPhrase).join(" OR ") });
+    pushTier("any", words.map(ftsPhrase).join(" OR "));
   }
   // Tier 4 — longest word alone (today's fallback, kept).
   if (words.length > 1) {
     const longest = [...words].sort((a, b) => b.length - a.length)[0];
-    tiers.push({ match: "word", expr: ftsMatch([longest]) });
+    pushTier("word", ftsMatch([longest]));
   }
   return tiers;
 }
@@ -1152,13 +1248,18 @@ export function dedupeTitleKey(title, author) {
 }
 
 // Collapse [{ row, flagged }] in rank order by dedupeTitleKey, first
-// copy wins (see above). Not exported: visibleResults is the entry
+// copy wins PER FORMAT (2027-01-02: title+author alone hid the EPUB
+// copy of «لكل المقهورين أجنحة» 717.7 KB behind its AZW3 row, whose
+// get/send/read are null — the reachable format must never be
+// collapsed away by an unreachable one; same-format reposts still
+// collapse). Not exported: visibleResults is the entry
 // point and the tests cover it through onRequest().
 function dedupeKept(kept) {
   const byKey = new Map();
   const out = [];
   for (const item of kept || []) {
-    const k = dedupeTitleKey(item.row.title, item.row.author);
+    const ext = String(item.row.ext || "").trim().toLowerCase();
+    const k = dedupeTitleKey(item.row.title, item.row.author) + "\n" + ext;
     if (!byKey.has(k)) {
       byKey.set(k, item);
       out.push(item);
