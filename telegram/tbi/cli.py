@@ -268,7 +268,7 @@ def cmd_index(args: argparse.Namespace) -> int:
                     ),
                     last_indexed=_now_iso(),
                 )
-                print(f"[skip] @{entry.username}: no public preview")
+                print(f"[skip] [source]: no public preview")
                 run.channels.append(
                     ChannelRun(
                         username=entry.username,
@@ -303,7 +303,7 @@ def cmd_index(args: argparse.Namespace) -> int:
             if rescan:
                 scope = "rescan-formats"
                 print(
-                    f"[...] @{entry.username}: re-scan — re-walking the "
+                    f"[...] [source]: re-scan — re-walking the "
                     f"indexed range {prev_oldest}..{prev_newest} to pick "
                     "up files in the 16 new formats",
                     flush=True,
@@ -311,21 +311,21 @@ def cmd_index(args: argparse.Namespace) -> int:
             elif backfill:
                 scope = "backfill"
                 print(
-                    f"[...] @{entry.username}: backfill — one block of "
+                    f"[...] [source]: backfill — one block of "
                     f"{block} posts below the oldest indexed post",
                     flush=True,
                 )
             elif new_only:
                 scope = "incremental"
                 print(
-                    f"[...] @{entry.username}: checking for new posts "
+                    f"[...] [source]: checking for new posts "
                     f"above {prev_newest}",
                     flush=True,
                 )
             elif resumable:
                 scope = "resumed"
                 print(
-                    f"[...] @{entry.username}: resuming — {prev_count} posts "
+                    f"[...] [source]: resuming — {prev_count} posts "
                     f"already indexed (newest {prev_newest}, oldest "
                     f"{prev_oldest}); new posts first, then continuing "
                     f"below {prev_oldest}",
@@ -334,7 +334,7 @@ def cmd_index(args: argparse.Namespace) -> int:
             else:
                 scope = f"capped {limit}" if limit else "full"
                 print(
-                    f"[...] @{entry.username}: indexing from the newest post",
+                    f"[...] [source]: indexing from the newest post",
                     flush=True,
                 )
             # Seed the span from the previous run when resuming,
@@ -382,7 +382,7 @@ def cmd_index(args: argparse.Namespace) -> int:
                         )
                     else:
                         print(
-                            f"[skip] @{entry.username}: no indexed range "
+                            f"[skip] [source]: no indexed range "
                             "yet — index it first, then re-scan",
                             flush=True,
                         )
@@ -529,12 +529,12 @@ def cmd_index(args: argparse.Namespace) -> int:
                 )
                 if rescan:
                     print(
-                        f"[ok] @{entry.username}: re-scanned {count} posts, "
+                        f"[ok] [source]: re-scanned {count} posts, "
                         f"recovered {recovered} new-format files in "
                         f"{recovered_posts} posts"
                     )
                 else:
-                    print(f"[ok] @{entry.username}: {count} posts, {files} book files")
+                    print(f"[ok] [source]: {count} posts, {files} book files")
                 run.channels.append(
                     ChannelRun(
                         username=entry.username,
@@ -554,7 +554,7 @@ def cmd_index(args: argparse.Namespace) -> int:
                     if resolved:
                         store.commit()
                         print(
-                            f"[priority] @{entry.username}: priority "
+                            f"[priority] [source]: priority "
                             f"request(s) resolved: {', '.join(resolved)}"
                         )
             except KeyboardInterrupt:
@@ -583,7 +583,7 @@ def cmd_index(args: argparse.Namespace) -> int:
                     else " — re-run `tbi index` to start this channel again"
                 )
                 print(
-                    f"[interrupted] @{entry.username}: kept "
+                    f"[interrupted] [source]: kept "
                     f"{state['count']} posts indexed so far{resume_hint}",
                     file=sys.stderr,
                 )
@@ -594,7 +594,7 @@ def cmd_index(args: argparse.Namespace) -> int:
                     oldest=state["oldest"], newest=state["newest"],
                     last_indexed=_now_iso(),
                 )
-                print(f"[error] @{entry.username}: {exc}", file=sys.stderr)
+                print(f"[error] [source]: {exc}", file=sys.stderr)
                 run.channels.append(
                     ChannelRun(
                         username=entry.username,
@@ -777,7 +777,7 @@ def cmd_search_channel(args: argparse.Namespace) -> int:
     kind = classify(name)
     if kind != "channel":
         print(
-            f"Error: @{name} has no public preview "
+            f"Error: [source] has no public preview "
             f"(classify: {kind}) — server-side search is impossible. "
             "It may be a group, a private channel, or a name that "
             "does not exist.",
@@ -791,7 +791,7 @@ def cmd_search_channel(args: argparse.Namespace) -> int:
     try:
         posts = search_channel(name, query, limit=args.limit)
     except Exception as exc:
-        print(f"Error: search failed for @{name}: {exc}", file=sys.stderr)
+        print(f"Error: search failed for [source]: {exc}", file=sys.stderr)
         return 1
     store = Store(args.db)
     try:
@@ -799,12 +799,12 @@ def cmd_search_channel(args: argparse.Namespace) -> int:
             queued = store.add_priority_request(name, query)
             store.commit()
             print(
-                f"No match for '{query}' in @{name} (server-side search)."
+                f"No match for '{query}' in [source] (server-side search)."
             )
             if queued:
                 print(
                     "Queued as a priority backfill request — the next "
-                    f"scheduled run backfills @{name} first, and the "
+                    f"scheduled run backfills [source] first, and the "
                     "request resolves when the book shows up there."
                 )
             else:
@@ -1084,7 +1084,7 @@ def cmd_api_backfill(args: argparse.Namespace) -> int:
         }
         backfill_posts = 0
         backfill_complete = False
-        print(f"[...] @{name}: API backfill ({scope})", flush=True)
+        print(f"[...] [source]: API backfill ({scope})", flush=True)
         try:
             if rescan:
                 # Same range rule as the preview re-scan: only the
@@ -1103,7 +1103,7 @@ def cmd_api_backfill(args: argparse.Namespace) -> int:
                     )
                 else:
                     print(
-                        f"[skip] @{name}: no indexed range yet — index "
+                        f"[skip] [source]: no indexed range yet — index "
                         "it first, then re-scan",
                         flush=True,
                     )
@@ -1174,12 +1174,12 @@ def cmd_api_backfill(args: argparse.Namespace) -> int:
             )
             if rescan:
                 print(
-                    f"[ok] @{name}: re-scanned {count} posts, recovered "
+                    f"[ok] [source]: re-scanned {count} posts, recovered "
                     f"{recovered} new-format files in {recovered_posts} "
                     "posts (API)"
                 )
             else:
-                print(f"[ok] @{name}: {count} posts, {files} book files (API)")
+                print(f"[ok] [source]: {count} posts, {files} book files (API)")
             record = (
                 ChannelRun(
                     username=name, status="ok", posts_new=count,
@@ -1202,7 +1202,7 @@ def cmd_api_backfill(args: argparse.Namespace) -> int:
                 if resolved:
                     store.commit()
                     print(
-                        f"[priority] @{name}: priority request(s) "
+                        f"[priority] [source]: priority request(s) "
                         f"resolved: {', '.join(resolved)}"
                     )
         except KeyboardInterrupt:
@@ -1229,7 +1229,7 @@ def cmd_api_backfill(args: argparse.Namespace) -> int:
                     )
                 )
             print(
-                f"[interrupted] @{name}: kept {state['count']} posts "
+                f"[interrupted] [source]: kept {state['count']} posts "
                 "indexed so far — re-run `tbi api-backfill` to resume.",
                 file=sys.stderr,
             )
@@ -1256,7 +1256,7 @@ def cmd_api_backfill(args: argparse.Namespace) -> int:
                 oldest=state["oldest"], newest=state["newest"],
                 last_indexed=_now_iso(),
             )
-            print(f"[error] @{name}: {exc}", file=sys.stderr)
+            print(f"[error] [source]: {exc}", file=sys.stderr)
             print(f"[flood-wait] {message}", file=sys.stderr)
             if kind == "channel":
                 run.channels.append(
@@ -1284,7 +1284,7 @@ def cmd_api_backfill(args: argparse.Namespace) -> int:
                 oldest=state["oldest"], newest=state["newest"],
                 last_indexed=_now_iso(),
             )
-            print(f"[error] @{name}: {exc}", file=sys.stderr)
+            print(f"[error] [source]: {exc}", file=sys.stderr)
             if kind == "channel":
                 run.channels.append(
                     ChannelRun(
