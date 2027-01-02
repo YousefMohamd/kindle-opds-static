@@ -857,7 +857,7 @@ async def amain(args: argparse.Namespace) -> int:
     if args.dry_run:
         print(f"dry-run: {len(books)} new book(s) in {len(targets)} sources")
         for b in books[:20]:
-            print(f"  {b['title']} — {b['author'] or '?'} [{b['format']}] @{b['source']}")
+            print(f"  {b['title']} — {b['author'] or '?'} [{b['format']}] [source]")
         if failed:
             print(f"failed sources ({len(failed)}): {', '.join('@' + h for h in failed)}")
         if budget_skipped:
