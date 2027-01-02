@@ -203,14 +203,14 @@ async def main() -> int:
                 if seconds is not None:
                     # A resolve flood-wait is account-wide: stop now.
                     print(
-                        f"[resolve] {title}: FLOOD WAIT — a wait of "
+                        f"[resolve] [source]: FLOOD WAIT — a wait of "
                         f"{seconds:g} seconds is required. Stopping "
                         "immediately (do not retry until it expires).",
                         file=sys.stderr,
                     )
                     return 2
                 print(
-                    f"[resolve] {title} ({key}): FAILED — "
+                    f"[resolve] [source] ({key}): FAILED — "
                     f"{type(exc).__name__}: {exc}",
                     file=sys.stderr,
                 )
@@ -218,7 +218,7 @@ async def main() -> int:
                 continue
             if _is_user_entity(entity):
                 print(
-                    f"[resolve] {title} ({key}): FAILED — resolved to a "
+                    f"[resolve] [source] ({key}): FAILED — resolved to a "
                     "personal chat, refusing (never cached, never read).",
                     file=sys.stderr,
                 )
@@ -227,7 +227,7 @@ async def main() -> int:
             entry = cache.store(key, entity)
             if entry is None:
                 print(
-                    f"[resolve] {title} ({key}): FAILED — no usable "
+                    f"[resolve] [source] ({key}): FAILED — no usable "
                     "numeric id on the resolved entity.",
                     file=sys.stderr,
                 )
@@ -241,7 +241,7 @@ async def main() -> int:
             else:
                 updated += 1
             print(
-                f"[resolve] {title} [{key}] ({status}): "
+                f"[resolve] [source] [{key}] ({status}): "
                 f"id={entry['id']} access_hash={entry['access_hash']} "
                 f"type={entry['type']}"
             )
