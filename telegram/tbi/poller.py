@@ -687,11 +687,9 @@ def amain(args: argparse.Namespace) -> int:
         for b in books[:20]:
             print(f"  {b['title']} — {b['author'] or '?'} [{b['format']}] [source]")
         if result.failed:
-            print(f"failed channels ({len(result.failed)}): "
-                  f"{', '.join('@' + h for h in result.failed)}")
+            print(f"failed channels: {len(result.failed)}")
         if result.rate_limited:
-            print(f"rate-limited ({len(result.rate_limited)}): "
-                  f"{', '.join('@' + h for h in result.rate_limited)}")
+            print(f"rate-limited: {len(result.rate_limited)}")
         if result.rate_limited_abort:
             print("rate-limited abort: scan stopped early (partial results)")
         if result.deadline_hit:
