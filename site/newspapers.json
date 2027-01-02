@@ -1,14 +1,14 @@
 {
   "version": 2,
   "date": "2027-01-02",
-  "generated_at": "2027-01-02T06:00:49.152336+00:00",
+  "generated_at": "2027-01-02T09:31:37.698746+00:00",
   "sources": [
     {
       "key": "s1",
       "label": "مصدر 1",
       "status": "ok",
       "posts_seen": 300,
-      "entries": 3,
+      "entries": 19,
       "detail": ""
     },
     {
@@ -28,8 +28,99 @@
       "detail": ""
     }
   ],
-  "egypt": [],
+  "egypt": [
+    {
+      "id": "4e66c31638f81cf7",
+      "name": "الأخبار",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "f33381ea7247b516",
+      "name": "الأهرام",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "4355d958db3a8012",
+      "name": "الجمهورية",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "369005160bf36407",
+      "name": "الشروق",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "7f9e12f47b96f711",
+      "name": "المساء",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "28e86a6fe3b6438b",
+      "name": "المصري اليوم",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "23ea42267e764644",
+      "name": "الوفد",
+      "country": "EG",
+      "country_name": "مصر",
+      "flag": "🇪🇬",
+      "region": "egypt",
+      "edition": "morning",
+      "date": "2027-01-02"
+    }
+  ],
   "other": [
+    {
+      "id": "b9921dc44b517fb3",
+      "name": "Arab News",
+      "country": "SA",
+      "country_name": "السعودية",
+      "flag": "🇸🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "c01f9b6fca29c1f8",
+      "name": "Saudi Gazette",
+      "country": "SA",
+      "country_name": "السعودية",
+      "flag": "🇸🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
     {
       "id": "2b4ef4f82adfd1d7",
       "name": "الجزيرة",
@@ -51,6 +142,36 @@
       "date": "2027-01-02"
     },
     {
+      "id": "6b335a216a8f7831",
+      "name": "الرياضية",
+      "country": "SA",
+      "country_name": "السعودية",
+      "flag": "🇸🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "f3b2d5ae650ddb8c",
+      "name": "الكأس",
+      "country": "QA",
+      "country_name": "قطر",
+      "flag": "🇶🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "93a789abb97ee79a",
+      "name": "اليوم",
+      "country": "SA",
+      "country_name": "السعودية",
+      "flag": "🇸🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
       "id": "e5a82041e0761999",
       "name": "عكاظ",
       "country": "SA",
@@ -59,35 +180,79 @@
       "region": "gulf",
       "edition": "morning",
       "date": "2027-01-02"
+    },
+    {
+      "id": "5340e83200279766",
+      "name": "كبسولة",
+      "country": "SA",
+      "country_name": "السعودية",
+      "flag": "🇸🇦",
+      "region": "gulf",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "117350b475d9fddc",
+      "name": "الشرق الأوسط",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "ef094d96e588cc00",
+      "name": "العربي الجديد",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2027-01-02"
+    },
+    {
+      "id": "adddec977cf49420",
+      "name": "القدس العربي",
+      "country": "GB",
+      "country_name": "لندن",
+      "flag": "🇬🇧",
+      "region": "london",
+      "edition": "morning",
+      "date": "2027-01-02"
     }
   ],
   "countries": [
     {
-      "code": "SA",
-      "name": "السعودية",
-      "flag": "🇸🇦",
-      "count": 3
-    }
-  ],
-  "unavailable_countries": [
-    {
       "code": "EG",
       "name": "مصر",
       "flag": "🇪🇬",
-      "count": 0,
-      "note": "غير متوفر اليوم"
+      "count": 7
     },
     {
-      "code": "AE",
-      "name": "الإمارات",
-      "flag": "🇦🇪",
-      "count": 0,
-      "note": "غير متوفر اليوم"
+      "code": "SA",
+      "name": "السعودية",
+      "flag": "🇸🇦",
+      "count": 8
     },
     {
       "code": "QA",
       "name": "قطر",
       "flag": "🇶🇦",
+      "count": 1
+    },
+    {
+      "code": "GB",
+      "name": "لندن",
+      "flag": "🇬🇧",
+      "count": 3
+    }
+  ],
+  "unavailable_countries": [
+    {
+      "code": "AE",
+      "name": "الإمارات",
+      "flag": "🇦🇪",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -109,13 +274,6 @@
       "code": "OM",
       "name": "عُمان",
       "flag": "🇴🇲",
-      "count": 0,
-      "note": "غير متوفر اليوم"
-    },
-    {
-      "code": "GB",
-      "name": "لندن",
-      "flag": "🇬🇧",
       "count": 0,
       "note": "غير متوفر اليوم"
     },
@@ -215,14 +373,6 @@
   "unmatched": [],
   "dropped": [
     {
-      "name": "🇪🇬",
-      "reason": "flag_or_emoji_only"
-    },
-    {
-      "name": "🇦🇪",
-      "reason": "flag_or_emoji_only"
-    },
-    {
       "name": "🇮🇶",
       "reason": "flag_or_emoji_only"
     },
@@ -263,11 +413,19 @@
       "reason": "flag_or_emoji_only"
     },
     {
+      "name": "🇦🇪",
+      "reason": "flag_or_emoji_only"
+    },
+    {
       "name": "🇯🇴",
       "reason": "flag_or_emoji_only"
     },
     {
       "name": "🇸🇦",
+      "reason": "flag_or_emoji_only"
+    },
+    {
+      "name": "🇪🇬",
       "reason": "flag_or_emoji_only"
     },
     {
@@ -279,12 +437,8 @@
       "reason": "bare_date"
     },
     {
-      "name": "😄😁😄  صحف مصر  😁😁😁",
-      "reason": "header"
-    },
-    {
-      "name": "😄😁😄  صحف السعودية  😁😁😁",
-      "reason": "header"
+      "name": "02 Jan 2027",
+      "reason": "bare_date"
     },
     {
       "name": "😄😁😄  صحف الاردن  😁😁😁",
@@ -311,6 +465,10 @@
       "reason": "header"
     },
     {
+      "name": "😄😁😄  صحف السعودية  😁😁😁",
+      "reason": "header"
+    },
+    {
       "name": "😄😁😄  صحف لندن  😁😁😁",
       "reason": "header"
     },
@@ -324,6 +482,10 @@
     },
     {
       "name": "😄😁😄  صحف سلطنه عمان  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف مصر  😁😁😁",
       "reason": "header"
     },
     {
@@ -352,6 +514,10 @@
     },
     {
       "name": "😄😁😄  صحف السعوديه  😁😁😁",
+      "reason": "header"
+    },
+    {
+      "name": "😄😁😄  صحف السبت 02-01-27  😁😁😁",
       "reason": "header"
     }
   ]
