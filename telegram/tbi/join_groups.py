@@ -77,6 +77,8 @@ use for ``create_client``).
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import re
 import json
 import os
 import random
@@ -456,7 +458,7 @@ async def _membership_and_join(client, entity, name: str):
     member = await _is_member(client, entity)
     if member is None:
         print(
-            f"[note] @{name}: membership check failed — trying "
+            f"[note] {_opaque(name)}: membership check failed — trying "
             "the join; an already-member join is a no-op.",
             flush=True,
         )
@@ -504,7 +506,7 @@ async def _attempt_one(client, state: dict, name: str, folder_title: str,
         result.flood_wait = (name, seconds)
         result.stopped_by_flood_wait = True
         print(
-            f"[flood-wait] Telegram rate-limited the account on @{name} "
+            f"[flood-wait] Telegram rate-limited the account on {_opaque(name)} "
             f"({seconds:g}s) — stopping the run now; the next scheduled "
             f"run retries after {until.isoformat()}.",
             flush=True,
@@ -529,7 +531,7 @@ async def _attempt_one(client, state: dict, name: str, folder_title: str,
             entry["status"] = STATUS_FAILED
             entry["fail_reason"] = f"could not resolve the group: {exc}"
             result.failed.append((name, entry["fail_reason"]))
-            print(f"[failed] @{name}: {entry['fail_reason']}", flush=True)
+            print(f"[failed] {_opaque(name)}: {entry['fail_reason']}", flush=True)
             return False
         try:
             kind, detail = await _membership_and_join(client, entity, name)
@@ -547,7 +549,7 @@ async def _attempt_one(client, state: dict, name: str, folder_title: str,
                     entity_cache.drop(name)
                 re_resolved = True
                 print(
-                    f"[stale] @{name}: cached entity is stale — "
+                    f"[stale] {_opaque(name)}: cached entity is stale — "
                     "re-resolving once.",
                     flush=True,
                 )
@@ -558,7 +560,7 @@ async def _attempt_one(client, state: dict, name: str, folder_title: str,
         entry["status"] = STATUS_ALREADY_MEMBER
         result.already_member.append(name)
         print(
-            f"[already] @{name}: already a member ({detail})",
+            f"[already] {_opaque(name)}: already a member ({detail})",
             flush=True,
         )
     elif kind == "joined":
@@ -566,12 +568,12 @@ async def _attempt_one(client, state: dict, name: str, folder_title: str,
         entry["joined_at"] = _now_iso()
         entry["fail_reason"] = None
         result.joined.append(name)
-        print(f"[joined] @{name}", flush=True)
+        print(f"[joined] {_opaque(name)}", flush=True)
     else:  # failed
         entry["status"] = STATUS_FAILED
         entry["fail_reason"] = detail
         result.failed.append((name, detail))
-        print(f"[failed] @{name}: {detail}", flush=True)
+        print(f"[failed] {_opaque(name)}: {detail}", flush=True)
         return False
     # Folder step (best-effort): for a newly joined group and for a
     # group he was already a member of — both belong in the owner's
@@ -580,18 +582,18 @@ async def _attempt_one(client, state: dict, name: str, folder_title: str,
     entry["folder"] = outcome
     result.folder[name] = outcome
     if outcome == FOLDER_ADDED:
-        print(f"[folder] @{name}: added to “{folder_title}”", flush=True)
+        print(f"[folder] {_opaque(name)}: added to “{folder_title}”", flush=True)
     elif outcome == FOLDER_ALREADY_THERE:
-        print(f"[folder] @{name}: already in “{folder_title}”", flush=True)
+        print(f"[folder] {_opaque(name)}: already in “{folder_title}”", flush=True)
     elif outcome == FOLDER_MISSING:
         print(
-            f"[folder] @{name}: folder “{folder_title}” not "
+            f"[folder] {_opaque(name)}: folder “{folder_title}” not "
             "found — skipped (the folder is never created "
             "automatically)",
             flush=True,
         )
     else:
-        print(f"[folder] @{name}: {outcome}", flush=True)
+        print(f"[folder] {_opaque(name)}: {outcome}", flush=True)
     if flood_seconds is not None:
         _record_flood_wait(flood_seconds)
         return True
@@ -686,6 +688,19 @@ async def join_pending(
 
 # --- report -------------------------------------------------------------------
 
+
+def _opaque(name: str) -> str:
+    """Stable opaque label; join-report.md is committed to a PUBLIC
+    repo, so a group handle must never appear in it."""
+    digest = hashlib.sha256(str(name).strip().lower().encode("utf-8")).hexdigest()
+    return f"source-{digest[:6]}"
+
+
+def _scrub(text: str) -> str:
+    text = re.sub(r"(?:https?://)?t\.me/\S+", "t.me/<hidden>", str(text or ""))
+    return re.sub(r"@[A-Za-z0-9_]{3,}", "@<hidden>", text)
+
+
 def build_join_report(result: JoinResult, state: dict) -> str:
     """Markdown record of one join run (``join-report.md``)."""
     lines = [
@@ -710,7 +725,7 @@ def build_join_report(result: JoinResult, state: dict) -> str:
             f"{len(result.failed)}"
             + (
                 f" | stopped by a flood wait on "
-                f"@{result.flood_wait[0]} ({result.flood_wait[1]:g}s)"
+                f"{_opaque(result.flood_wait[0])} ({result.flood_wait[1]:g}s)"
                 if result.stopped_by_flood_wait and result.flood_wait
                 else ""
             )
@@ -722,7 +737,7 @@ def build_join_report(result: JoinResult, state: dict) -> str:
         for name in result.joined:
             folder = result.folder.get(name, "")
             lines.append(
-                f"- @{name}"
+                f"- {_opaque(name)}"
                 + (f" — folder: {folder}" if folder else "")
             )
         lines.append("")
@@ -732,7 +747,7 @@ def build_join_report(result: JoinResult, state: dict) -> str:
         for name in result.already_member:
             folder = result.folder.get(name, "")
             lines.append(
-                f"- @{name}"
+                f"- {_opaque(name)}"
                 + (f" — folder: {folder}" if folder else "")
             )
         lines.append("")
@@ -740,7 +755,7 @@ def build_join_report(result: JoinResult, state: dict) -> str:
         lines.append("## Failed (recorded, never retried automatically)")
         lines.append("")
         for name, reason in result.failed:
-            lines.append(f"- @{name}: {reason}")
+            lines.append(f"- {_opaque(name)}: {_scrub(reason)}")
         lines.append("")
         lines.append(
             "To retry one, set its `status` back to `pending` in "
@@ -754,7 +769,7 @@ def build_join_report(result: JoinResult, state: dict) -> str:
         lines.append("")
         lines.append(
             f"Telegram rate-limited the account on "
-            f"@{result.flood_wait[0]} ({result.flood_wait[1]:g}s). The "
+            f"{_opaque(result.flood_wait[0])} ({result.flood_wait[1]:g}s). The "
             "run stopped immediately; the wait is recorded in "
             f"`join-state.json` (until {state.get('flood_wait_until')}) "
             "and the next scheduled run retries after it expires."

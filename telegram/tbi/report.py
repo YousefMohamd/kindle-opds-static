@@ -15,6 +15,7 @@ never hard-coded).
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from dataclasses import dataclass, field
@@ -186,7 +187,26 @@ def parse_config_inventory(config_path: str | Path) -> dict:
 
 
 def _link(name: str) -> str:
-    return f"[{name}](https://t.me/{name})"
+    """Opaque source label for the published report.
+
+    This repo is public and the report is committed to it, so a source
+    handle must never appear here (source-hiding rule, 2026-12-22).
+    The label is a stable hash of the name: the same source keeps the
+    same label across runs, but the label reveals nothing and cannot
+    be reversed into the handle.
+    """
+    digest = hashlib.sha256(name.strip().lower().encode("utf-8")).hexdigest()
+    return f"source-{digest[:6]}"
+
+
+_TME_RE = re.compile(r"(?:https?://)?t\.me/\S+")
+_AT_RE = re.compile(r"@[A-Za-z0-9_]{3,}")
+
+
+def _scrub(text: str) -> str:
+    """Strip t.me links / @handles out of free text (errors, notes)."""
+    text = _TME_RE.sub("t.me/<hidden>", text or "")
+    return _AT_RE.sub("@<hidden>", text)
 
 
 def build_report(store, run: RunRecord, cfg) -> str:
@@ -304,7 +324,7 @@ def build_report(store, run: RunRecord, cfg) -> str:
             )
         for g in run.groups:
             lines.append(
-                f"| {g.name} (group) | {g.posts_new} | {g.files_new} | "
+                f"| {_link(g.name)} (group) | {g.posts_new} | {g.files_new} | "
                 "export |"
             )
     lines.append("")
@@ -332,7 +352,7 @@ def build_report(store, run: RunRecord, cfg) -> str:
                 + ("complete" if c.backfill_complete else "more remain")
             )
             if c.note:
-                lines.append(f"  {c.note}")
+                lines.append(f"  {_scrub(c.note)}")
         complete = sum(1 for c in backfill_runs if c.backfill_complete)
         lines.append("")
         lines.append(
@@ -432,11 +452,11 @@ def build_report(store, run: RunRecord, cfg) -> str:
         lines.append("Nothing failed on this run.")
     for f in failures:
         if isinstance(f, ChannelRun):
-            reason = f.error or f.note or f.status
+            reason = _scrub(f.error or f.note or f.status)
             lines.append(f"- {_link(f.username)} — {reason}")
         else:
-            reason = f.error or f.note or f.status
-            lines.append(f"- {f.name} (group) — {reason}")
+            reason = _scrub(f.error or f.note or f.status)
+            lines.append(f"- {_link(f.name)} (group) — {reason}")
     # Persistent error rows that this run did not touch.
     touched = {c.username for c in run.channels} | {
         g.name for g in run.groups
@@ -444,7 +464,7 @@ def build_report(store, run: RunRecord, cfg) -> str:
     for s in per_source:
         if s["status"] == "error" and s["name"] not in touched:
             lines.append(
-                f"- {_link(s['name'])} — {s['note'] or 'error'} "
+                f"- {_link(s['name'])} — {_scrub(s['note'] or 'error')} "
                 "(from an earlier run)"
             )
     lines.append("")
@@ -469,7 +489,7 @@ def build_report(store, run: RunRecord, cfg) -> str:
     if groups_indexed:
         for s in sorted(groups_indexed, key=lambda r: r["name"].lower()):
             lines.append(
-                f"- {s['name']} — {s['post_count']} posts, "
+                f"- {_link(s['name'])} — {s['post_count']} posts, "
                 f"{s['file_count']} book files ({s['status']})"
             )
     if inventory["groups"]:
@@ -479,8 +499,10 @@ def build_report(store, run: RunRecord, cfg) -> str:
             "commented out in channels.yaml):"
         )
         lines.append("")
-        for name in inventory["groups"]:
-            lines.append(f"- {_link(name)}")
+        lines.append(
+            "(group names are not listed here: this report is "
+            "committed to a public repo)"
+        )
     lines.append("")
     if inventory["dead"]:
         lines.append(
@@ -488,8 +510,7 @@ def build_report(store, run: RunRecord, cfg) -> str:
             "(verified on two probes)"
         )
         lines.append("")
-        for name in inventory["dead"]:
-            lines.append(f"- {_link(name)}")
+        lines.append("(handles are not listed here: public repo)")
         lines.append("")
     if inventory["invites"]:
         lines.append(
@@ -497,8 +518,7 @@ def build_report(store, run: RunRecord, cfg) -> str:
             "(cannot be indexed without joining)"
         )
         lines.append("")
-        for link in inventory["invites"]:
-            lines.append(f"- [invite](https://{link})")
+        lines.append("(invite links are never printed: public repo)")
         lines.append("")
     lines.append("## Notes")
     lines.append("")
@@ -517,8 +537,8 @@ def build_report(store, run: RunRecord, cfg) -> str:
         "telegram-sources-batch2.md — not for this tool."
     )
     lines.append(
-        "- Full source inventory (including the groups above) is in "
-        "channels.yaml and telegram-sources-batch2.md."
+        "- Source labels above are opaque hashes; the full source "
+        "inventory lives in secret storage, never in this repo."
     )
     lines.append("")
     return "\n".join(lines)

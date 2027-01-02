@@ -133,27 +133,29 @@ def test_build_report_matches_interim_format(tmp_path):
     # This run + indexed table.
     assert "## This run" in text
     assert "## Indexed channels (3)" in text
-    assert "| [bigchan](https://t.me/bigchan) | 3000 | 40 |" in text
+    assert "| 3000 | 40 |" in text and "source-" in text
     # Zero-book drop candidates, with the huge flag.
     assert "## Channels with 0 book files — drop candidates (1)" in text
-    assert "emptychan" in text and "HUGE FOR NOTHING" in text
+    assert "HUGE FOR NOTHING" in text
     # Giants.
     assert "## Giants (uncapped walk is impractical)" in text
-    assert "bigchan" in text and "211415" in text and "~5.9h" in text
+    assert "211415" in text and "~5.9h" in text
     # Failures.
     assert "## What failed so far" in text
-    assert "badchan" in text and "HTTP 429" in text
+    assert "HTTP 429" in text
     # Not yet indexed.
     assert "## Not yet indexed — remaining 1 channels" in text
-    assert "notyet" in text
     # Groups inventory (parsed from the config comments).
     assert "## Not indexable live — groups" in text
     assert "Pending exports (2 groups" in text
-    assert "Pending Group One" in text
     assert "## Dead — 2 handles" in text
-    assert "deadone" in text
     assert "## Private invite links — 1" in text
-    assert "t.me/+AAAA1111" in text
+    # Source-hiding: this report is committed to a PUBLIC repo, so no
+    # handle, group name, or invite link may ever appear in it.
+    for leaked in ("bigchan", "emptychan", "smallchan", "badchan",
+                   "notyet", "deadone", "Pending Group One",
+                   "t.me/+AAAA1111", "https://t.me/"):
+        assert leaked not in text, leaked
 
 
 def test_parse_config_inventory(tmp_path):
